@@ -1,0 +1,117 @@
+A+                                     10/10
+
+Inversion Candle Closures
+
+Explained with Examples.
+
+Candle Strength 4/4               Inversion Speed 3/3  Risk to Reward 3/3
+
+Real Market Scenarios.
+
+                                                       Code "DODGY" For All Prop Firms
+
+Example 1               4/4  3/3  3/3  Example 2       4/4  3/3  3/3
+A                                      9/10
+
+Inversion Candle Closures
+
+Explained with Examples.
+
+                                                              Total 9/10
+
+Candle Strength 4/4               Inversion Speed  X/3        Risk to Reward   X/3
+
+Real Market Scenarios.
+
+                                                              Code "DODGY" For All Prop Firms
+
+Example 1               4/4  2/3  3/3              Example 2  4/4         2/3  3/3
+A-                                     8/10
+
+Inversion Candle Closures
+
+Explained with Examples.
+
+                                                              Total 8/10
+
+Candle Strength 4/4               Inversion Speed  X/3        Risk to Reward   X/3
+
+Real Market Scenarios.
+
+                                                              Code "DODGY" For All Prop Firms
+
+Example 1               4/4  2/3  2/3              Example 2  4/4         2/3  2/3
+B+                                     7/10
+
+Inversion Candle Closures
+
+Explained with Examples.
+
+                                                              Total 7/10
+
+Candle Strength         X/4       Inversion Speed  X/3        Risk to Reward   X/3
+
+Real Market Scenarios.
+
+                                                              Code "DODGY" For All Prop Firms
+
+Example 1               2/4  2/3  3/3              Example 2  3/4         2/3  2/3
+B                                      6/10
+
+Inversion Candle Closures
+
+Explained with Examples.
+
+                                                              Total 6/10
+
+Candle Strength         X/4       Inversion Speed  X/3        Risk to Reward   X/3
+
+Real Market Scenarios.
+
+                                                              Code "DODGY" For All Prop Firms
+
+Example 1               1/4  2/3  3/3              Example 2  2/4         1/3  3/3
+B-                                     5/10
+
+Inversion Candle Closures
+
+Explained with Examples.
+
+                                                              Total 5/10
+
+Candle Strength         X/4       Inversion Speed  X/3        Risk to Reward   X/3
+
+Real Market Scenarios.
+
+                                                              Code "DODGY" For All Prop Firms
+
+Example 1               1/4  1/3  3/3              Example 2  2/4         1/3  2/3
+C                                 3-4/10
+
+Inversion Candle Closures
+
+Explained with Examples.
+
+                                                       Total 3-4/10
+
+Candle Strength X/4               Inversion Speed X/3  Risk to Reward     X/3
+
+Real Market Scenarios.
+
+                                                       Code "DODGY" For All Prop Firms
+
+Example 1               1/4  1/3  2/3     Example 2    1/4           1/3  2/3
+F                                      0/10
+
+Inversion Candle Closures
+
+Explained with Examples.
+
+Candle Strength 0/4               Inversion Speed 0/3   Risk to Reward  0/3
+
+Real Market Scenarios.
+
+                                                        Code "DODGY" For All Prop Firms
+
+Example 1               0/4  0/3  0/3        Example 2  0/4  0/3        0/3
+

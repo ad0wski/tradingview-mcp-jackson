@@ -1,0 +1,59 @@
+              how i fixed my psychology
+
+                                                           Problem: 4 Years ago I went through a spiral of losses. It felt like everytime I entered the market it would
+                                                         just go the opposite direction. Well, I tried the "fading" method and tried fading myself but that didn't work
+                                                          either. I became so used to losing that everytime I would have a slight win, I would sell early. Now, this was
+
+                                                             definitely partly because of the strategy, but even when the strategy worked, I was psychologically so
+                                                         drained from the losses that I would sell wins early. My mental ability to hold the trade absolutely SUCKED
+
+                                                            because while I was in a winning trade, my mind would default to "this is probably going to be a loss if I
+                                                                don't sell" because of my history with so many losses. The other issue was that I learned so many
+
+                                                           strategies that I took a buy using one strategy, and then another previous strategy I learned would scare
+                                                             me because it would tell me we were actually bearish and not bullish. I quickly learned why learning 5
+                                                             strategies was not a good idea after those few thoughts in trades. I then learned ICT and about iFVGs,
+
+                                                          which helped a ton, but there was still a major issue. Even in a winning iFVG trade I still got scared because
+                                                           of past experiences. It was almost like I had "losing" PTSD, if that makes sense. I could see the perfect A+
+                                                         iFVG setup and then sell for 5 points because I thought "what if this reverses" and overall bottled my head
+
+                                                             with so many negative thoughts it would just scare me out of the trade. So to summarize, although the
+                                                         strategy was much better and clearly worked, my psychology of holding trades and my mentality of what a
+
+                                                                                                    normal trade should look like, was still not there.
+
+     Solution: The main fix to this issue was definitely screen time. But I don't want to leave you with just the answer, "screen time,"
+   and end it here. I want to explain what about screen time really helped with this problem so you can overcome this eventually as
+     well. When I started using iFVGs, I backtested a LOT (mainly on FX replay). I backtesteds so much that I could pretty much see a
+    setup in 1 second and just execute it and not even think once about it. Liquidity sweep, iFVG, EQH/EQL target was all I was really
+
+       looking for. It worked so well that I built up so much trust in just executing a setup within seconds on FX replay and I did not
+     really need to look at any other time frame. Well, this helped build trust on FX replay, but not trust in the live market. I still sold
+     short in the live market. At this point I was demotivated and really wondering why if I trusted the setup to go to EQH or EQL on
+
+        FX replay, then why do I sell short of them in live time. After almost 3 years of doing this method, I can confidently say the
+         answer was because I did not have the TIME in the live markets yet as I did on FX replay. I needed to SEE EQH and EQL hit
+        everyday in live time just like how I saw on FX replay in order to trust them to hit in live time. On FX replay, the candles are
+         instant, meaning you can see if your TP is going to hit almost immediately, but in live time, you have to wait longer and be
+     patient because clearly, the candles are not instant. Because FX replay was at my disposable access every minute, every hour,
+         and every day (even the weekends) it was easy to build screen time and watch these setups playout because I could do it
+     whenever I wanted, whereas in the live market, the best times to study in live time are only 9:30-4 (3-5am if you live in Europe)
+    which I had to wait for. And if the price action was bad, it's not like I could skip to the next day. All in all, I needed to watch price
+     in live time (which is called forward testing) and watch these iFVGs deliver to the highs they should (such as EQH, EQL) just like
+      how I saw on FX replay. But the difference is I would have to sit there in my chair and just watch, and even if it took hours, my
+    brain was still building that conviction after the repetitive nature of the market going to these certain highs. So my non-financial
+       advice to you is to backtest first, find that strategy, and then spend at least 6 months - 1 year watching that same setup you
+      backtested play out in live time. It will help so much and your brain will naturally build conviction in the strategy (even if it's a
+        loss) which will combat your old psychology of cutting trades early. You won't cut the trade early anymore after this stage
+       because you have seen this setup/strategy play out so many times that you would hate to see it run to where you have seen
+    price go hundreds of times without you, which helps you hold. And that, my friends, is how I combatted this problem. Hope this
+
+                                                                                            helps.
+
+If you want to practice any strategy in live time, I wouldn't recommend a personal account, but rather an apex
+  prop firm account (25k or 50k account to start). There is a 80% discount right now so use code "DODGY" at
+  checkout. I would buy a few in case you mess up on one and want to try a few different strategies (such as
+           setups or times to trade). I use a different account for AM versus PM. Anyways, here is the link:
+                                 https://apextraderfunding.com/member/aff/go/dodgycompany
+

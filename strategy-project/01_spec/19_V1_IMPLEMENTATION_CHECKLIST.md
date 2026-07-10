@@ -1,0 +1,212 @@
+# 19 — V1 Implementation Checklist
+
+Phased implementation plan for [[16_STRATEGY_SPEC_V1_DRAFT]]. Each phase lists objective, inputs, expected files/modules, acceptance criteria, known risks, and dependencies, with a completion checkbox for future tracking.
+
+**Update (accelerated V1 baseline):** `strategy-project/03_pine_v1/MNQ_iFVG_Reversal_Strategy_V1.pine` now exists, implementing a **subset** of Phases 1–10 in a single combined strategy script (per the accelerated-implementation instruction to build the smallest transparent end-to-end baseline first, not expose all 60 registry parameters at once). Phase-level checkboxes below remain **unchecked** — no phase has met its full stated acceptance criteria yet, and TradingView compilation/validation (Phase 15+) has explicitly not been performed. Each affected phase (1–10) now carries an inline "Accelerated-baseline status" note describing exactly what was and was not implemented. See `strategy-project/03_pine_v1/IMPLEMENTATION_NOTES_V1.md` for full detail.
+
+---
+
+## PHASE 1 — Project Skeleton and Pine Architecture
+
+- [ ] **Objective:** Establish the shared Pine v6 architecture (indicator + strategy dual-file structure, module boundaries, naming conventions) that all later phases build on.
+- **Inputs:** [[16_STRATEGY_SPEC_V1_DRAFT]] §16-17, [[17_V1_PARAMETER_REGISTRY]]
+- **Files expected:** `mnq_ifvg_indicator.pine`, `mnq_ifvg_strategy.pine` (or equivalent naming), a shared-logic import strategy if Pine v6 library imports are used
+- **Functions/modules expected:** input-declaration block matching the full §17 parameter registry, shared type definitions (UDTs for FVG, liquidity object, trade record)
+- **Acceptance criteria:** empty skeleton compiles; all P001–P060 parameters declared as `input.*` with baseline values and correct types; no logic yet
+- **Known risks:** Pine UDT/library patterns can differ meaningfully from the existing prototype's flat-variable style ([[05_EXISTING_PINE_AUDIT]]) — migration effort may be nontrivial
+- **Dependencies:** None (first phase)
+- **Accelerated-baseline status:** Partial. A single combined `strategy()` file exists (`MNQ_iFVG_Reversal_Strategy_V1.pine`) using UDT types (`FVGZone`, `PivotLevel`); the separate companion `indicator()` file does not exist yet (Phase 11). Only ~15 of the 60 registry parameters are exposed as inputs, by deliberate design ("smallest transparent baseline first"). Not compiled or verified.
+
+## PHASE 2 — Session and Time Utilities
+
+- [ ] **Objective:** Implement session eligibility (`P003`-`P006`), timezone handling, and the premarket/primary cohort tagging.
+- **Inputs:** [[16_STRATEGY_SPEC_V1_DRAFT]] §4, §6
+- **Files expected:** session-utility module/functions
+- **Functions/modules expected:** `isInPrimarySession()`, `isInPremarketSession()`, `sessionCohortTag()`, DST-safe time comparison
+- **Acceptance criteria:** correctly classifies bars across a known DST-transition date range; premarket and primary cohorts never overlap
+- **Known risks:** DST edge cases; `time()`/`session` string pitfalls documented in Pine community as a recurring bug source
+- **Dependencies:** Phase 1
+- **Accelerated-baseline status:** Partial. Primary session filter (`useSessionFilter`, `primarySession`, `sessionTZ`) implemented via `time()`; `manageAfterSessionEnd` implemented (force-close at session-end transition when disabled). The separate, always-non-merged premarket cohort (08:30–09:30) is **not** implemented in this iteration — only the primary window exists. DST behavior not yet tested.
+
+## PHASE 3 — FVG Engine
+
+- [ ] **Objective:** Detect classical 3-candle bullish/bearish FVGs, track mitigation/full-fill, support single and composite gaps.
+- **Inputs:** [[16_STRATEGY_SPEC_V1_DRAFT]] §7, [[09_FVG_IFVG_SWEEP_SPEC_v0.1]]
+- **Files expected:** FVG-engine module
+- **Functions/modules expected:** `detectFVG()`, `trackMitigation()`, `composeCompositeZone()`, FVG lifecycle state enum
+- **Acceptance criteria:** matches hand-checked chart examples for bullish/bearish FVG boundaries; mitigation % correctly tracked bar-by-bar; composite zone boundary rule (`P013`) applied consistently
+- **Known risks:** composite-gap boundary/distance rules are `BASELINE_ASSUMPTION_NOT_ADAM_RULE` — may need rework once Adam reviews
+- **Dependencies:** Phase 1
+- **Accelerated-baseline status:** Partial. Classical 3-candle bullish/bearish FVG detection, mitigation tracking, and full-fill tracking are implemented for every detected FVG independently, with lifecycle state (`active`/`mitigated`/`filled`) and drawing-object cleanup. Composite-gap merging is explicitly **not** implemented — tagged `DEFERRED_RESEARCH_FEATURE` in code, per instruction. Not compiled or verified.
+
+## PHASE 4 — Liquidity-Object Engine
+
+- [ ] **Objective:** Detect and track the full source-listed liquidity category universe (§8): EQH/EQL, PDH/PDL, session H/L, LRLR, NWOG/NDOG, tier classification.
+- **Inputs:** [[16_STRATEGY_SPEC_V1_DRAFT]] §8, [[12_TARGET_DOL_SPEC_v0.1]] §3
+- **Files expected:** liquidity-engine module
+- **Functions/modules expected:** swing/pivot detection (foundational — feeds this and later phases), `classifyLiquidityTier()`, per-type detectors
+- **Acceptance criteria:** every category in the source tier list (S/A/B/C/F) has a corresponding detector; active-vs-taken state correctly tracked
+- **Known risks:** swing/pivot detection method itself has no Adam-confirmed default (`P0xx` foundational parameter, referenced across FVG/stop/DOL/dealing-range logic) — this is the single most load-bearing unconfirmed parameter in the whole spec
+- **Dependencies:** Phase 1
+- **Accelerated-baseline status:** Minimal subset only. A single configurable pivot-fractal detector (`pivotLeft`/`pivotRight`) tracks confirmed swing highs/lows (used for both sweep detection and the nearest-liquidity target/stop source), with active/taken state. The full source-listed liquidity category universe (EQH/EQL tolerance classification, PDH/PDL, LRLR, NWOG/NDOG, S/A/B/C/F tiering) is **not** implemented — explicitly out of scope for this first iteration per the task's "smallest baseline" instruction.
+
+## PHASE 5 — Sweep Engine
+
+- [ ] **Objective:** Implement all three sweep-definition candidates (A/B/C, `P014`) as parallel, switchable detectors.
+- **Inputs:** [[16_STRATEGY_SPEC_V1_DRAFT]] §8, [[09_FVG_IFVG_SWEEP_SPEC_v0.1]] §2.1
+- **Files expected:** sweep-engine module
+- **Functions/modules expected:** `detectSweepA()`, `detectSweepB()`, `detectSweepC()`, unified `SweepCandidate` type
+- **Acceptance criteria:** each of the 3 definitions independently verifiable against hand-picked chart examples; cohort tag correctly attached to every detected sweep
+- **Known risks:** none of the 3 is confirmed as Adam's sole rule — results must never be silently merged
+- **Dependencies:** Phase 4
+- **Accelerated-baseline status:** Partial. Only **Sweep Definition A** (wick-only penetration of a confirmed pivot) is implemented, explicitly labeled `BASELINE_ASSUMPTION_NOT_ADAM_RULE` in code. Definitions B and C are documented in spec but not coded in this iteration.
+
+## PHASE 6 — iFVG Inversion Engine
+
+- [ ] **Objective:** Confirm inversion (full body close beyond far boundary, wick-only insufficient, both closure-geometry modes per `P017`), gate on `barstate.isconfirmed`.
+- **Inputs:** [[16_STRATEGY_SPEC_V1_DRAFT]] §5, §7, [[10_ENTRY_TRIGGER_SPEC_v0.1]] §1
+- **Files expected:** inversion-engine module
+- **Functions/modules expected:** `checkInversionConfirmed()`, composite "all constituents inverted" aggregator
+- **Acceptance criteria:** no repaint on historical replay; matches hand-checked examples for both `close_price_beyond` and `entire_body_beyond` modes
+- **Known risks:** this is the highest-priority no-repaint verification point in the whole system
+- **Dependencies:** Phases 3, 5
+- **Accelerated-baseline status:** Substantially implemented for the baseline closure-geometry mode only. Confirmed candle-body close beyond the far boundary triggers inversion (edge-triggered, `barstate.isconfirmed`-gated); wick-only penetration explicitly does not confirm. The alternate "entire body beyond boundary" geometry mode (`P017`) is not implemented — only the simpler close-price-beyond mode exists. Not yet verified against hand-checked examples or tested for repaint.
+
+## PHASE 7 — Entry Engine
+
+- [ ] **Objective:** Implement `ENTRY_MODE_IMMEDIATE` as the baseline cohort; scaffold (but need not fully implement in V1.0) `SHALLOW_PULLBACK` and `FULL_RETEST` as parallel future cohorts.
+- **Inputs:** [[16_STRATEGY_SPEC_V1_DRAFT]] §9, [[10_ENTRY_TRIGGER_SPEC_v0.1]] §3-4
+- **Files expected:** entry-engine module
+- **Functions/modules expected:** `triggerImmediateEntry()`, `modelFillPrice()` (next-bar-open per `P019`), stubs for the other two modes
+- **Acceptance criteria:** immediate-entry signal timestamp and modeled fill price match the defined rule exactly on hand-checked examples
+- **Known risks:** shallow-pullback/full-retest engines depend on unresolved depth/timing parameters (`P020`-`P024`) — may need to remain stubs until those are resolved
+- **Dependencies:** Phase 6
+- **Accelerated-baseline status:** Partial. `ENTRY_MODE_IMMEDIATE` is fully implemented via `strategy.entry()` on the confirmed inversion bar, relying on Pine's default next-bar-open market fill (no extra fill-modeling code needed). `SHALLOW_PULLBACK` and `FULL_RETEST` are **not** implemented and have no stub functions yet — deliberately deferred per the task's scope instruction.
+
+## PHASE 8 — Stop and R Engine
+
+- [ ] **Objective:** Implement all three stop models (`P025`) as parallel cohorts, plus stop-buffer (`P026`) and R calculation.
+- **Inputs:** [[16_STRATEGY_SPEC_V1_DRAFT]] §10, [[11_RISK_MANAGEMENT_SPEC_v0.1]] §3
+- **Files expected:** stop-engine module
+- **Functions/modules expected:** `computeStopIfvgFarEdge()`, `computeStopInversionWick()`, `computeStopStructureBody()`, `calculateR()`
+- **Acceptance criteria:** each model's raw/final stop matches hand-checked examples; R = 1.0 exactly at stop by construction (verified programmatically, not just visually)
+- **Known risks:** `STRUCTURE_BODY` mode depends on the same unresolved swing-detection foundation as Phase 4
+- **Dependencies:** Phases 4, 7
+- **Accelerated-baseline status:** Implemented — all three stop models coded and selectable via a single input (`IFVG_FAR_EDGE`, `INVERSION_CANDLE_WICK`, `STRUCTURE_BODY`, the last with an explicit invalidate-rather-than-silently-fall-back safety rule when its structural source is unavailable), plus a configurable 0-tick-default buffer and R calculation. Not yet run as three *simultaneous, separately reported* cohorts (that requires the backtest harness, Phase 16) — this iteration provides one selectable mode per run, not parallel execution. Not compiled or hand-verified.
+
+## PHASE 9 — Target and DOL Engine
+
+- [ ] **Objective:** Implement DOL-primary/fixed-R-fallback target hierarchy, `PRIMARY_LIQUIDITY_OBJECTIVE`/`FINAL_EXTENSION_TARGET` split, nearest-wins baseline selector (`P035`) plus tier-weighted alternate.
+- **Inputs:** [[16_STRATEGY_SPEC_V1_DRAFT]] §12, [[12_TARGET_DOL_SPEC_v0.1]]
+- **Files expected:** target-engine module
+- **Functions/modules expected:** `selectNearestDOL()`, `selectTierWeightedDOL()`, `selectFixedRFallback()`, extension-target tracker
+- **Acceptance criteria:** correctly distinguishes primary objective from extension target in every trade record; alternative DOL candidates logged, not discarded
+- **Known risks:** DOL priority ordering is a baseline assumption — results sensitive to this choice (flagged for §9 sensitivity testing in [[18_V1_BASELINE_BACKTEST_PLAN]])
+- **Dependencies:** Phase 4
+- **Accelerated-baseline status:** Simplified subset implemented. `TARGET_MODE_FIXED_R` and a `TARGET_MODE_NEAREST_LIQUIDITY` selector (nearest active, untaken confirmed pivot beyond entry, falling back to fixed-R when none qualifies) are both coded. The `PRIMARY_LIQUIDITY_OBJECTIVE` vs. `FINAL_EXTENSION_TARGET` split, tier-weighted selector, and full source-listed DOL category universe are **not** implemented — this iteration uses only pivot-based liquidity, not the full category/tier taxonomy (consistent with the Phase 4 simplification above).
+
+## PHASE 10 — Position-Management Engine
+
+- [ ] **Objective:** Implement the deterministic 1R break-even rule, `NO_PARTIALS` baseline, one-position-at-a-time and duplicate-signal handling, session-expiry closing behavior.
+- **Inputs:** [[16_STRATEGY_SPEC_V1_DRAFT]] §11, §4
+- **Files expected:** position-management module
+- **Functions/modules expected:** `checkOneRBE()`, `applySessionExpiry()`, `enforceOneAtATime()`, `suppressDuplicateSignal()`
+- **Acceptance criteria:** BE fires exactly at 1R (not before/after) on hand-checked examples; no duplicate concurrent positions per direction when `P056=true`
+- **Known risks:** same-bar-ordering assumption (1R-then-BE-stop-test) is a documented convention, not a guarantee of real fill sequencing — must be clearly labeled in any output
+- **Dependencies:** Phases 8, 9
+- **Accelerated-baseline status:** Implemented. Deterministic 1R break-even (only when intended R > 1.0) is coded, moving the stop to `strategy.position_avg_price` and reissuing `strategy.exit()` each bar. `NO_PARTIALS` baseline confirmed (no partial-exit code exists at all). One-position-at-a-time and duplicate-signal suppression implemented via a `strategy.position_size == 0` gate before any new entry evaluation; `manageAfterSessionEnd` session-expiry close implemented. **Known edge case, not yet arbitrated:** if both direction state machines reach their entry trigger on the exact same confirmed bar, both `strategy.entry()` calls fire and Pine nets them sequentially rather than the second being cleanly "ignored" — documented in `IMPLEMENTATION_NOTES_V1.md` §6, not fixed in this iteration.
+
+## PHASE 11 — Indicator Visualization
+
+- [ ] **Objective:** Build the visual-only indicator per [[16_STRATEGY_SPEC_V1_DRAFT]] §16 (FVGs, iFVGs, liquidity, sweep state, entry/stop/target markers, status panel, discretionary-condition warnings).
+- **Inputs:** §16 of the spec draft
+- **Files expected:** `mnq_ifvg_indicator.pine`
+- **Functions/modules expected:** drawing helpers (`box.new`, `label.new`, `line.new` wrappers), `"Entry Only"`/`"Debug"` display-mode toggle (reusing the sound architecture pattern identified in [[05_EXISTING_PINE_AUDIT]] §5)
+- **Acceptance criteria:** default display is uncluttered; debug mode shows full detail; warnings render for active discretionary conditions (news proximity, SMT-manual-only, etc.)
+- **Known risks:** Pine drawing-object limits (`max_boxes_count`, `max_labels_count`, `max_lines_count`) — must be sized appropriately, as the old prototype already had to do
+- **Dependencies:** Phases 3–10
+
+## PHASE 12 — Strategy/Backtester
+
+- [ ] **Objective:** Build the `strategy()` version supporting all mandatory cohorts (§18 §3), commission/slippage modeling, long/short reporting.
+- **Inputs:** [[16_STRATEGY_SPEC_V1_DRAFT]] §17, [[18_V1_BASELINE_BACKTEST_PLAN]]
+- **Files expected:** `mnq_ifvg_strategy.pine`
+- **Functions/modules expected:** `strategy.entry`/`strategy.exit` wiring per engine outputs, cohort-selector inputs
+- **Acceptance criteria:** Strategy Tester trade list and equity curve populate correctly; commission/slippage parameters (`P054`-`P055`) visibly affect reported P&L
+- **Known risks:** Pine `strategy()` semantics (order fill timing, `calc_on_order_fills`, etc.) can subtly differ from the intended fill model (`P019`) — must be explicitly verified, not assumed
+- **Dependencies:** Phases 3–10
+
+## PHASE 13 — Event Logging and Debug Tables
+
+- [ ] **Objective:** Implement the full normalized trade/setup event log per [[16_STRATEGY_SPEC_V1_DRAFT]] §15.
+- **Inputs:** §15 field list
+- **Files expected:** logging module, exportable table/CSV-style output
+- **Functions/modules expected:** `logSetupEvent()`, `logTradeEvent()`, debug dashboard table (reusing the prototype's dashboard pattern where sound, per [[05_EXISTING_PINE_AUDIT]] §5)
+- **Acceptance criteria:** every field in §15 is populated for every closed trade; setups that never reach entry still log a rejection reason
+- **Known risks:** Pine's data-export limitations (no native file I/O) may require a table-based or alert-based export workaround for full field sets
+- **Dependencies:** Phases 3–12
+
+## PHASE 14 — Unit-Style Pine Validation Cases
+
+- [ ] **Objective:** Hand-construct a small set of known synthetic/historical chart scenarios (one per engine: FVG, sweep, inversion, entry, stop, target, BE) and verify each engine's output against manually computed expected values.
+- **Inputs:** All prior phases
+- **Files expected:** a validation-scenario document (dates/instrument/expected values) plus corresponding chart annotations
+- **Functions/modules expected:** none new — this phase exercises existing engines
+- **Acceptance criteria:** every engine matches hand-computed expected output on at least 3 representative scenarios (bullish, bearish, edge case)
+- **Known risks:** synthetic scenarios may not surface bugs that only appear on real, messier price action — real-data spot-checks (Phase 16) remain necessary regardless
+- **Dependencies:** Phases 3–10
+
+## PHASE 15 — TradingView MCP Compile and Integration Testing
+
+- [ ] **Objective:** Use the TradingView MCP tooling to compile, load, and visually verify both the indicator and strategy on a live TradingView chart.
+- **Inputs:** Completed Phases 1–14
+- **Files expected:** none new — deployment/verification step
+- **Functions/modules expected:** none new
+- **Acceptance criteria:** `pine_smart_compile` reports zero errors/warnings; `capture_screenshot` visual review confirms drawings match expectations; `pine_get_console` shows no runtime errors during a chart session
+- **Known risks:** this is the first point real TradingView MCP tool usage becomes relevant — explicitly out of scope for the current documentation-only task, deferred until implementation actually begins
+- **Dependencies:** Phases 1–14 (code must exist first — not started as part of this planning task)
+
+## PHASE 16 — Baseline Backtest
+
+- [ ] **Objective:** Execute [[18_V1_BASELINE_BACKTEST_PLAN]] Stage 1 (24-cell core matrix) on the discovery period.
+- **Inputs:** [[18_V1_BASELINE_BACKTEST_PLAN]]
+- **Files expected:** results reports per §12 of that plan
+- **Functions/modules expected:** none new — execution of existing strategy
+- **Acceptance criteria:** all 24 cells produce trade lists; data-integrity checks (§4 of the plan) pass first
+- **Known risks:** insufficient history on fast timeframes (30s) may leave some cells statistically thin
+- **Dependencies:** Phase 15
+
+## PHASE 17 — Sensitivity Tests
+
+- [ ] **Objective:** Execute [[18_V1_BASELINE_BACKTEST_PLAN]] Stages 2–5 (sweep/entry/cost/secondary-parameter sensitivity) in the defined order.
+- **Inputs:** [[18_V1_BASELINE_BACKTEST_PLAN]] §9
+- **Files expected:** delta-reports per parameter
+- **Functions/modules expected:** none new
+- **Acceptance criteria:** every sensitivity test reports a delta against the Stage-1 baseline, not a standalone number
+- **Known risks:** temptation to over-interpret single-parameter deltas as causal — must be resisted per §7 anti-overfitting rules
+- **Dependencies:** Phase 16
+
+## PHASE 18 — Out-of-Sample Validation
+
+- [ ] **Objective:** Execute [[18_V1_BASELINE_BACKTEST_PLAN]] §10 — run the frozen, discovery-selected configuration exactly once on the held-out validation period.
+- **Inputs:** [[18_V1_BASELINE_BACKTEST_PLAN]] §8, §10, §11
+- **Files expected:** final validation report
+- **Functions/modules expected:** none new
+- **Acceptance criteria:** validation results reported as-is, with discovery-vs-validation comparison and explicit failure-criteria (§11) check
+- **Known risks:** if failure criteria are met, the honest conclusion is that V1 has not demonstrated a usable edge yet — this must be reported plainly, not reframed
+- **Dependencies:** Phase 17
+
+---
+
+## Summary
+
+18 phases, strictly sequenced with explicit dependencies. Phases 1–14 are pure implementation/validation (no TradingView interaction required until Phase 15). Phases 15–18 require live TradingView MCP tool usage and actual backtest execution — both explicitly out of scope for the current documentation task and not started here. No code has been written; no phase has been marked complete.
+
+## Phase 15 status update (live TradingView MCP session)
+
+- Compile passed: yes (0 errors).
+- Runtime passed: yes (initial `array.get()` empty-array runtime error found and fixed; none since).
+- First baseline captured: yes — 26 trades, CME_MINI:MNQ1! 1m, Jun 29 – Jul 9, 2026. See `strategy-project/04_results/01_FIRST_BASELINE_1M_REPORT.md`.
+- Transaction audit: partial — core structural checks (session, long/short, no-overlap, no-pyramiding, no-reversal-observed, FVG cap) passed; SL/target and break-even confirmed only statically, not yet per-trade empirically.
+- Empirical exit diagnostics: pending (six identical ~-2.90 USD trades unexplained; BE activation count unconfirmed).
+- Phase 15 checkbox remains unchecked — full acceptance criteria (zero warnings, full visual review, no unexplained results) not yet met.

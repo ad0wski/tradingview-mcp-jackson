@@ -1,0 +1,111 @@
+# Implementation Notes — MNQ iFVG Reversal Strategy V1 (Baseline)
+
+Companion notes for `MNQ_iFVG_Reversal_Strategy_V1.pine`. This is the **first accelerated baseline** described in [[16_STRATEGY_SPEC_V1_DRAFT]] — intentionally a subset of the full 60-parameter registry ([[17_V1_PARAMETER_REGISTRY]]), not a complete implementation of every research cohort.
+
+---
+
+## 1. What Was Implemented
+
+- Full dual (bull/bear) state machine: idle → sweep-confirmed → FVG-locked → iFVG-confirmed → entry, mirroring [[16_STRATEGY_SPEC_V1_DRAFT]] §3.
+- Classical 3-candle FVG detection for both directions, tracked independently per detected gap (not just the single latest), with continuous mitigation and full-fill state updates each confirmed bar.
+- Sweep Definition A only (wick-only penetration of a confirmed local pivot), using a configurable `pivotLeft`/`pivotRight` fractal.
+- iFVG inversion using close-price-beyond-far-boundary confirmation; wick-only penetration explicitly does not confirm inversion (edge-triggered on `close[1] <= boundary and close > boundary`).
+- `ENTRY_MODE_IMMEDIATE` only, via `strategy.entry()` on the confirmed inversion bar — Pine's default next-bar-open fill for market orders already satisfies the `NEXT_BAR_OPEN_AFTER_CONFIRMED_INVERSION` baseline fill model with no extra code required.
+- All three stop modes (`IFVG_FAR_EDGE`, `INVERSION_CANDLE_WICK`, `STRUCTURE_BODY`), selectable via input, computed from literal structural anchors, with a 0-tick default buffer.
+- Two target modes (`TARGET_MODE_FIXED_R`, `TARGET_MODE_NEAREST_LIQUIDITY`), the latter falling back to fixed-R when no qualifying liquidity level exists, computed once the entry actually fills.
+- Deterministic break-even at 1R (only when the intended target implies R > 1.0), moving the stop to `strategy.position_avg_price`.
+- `NO_PARTIALS` baseline — no partial-exit logic anywhere.
+- One-position-total enforcement (`pyramiding=0` plus an explicit `strategy.position_size == 0` gate before any new entry signal is evaluated), no direct reversal.
+- Setup-stage expiration (`maxSetupBars`, default 40) for both the sweep→FVG and FVG→inversion stages.
+- Commission (`commissionCashPerContract`, default 1.20) and slippage (`slippageTicks`, default 1) wired into the `strategy()` declaration.
+- Session filter (`09:30–11:00 America/New_York`, togglable), plus a `manageAfterSessionEnd` input that force-closes an open position at the session-end transition when disabled (default: enabled, i.e., keep managing).
+- Instrument-mismatch warning (checks `syminfo.root == "MNQ"`).
+- Visuals: FVG zone boxes (bull/bear, auto-created/deleted with mitigation state), sweep labels, iFVG confirmation labels, BE-activation labels, dynamic stop/target lines.
+- An optional debug table (session eligibility, active FVG counts, last sweep/iFVG direction, position state, selected stop/target mode, active target source).
+
+## 2. Baseline Assumptions Used (`BASELINE_ASSUMPTION_NOT_ADAM_RULE`)
+
+None of the following are Adam's confirmed rule — every one is exposed as an input where practical:
+
+- Primary session window `09:30–11:00 America/New_York` (approximate behavior only, per [[07_ADAM_DECISIONS_v0.1]] §A2/A3).
+- `manageAfterSessionEnd` default = `true` (continue managing open trades past 11:00) — explicitly **not** personally confirmed by Adam.
+- Sweep Definition A (wick-only) as the sole implemented sweep model — B and C are documented but not coded in this iteration.
+- Stop mode default `IFVG_FAR_EDGE` in the input dropdown (arbitrary UI default only — all three are equally "baseline," none privileged in the underlying logic).
+- Stop buffer = 0 ticks.
+- Target mode default `TARGET_MODE_NEAREST_LIQUIDITY` (UI default only), fixed-R fallback = 1.5R.
+- `maxSetupBars` = 40 (the only concrete number anywhere in the source material traces to the old prototype's own unconfirmed defaults — [[05_EXISTING_PINE_AUDIT]]).
+- Commission $1.20/contract, slippage 1 tick — placeholder values, not sourced from Adam or a specific broker.
+- BE price = exact `strategy.position_avg_price`, no commission adjustment.
+- Composite-gap outer-boundary rule: **not implemented** — every FVG is treated fully independently (see §5).
+
+## 3. Adam-Confirmed Rules Implemented
+
+- Classical 3-candle FVG definition, both directions ([[07_ADAM_DECISIONS_v0.1]] §B1).
+- Wick-only inversion is explicitly insufficient; only a confirmed candle body close beyond the far boundary confirms an iFVG (§C1).
+- `ENTRY_MODE_IMMEDIATE` as Adam's primary/most common entry behavior (§B5).
+- Deterministic break-even at 1R when the intended target is greater than 1R (§D3) — the one fully deterministic BE rule in the entire specification chain, implemented exactly as described.
+- `NO_PARTIALS` as the designated clean V1 research baseline (§D4/§E4) — with the required caveat (§6 below) that this does not represent Adam's real large-R execution.
+- One position at a time, no simultaneous long/short exposure (structural requirement, consistent with every block).
+
+## 4. Research Assumptions Implemented (`PARAMETER_OR_RESEARCH_DIMENSION`)
+
+- Three selectable stop modes, none privileged as "the" answer.
+- Two selectable target modes.
+- Configurable pivot fractal (`pivotLeft`/`pivotRight`) underlying both sweep detection and the nearest-liquidity target/stop-structure source.
+- Configurable stage-timeout (`maxSetupBars`).
+- Configurable session filter on/off and `manageAfterSessionEnd` on/off.
+
+## 5. Features Intentionally Deferred
+
+- **Composite-gap merging** — `DEFERRED_RESEARCH_FEATURE`, explicitly tagged in the code. Every detected FVG is treated independently; no multi-FVG combination logic exists yet ([[09_FVG_IFVG_SWEEP_SPEC_v0.1]] §1.2-1.3 remains unimplemented).
+- Sweep Definitions B and C (documented in spec, not coded).
+- `ENTRY_MODE_SHALLOW_PULLBACK` and `ENTRY_MODE_FULL_RETEST` (not coded — only `IMMEDIATE` exists in this iteration).
+- Contextual break-even triggers (internal liquidity taken, HTF-FVG entered) — only the 1R rule is implemented.
+- Large-R partial-taking variant.
+- HTF bias, premium/discount, SMT, momentum/chop measurement, checklist scoring/grading, V-Shape tagging, news-event tagging — **none of these exist in this script at all**. This is deliberate: the task instruction was explicit ("Do not implement grading, SMT, momentum scoring, chop scoring, or AI discretion in this first script").
+- Cross-timeframe signal merging (out of scope structurally — the script only ever sees its own chart timeframe).
+- Full normalized event log ([[16_STRATEGY_SPEC_V1_DRAFT]] §15) — only a small debug-table subset is surfaced; full logging is Implementation Checklist Phase 13.
+
+## 6. Known Pine Limitations
+
+- **Same-bar opposite-signal collision**: if both the bullish and bearish state machines reach their entry condition on the *exact same confirmed bar* (rare — requires a simultaneous bullish and bearish sweep+FVG+inversion sequence), both `strategy.entry()` calls fire in the same bar. Pine will net these out sequentially (the later call reverses/replaces the earlier one before either fills), which is not the same as "ignore the second signal." This edge case is not specially arbitrated in this baseline and should be watched for during validation (Phase 14/16).
+- **`request.security()` is not used anywhere in this script** — no HTF data is pulled, so the no-repaint concerns specific to `request.security()` ([[16_STRATEGY_SPEC_V1_DRAFT]] §5 item 4-5) do not yet apply to this baseline; they will become relevant once HTF bias/context logging is added in a later iteration.
+- **Pivot-based swing detection lag**: `ta.pivothigh`/`ta.pivotlow` only confirm a pivot `pivotRight` bars after it forms — this is correct/non-repainting behavior, but means sweep detection is inherently delayed by that many bars relative to the actual extreme, exactly as intended for a no-lookahead design, but worth remembering when interpreting results.
+- **Fill-model simplification**: Pine's default next-bar-open market fill does not model partial fills, latency, or the exact slippage a real discretionary order would experience; the `slippageTicks` input only approximates this.
+- **Drawing-object limits**: `max_boxes_count=100`, `max_labels_count=200`, `max_lines_count=100` are set explicitly; a very high-frequency instrument/timeframe combination could still hit these limits over a long backtest, silently dropping the oldest drawings (Pine's default behavior), which would not affect strategy logic but could affect visual review.
+
+## 7. Manual TradingView Test Checklist
+
+To be performed only after this document is reviewed (per task instructions, TradingView MCP tools were **not** invoked as part of this implementation task):
+
+- [ ] Compile check (`pine_smart_compile` or manual paste into Pine Editor) — expect zero errors.
+- [ ] Confirm the instrument-mismatch warning label appears when applied to a non-MNQ chart, and disappears on an MNQ chart.
+- [ ] Load on MNQ at 1m; visually confirm FVG boxes appear/disappear consistent with mitigation.
+- [ ] Confirm sweep labels appear only after a genuine wick-through of a confirmed pivot (compare a few examples by eye against the chart).
+- [ ] Confirm iFVG labels appear only on a confirmed close beyond the far boundary, never on a wick-only touch.
+- [ ] Place one long and one short trade in Strategy Tester's trade list; manually verify entry price, stop, and target against the chart.
+- [ ] Toggle `stopMode` through all three options and confirm the stop line changes position on the same trade setup.
+- [ ] Toggle `targetMode` and confirm target line changes between nearest-liquidity and fixed-R.
+- [ ] Confirm BE label appears and the stop line snaps to the entry price exactly at 1R, only when the trade's intended R > 1.
+- [ ] Confirm no new position opens while one is already open (watch the debug table's Position field across a session with multiple candidate signals).
+- [ ] Step bar-by-bar through a historical replay and confirm no FVG box or label relocates after it is first drawn (non-repaint check).
+- [ ] Toggle `useSessionFilter` off and confirm entries can occur outside 09:30–11:00.
+- [ ] Toggle `manageAfterSessionEnd` off with a position open near 11:00 and confirm it force-closes at the session-end transition.
+
+## 8. Expected First-Compile Risks
+
+- **UDT array field mutation syntax** (`z.mitigated := true` after `array.get()`) is correct Pine v6 usage but is a less common pattern than flat variables — if the compiler flags anything, this is the most likely area.
+- **`switch` expression type inference** across the stop-mode branches (`rawStop = switch stopModeInput ...`) — all branches are `float` or bare `na`; should infer cleanly, but is worth double-checking on first compile.
+- **Unused-variable soft warnings** possible for `bullSweepLevel`, `bearSweepLevel`, `bullInversionBar`, `bearInversionBar` (write-only in this iteration, retained for future event-logging — see code comments). These are not expected to be compile errors.
+- **`strategy()` declaration line length** — the multi-line declaration with embedded `input.float()`/`input.int()` calls is valid Pine syntax but should be visually double-checked for a stray comma/parenthesis on first paste into the Pine Editor.
+- **Table cell color argument (`na`)** passed to a `color`-typed parameter — expected to work (Pine allows `na` for any type), but is one of the less-commonly-exercised patterns and worth confirming on first run.
+
+No TradingView MCP tool was used to validate any of the above — this is a static, human/code-review-level check only, as instructed.
+
+## 9. Live TradingView Status (post-implementation)
+
+- Compile: **passed** (0 errors, 0 blocking warnings; 2 harmless `barstate.islast` visual-only warnings remain, unrelated to trading logic).
+- Runtime: **passed** — an initial `array.get()` out-of-bounds runtime error on bar 0 (empty-array iteration) was found and fixed by guarding 10 loops with `array.size(X) > 0` checks; no runtime errors since.
+- First baseline: **captured** — 26 trades, Jun 29 – Jul 9, 2026, CME_MINI:MNQ1! 1m. See `strategy-project/04_results/01_FIRST_BASELINE_1M_REPORT.md` for full metrics.
+- Transaction audit: **partial** — session compliance (26/26), long/short split, no-overlap, no-pyramiding, no-reversal-observed, and FVG storage cap all verified. SL/target and break-even verified only statically (code-level), not yet per-trade empirically.
+- Empirical exit diagnostics: **pending** — six trades closed at an identical ~-2.90 USD result; exact exit path (invalid-stop-after-fill vs. near-instant SL/TP vs. other) not yet determined from available Strategy Tester data.

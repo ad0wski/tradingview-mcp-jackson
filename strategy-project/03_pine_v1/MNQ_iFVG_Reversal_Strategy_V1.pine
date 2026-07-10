@@ -1,0 +1,559 @@
+//@version=6
+// =====================================================================
+// MNQ iFVG Reversal Strategy V1 - Baseline
+// =====================================================================
+// STATUS: V1 research baseline. NOT proof of profitability. NOT approved
+// for live/automated trading. This script implements only a SUBSET of
+// strategy-project/01_spec/17_V1_PARAMETER_REGISTRY.md (the smallest
+// transparent end-to-end baseline), per the accelerated-implementation
+// instruction: "Do not attempt to expose every research parameter in
+// the first script."
+//
+// Every rule below is tagged with one of:
+//   CONFIRMED_ADAM_RULE              - Adam directly confirmed this.
+//   CONFIRMED_DISCRETIONARY_RULE     - Adam confirmed this is genuinely
+//                                       visual; NOT implemented as fake
+//                                       objective logic here.
+//   BASELINE_ASSUMPTION_NOT_ADAM_RULE - a transparent default chosen for
+//                                       this draft only. NEVER Adam's
+//                                       confirmed rule. Exposed as an
+//                                       input wherever practical.
+//   DEFERRED_RESEARCH_FEATURE        - explicitly out of scope for this
+//                                       first code iteration.
+//
+// No commission/slippage-free number in any report from this script
+// should be read as a profitability claim.
+// =====================================================================
+
+strategy("MNQ iFVG Reversal V1 - Baseline", shorttitle = "MNQ iFVGV1",
+     overlay = true, pyramiding = 0,
+     default_qty_type = strategy.fixed, default_qty_value = 1,
+     commission_type = strategy.commission.cash_per_contract,
+     commission_value = 1.20,
+     slippage = 1,
+     calc_on_every_tick = false, process_orders_on_close = false,
+     max_boxes_count = 100, max_labels_count = 200, max_lines_count = 100)
+
+// =====================================================================
+// MARKET
+// =====================================================================
+// CONFIRMED_ADAM_RULE: research instrument is CME_MINI:MNQ1!. Script
+// still runs on whatever chart symbol it is applied to (Pine cannot
+// force the chart symbol), but warns visually when it is not MNQ.
+isMNQ = syminfo.root == "MNQ"
+
+// =====================================================================
+// INPUTS
+// =====================================================================
+gSess = "Session (CONFIRMED_ADAM_RULE: America/New_York; window is BASELINE_ASSUMPTION_NOT_ADAM_RULE)"
+useSessionFilter = input.bool(true, "Use Primary Session Filter", group = gSess)
+primarySession   = input.session("0930-1100", "Primary Entry Session", group = gSess)
+sessionTZ        = input.string("America/New_York", "Session Timezone", group = gSess)
+manageAfterSessionEnd = input.bool(true, "Allow Managing Open Trades After Session End (BASELINE_ASSUMPTION_NOT_ADAM_RULE - not personally confirmed by Adam)", group = gSess)
+
+gFvg = "FVG (CONFIRMED_ADAM_RULE: classical 3-candle FVG, no minimum size in baseline)"
+// (no size-filter input in V1 baseline - deliberately, per Adam's
+//  "measure first, threshold later" decision, 09_FVG_IFVG_SWEEP_SPEC_v0.1 SS3.1)
+
+gSweep = "Sweep - Baseline Definition A (BASELINE_ASSUMPTION_NOT_ADAM_RULE)"
+pivotLeft  = input.int(3, "Pivot Left Bars", minval = 1, group = gSweep)
+pivotRight = input.int(3, "Pivot Right Bars", minval = 1, group = gSweep)
+
+gStop = "Stop Mode (PARAMETER_OR_RESEARCH_DIMENSION - all 3 candidate models, none is Adam's confirmed default)"
+stopModeInput = input.string("IFVG_FAR_EDGE", "Stop Mode",
+     options = ["IFVG_FAR_EDGE", "INVERSION_CANDLE_WICK", "STRUCTURE_BODY"], group = gStop)
+stopBufferTicks = input.int(0, "Stop Buffer (ticks) - BASELINE_ASSUMPTION_NOT_ADAM_RULE", minval = 0, group = gStop)
+
+gTarget = "Target Mode (BASELINE_ASSUMPTION_NOT_ADAM_RULE selector; hierarchy itself is CONFIRMED_ADAM_RULE)"
+targetModeInput = input.string("TARGET_MODE_NEAREST_LIQUIDITY", "Target Mode",
+     options = ["TARGET_MODE_FIXED_R", "TARGET_MODE_NEAREST_LIQUIDITY"], group = gTarget)
+targetR = input.float(1.5, "Fixed-R Target / Fallback R", minval = 0.1, group = gTarget)
+
+gExp = "Expiration (BASELINE_ASSUMPTION_NOT_ADAM_RULE)"
+maxSetupBars = input.int(40, "Max Setup Age (bars) Per Stage", minval = 1, group = gExp)
+
+gDbg = "Display"
+showFvgZones   = input.bool(true, "Show FVG Zones", group = gDbg)
+showDebugTable = input.bool(true, "Show Debug Table", group = gDbg)
+
+// =====================================================================
+// TYPES
+// =====================================================================
+// FVGZone: one detected 3-candle FVG, tracked independently.
+// DEFERRED_RESEARCH_FEATURE: composite-gap merging across multiple FVGs
+// is NOT implemented in this first iteration. Every detected FVG is
+// treated independently (strategy-project/01_spec/09_FVG_IFVG_SWEEP_SPEC_v0.1.md SS1.2-1.3).
+type FVGZone
+    string dir          // "bull" or "bear"
+    float top
+    float bot
+    int createdBar
+    bool active
+    bool mitigated
+    bool filled
+    box  vis
+
+// PivotLevel: a confirmed swing high/low used both for sweep detection
+// and for the NEAREST_LIQUIDITY target selector.
+type PivotLevel
+    float price
+    int barIndex
+    bool taken
+    float bodyExtreme   // body extreme of the pivot candle (for STRUCTURE_BODY stop mode)
+
+// =====================================================================
+// STATE
+// =====================================================================
+var array<FVGZone> bullFvgs = array.new<FVGZone>()   // bullish FVGs (gap up) - used to invert BEARISH
+var array<FVGZone> bearFvgs = array.new<FVGZone>()   // bearish FVGs (gap down) - used to invert BULLISH
+
+var array<PivotLevel> pivotHighs = array.new<PivotLevel>()
+var array<PivotLevel> pivotLows  = array.new<PivotLevel>()
+
+// last confirmed pivot values, used for sweep detection
+var float lastPivotHigh          = na
+var float lastPivotHighBodyExt   = na
+var float lastPivotLow           = na
+var float lastPivotLowBodyExt    = na
+
+// bullish (long) pending-setup state machine: 0 idle, 1 swept, 2 fvg-tracked
+// bullSweepLevel / bullInversionBar are write-only in this minimal
+// baseline (no full event log yet - that is Implementation Checklist
+// Phase 13); retained here because the swept level and signal bar are
+// explicitly required fields once that logging phase is built.
+var int   bullState        = 0
+var int   bullStageStart   = na
+var float bullSweepLevel   = na
+var float bullSweepBodyExt = na
+var float bullCandTop      = na
+var float bullCandBot      = na
+var int   bullInversionBar = na
+
+// bearish (short) pending-setup state machine (same note as above)
+var int   bearState        = 0
+var int   bearStageStart   = na
+var float bearSweepLevel   = na
+var float bearSweepBodyExt = na
+var float bearCandTop      = na
+var float bearCandBot      = na
+var int   bearInversionBar = na
+
+// pending order info (set at signal bar, consumed once the position fills)
+var float pendingStopLong  = na
+var float pendingStopShort = na
+
+// active-trade management state (set once the position is actually open)
+var float activeEntryPrice = na
+var float activeStop       = na
+var float activeTarget     = na
+var bool  activeIsLong     = false
+var bool  beActive         = false
+var float activeIntendedR  = na
+var string activeTargetSrc = na
+
+// debug/last-event snapshot
+var string lastSweepDir = "-"
+var string lastIfvgDir  = "-"
+var line stopLine   = na
+var line targetLine = na
+
+// tracks the previous bar's session-eligibility, used only to detect the
+// primary-session -> not-in-session transition for manageAfterSessionEnd
+var bool wasInSession = false
+
+// =====================================================================
+// SESSION
+// =====================================================================
+inSession = not useSessionFilter or not na(time(timeframe.period, primarySession, sessionTZ))
+
+// =====================================================================
+// PIVOTS (non-repainting: ta.pivot* only returns a value pivotRight
+// bars after the pivot bar, once it is confirmed - CONFIRMED_ADAM_RULE
+// equivalent structural requirement: "use confirmed bars, no future data")
+// =====================================================================
+ph = ta.pivothigh(pivotLeft, pivotRight)
+pl = ta.pivotlow(pivotLeft, pivotRight)
+
+// =====================================================================
+// RAW FVG DETECTION (classical 3-candle definition - CONFIRMED_ADAM_RULE)
+// =====================================================================
+bullFvgNow = low > high[2]              // gap up -> bullish FVG (inverts BEARISH later)
+bearFvgNow = high < low[2]              // gap down -> bearish FVG (inverts BULLISH later)
+
+// =====================================================================
+// MAIN CONFIRMED-BAR LOGIC (no intrabar / no lookahead)
+// =====================================================================
+if barstate.isconfirmed
+    // ---- session-end position handling (manageAfterSessionEnd) --------
+    // BASELINE_ASSUMPTION_NOT_ADAM_RULE: default is to keep managing an
+    // already-open trade after the primary session ends (Adam has NOT
+    // personally confirmed this). If the input is turned off, force-close
+    // any open position exactly once, at the primary-session -> outside
+    // transition.
+    if useSessionFilter and wasInSession and not inSession and not manageAfterSessionEnd and strategy.position_size != 0
+        strategy.close_all(comment = "session end (manageAfterSessionEnd=false)")
+    wasInSession := inSession
+
+    // ---- update pivots -------------------------------------------------
+    if not na(ph)
+        lastPivotHigh        := ph
+        lastPivotHighBodyExt := math.max(open[pivotRight], close[pivotRight])
+        array.push(pivotHighs, PivotLevel.new(price = ph, barIndex = bar_index - pivotRight, taken = false, bodyExtreme = lastPivotHighBodyExt))
+        if array.size(pivotHighs) > 100
+            array.shift(pivotHighs)
+    if not na(pl)
+        lastPivotLow          := pl
+        lastPivotLowBodyExt   := math.min(open[pivotRight], close[pivotRight])
+        array.push(pivotLows, PivotLevel.new(price = pl, barIndex = bar_index - pivotRight, taken = false, bodyExtreme = lastPivotLowBodyExt))
+        if array.size(pivotLows) > 100
+            array.shift(pivotLows)
+
+    // mark pivots "taken" once price trades through them (keeps the
+    // NEAREST_LIQUIDITY target selector from choosing an already-swept level)
+    if array.size(pivotHighs) > 0
+        for i = 0 to array.size(pivotHighs) - 1
+            plvl = array.get(pivotHighs, i)
+            if not plvl.taken and high >= plvl.price
+                plvl.taken := true
+    if array.size(pivotLows) > 0
+        for i = 0 to array.size(pivotLows) - 1
+            plvl = array.get(pivotLows, i)
+            if not plvl.taken and low <= plvl.price
+                plvl.taken := true
+
+    // ---- register new raw FVGs -----------------------------------------
+    if bullFvgNow
+        newTop = low
+        newBot = high[2]
+        array.push(bullFvgs, FVGZone.new(dir = "bull", top = newTop, bot = newBot, createdBar = bar_index, active = true, mitigated = false, filled = false, vis = na))
+    if bearFvgNow
+        newTop = low[2]
+        newBot = high
+        array.push(bearFvgs, FVGZone.new(dir = "bear", top = newTop, bot = newBot, createdBar = bar_index, active = true, mitigated = false, filled = false, vis = na))
+
+    // ---- update mitigation / full-fill state for all tracked FVGs -----
+    if array.size(bullFvgs) > 0
+        for i = 0 to array.size(bullFvgs) - 1
+            z = array.get(bullFvgs, i)
+            if z.active
+                if low <= z.top and low > z.bot
+                    z.mitigated := true
+                if low <= z.bot
+                    z.filled  := true
+                    z.active  := false
+    if array.size(bearFvgs) > 0
+        for i = 0 to array.size(bearFvgs) - 1
+            z = array.get(bearFvgs, i)
+            if z.active
+                if high >= z.bot and high < z.top
+                    z.mitigated := true
+                if high >= z.top
+                    z.filled  := true
+                    z.active  := false
+
+    // purge old, no-longer-active zones to bound memory/drawing objects.
+    // Delete any still-attached box BEFORE shifting the zone out of the
+    // array, otherwise its drawing object would leak (never revisited by
+    // the visuals loop once removed from the array).
+    if array.size(bullFvgs) > 60
+        oldestBull = array.get(bullFvgs, 0)
+        if not na(oldestBull.vis)
+            box.delete(oldestBull.vis)
+        array.shift(bullFvgs)
+    if array.size(bearFvgs) > 60
+        oldestBear = array.get(bearFvgs, 0)
+        if not na(oldestBear.vis)
+            box.delete(oldestBear.vis)
+        array.shift(bearFvgs)
+
+    // =====================================================================
+    // BULLISH (LONG) STATE MACHINE
+    // Reversal Model: sweep SSL (a confirmed swing low) -> find a BEARISH
+    // FVG formed at/after the sweep -> confirmed close above its far
+    // (upper) boundary inverts it bullish. (CONFIRMED_ADAM_RULE structure;
+    // Sweep Definition A execution is BASELINE_ASSUMPTION_NOT_ADAM_RULE.)
+    // =====================================================================
+    if inSession and strategy.position_size == 0
+        // 0 -> 1 : wick-only sweep of a confirmed prior swing low
+        bullishSweepNow = not na(lastPivotLow) and low < lastPivotLow
+        if bullState == 0 and bullishSweepNow
+            bullState        := 1
+            bullStageStart   := bar_index
+            bullSweepLevel   := lastPivotLow
+            bullSweepBodyExt := lastPivotLowBodyExt
+            lastSweepDir     := "bull (SSL swept)"
+            label.new(bar_index, low, "SSL swept", style = label.style_label_up, color = color.new(color.teal, 20), textcolor = color.white, size = size.tiny)
+
+        // stage timeout
+        if bullState == 1 and (bar_index - bullStageStart) > maxSetupBars
+            bullState := 0
+
+        // 1 -> 2 : lock the first active bearish FVG formed at/after the sweep
+        if bullState == 1 and array.size(bearFvgs) > 0
+            for i = 0 to array.size(bearFvgs) - 1
+                z = array.get(bearFvgs, i)
+                if bullState == 1 and z.active and z.createdBar >= bullStageStart
+                    bullCandTop    := z.top
+                    bullCandBot    := z.bot
+                    bullState      := 2
+                    bullStageStart := bar_index
+
+        // stage timeout
+        if bullState == 2 and (bar_index - bullStageStart) > maxSetupBars
+            bullState := 0
+
+        // 2 -> entry : confirmed close beyond the far (upper) boundary.
+        // Close-price-beyond-boundary confirmation - a wick alone is
+        // explicitly insufficient (CONFIRMED_ADAM_RULE).
+        if bullState == 2 and not na(bullCandTop) and close > bullCandTop and close[1] <= bullCandTop
+            bullInversionBar := bar_index
+            lastIfvgDir       := "bullish iFVG"
+            label.new(bar_index, low, "iFVG UP", style = label.style_label_up, color = color.new(color.green, 10), textcolor = color.white, size = size.small)
+
+            rawStop = switch stopModeInput
+                "IFVG_FAR_EDGE"          => bullCandBot
+                "INVERSION_CANDLE_WICK"  => low
+                "STRUCTURE_BODY"         => bullSweepBodyExt
+                => na
+
+            if na(rawStop)
+                // STRUCTURE_BODY source unavailable -> invalidate rather
+                // than silently changing stop mode.
+                label.new(bar_index, low, "INVALID (no structure body)", style = label.style_label_down, color = color.new(color.gray, 20), textcolor = color.white, size = size.tiny)
+                bullState := 0
+            else
+                finalStop = rawStop - stopBufferTicks * syminfo.mintick
+                if finalStop < close
+                    pendingStopLong := finalStop
+                    strategy.entry("Long", strategy.long)
+                bullState := 0
+
+    // =====================================================================
+    // BEARISH (SHORT) STATE MACHINE (mirror of the bullish machine)
+    // =====================================================================
+    if inSession and strategy.position_size == 0
+        bearishSweepNow = not na(lastPivotHigh) and high > lastPivotHigh
+        if bearState == 0 and bearishSweepNow
+            bearState        := 1
+            bearStageStart   := bar_index
+            bearSweepLevel   := lastPivotHigh
+            bearSweepBodyExt := lastPivotHighBodyExt
+            lastSweepDir     := "bear (BSL swept)"
+            label.new(bar_index, high, "BSL swept", style = label.style_label_down, color = color.new(color.maroon, 20), textcolor = color.white, size = size.tiny)
+
+        if bearState == 1 and (bar_index - bearStageStart) > maxSetupBars
+            bearState := 0
+
+        if bearState == 1 and array.size(bullFvgs) > 0
+            for i = 0 to array.size(bullFvgs) - 1
+                z = array.get(bullFvgs, i)
+                if bearState == 1 and z.active and z.createdBar >= bearStageStart
+                    bearCandTop    := z.top
+                    bearCandBot    := z.bot
+                    bearState      := 2
+                    bearStageStart := bar_index
+
+        if bearState == 2 and (bar_index - bearStageStart) > maxSetupBars
+            bearState := 0
+
+        if bearState == 2 and not na(bearCandBot) and close < bearCandBot and close[1] >= bearCandBot
+            bearInversionBar := bar_index
+            lastIfvgDir       := "bearish iFVG"
+            label.new(bar_index, high, "iFVG DOWN", style = label.style_label_down, color = color.new(color.red, 10), textcolor = color.white, size = size.small)
+
+            rawStop = switch stopModeInput
+                "IFVG_FAR_EDGE"          => bearCandTop
+                "INVERSION_CANDLE_WICK"  => high
+                "STRUCTURE_BODY"         => bearSweepBodyExt
+                => na
+
+            if na(rawStop)
+                label.new(bar_index, high, "INVALID (no structure body)", style = label.style_label_up, color = color.new(color.gray, 20), textcolor = color.white, size = size.tiny)
+                bearState := 0
+            else
+                finalStop = rawStop + stopBufferTicks * syminfo.mintick
+                if finalStop > close
+                    pendingStopShort := finalStop
+                    strategy.entry("Short", strategy.short)
+                bearState := 0
+
+    // =====================================================================
+    // POST-FILL FINALIZATION: compute target once the position is actually
+    // open (entry price only known after the next-bar-open fill).
+    // ENTRY_MODE_IMMEDIATE fill model: Pine fills strategy.entry() market
+    // orders at the NEXT bar's open by default - this already matches
+    // NEXT_BAR_OPEN_AFTER_CONFIRMED_INVERSION without any extra code
+    // (10_ENTRY_TRIGGER_SPEC_v0.1.md SS4.1).
+    // =====================================================================
+    if strategy.position_size > 0 and na(activeEntryPrice)
+        activeEntryPrice := strategy.position_avg_price
+        activeStop       := pendingStopLong
+        activeIsLong      := true
+        beActive          := false
+        pendingStopLong   := na
+
+        riskDist = activeEntryPrice - activeStop
+        if riskDist <= 0
+            // fill gapped through the intended stop - close immediately
+            // rather than run with an invalid stop (safety guard).
+            strategy.close("Long", comment = "invalid stop after fill")
+            activeEntryPrice := na
+        else
+            float nearestTarget = na
+            if targetModeInput == "TARGET_MODE_NEAREST_LIQUIDITY" and array.size(pivotHighs) > 0
+                for i = 0 to array.size(pivotHighs) - 1
+                    plvl = array.get(pivotHighs, i)
+                    if not plvl.taken and plvl.price > activeEntryPrice and (na(nearestTarget) or plvl.price < nearestTarget)
+                        nearestTarget := plvl.price
+            if not na(nearestTarget)
+                activeTarget    := nearestTarget
+                activeTargetSrc := "NEAREST_LIQUIDITY"
+            else
+                activeTarget    := activeEntryPrice + targetR * riskDist
+                activeTargetSrc := "FIXED_R_FALLBACK"
+            activeIntendedR := (activeTarget - activeEntryPrice) / riskDist
+
+    if strategy.position_size < 0 and na(activeEntryPrice)
+        activeEntryPrice := strategy.position_avg_price
+        activeStop       := pendingStopShort
+        activeIsLong      := false
+        beActive          := false
+        pendingStopShort  := na
+
+        riskDist = activeStop - activeEntryPrice
+        if riskDist <= 0
+            strategy.close("Short", comment = "invalid stop after fill")
+            activeEntryPrice := na
+        else
+            float nearestTarget = na
+            if targetModeInput == "TARGET_MODE_NEAREST_LIQUIDITY" and array.size(pivotLows) > 0
+                for i = 0 to array.size(pivotLows) - 1
+                    plvl = array.get(pivotLows, i)
+                    if not plvl.taken and plvl.price < activeEntryPrice and (na(nearestTarget) or plvl.price > nearestTarget)
+                        nearestTarget := plvl.price
+            if not na(nearestTarget)
+                activeTarget    := nearestTarget
+                activeTargetSrc := "NEAREST_LIQUIDITY"
+            else
+                activeTarget    := activeEntryPrice - targetR * riskDist
+                activeTargetSrc := "FIXED_R_FALLBACK"
+            activeIntendedR := (activeEntryPrice - activeTarget) / riskDist
+
+    // =====================================================================
+    // BREAK-EVEN (CONFIRMED_ADAM_RULE - the one fully deterministic BE
+    // rule): when the intended target is greater than 1R, move the stop
+    // to exact entry price once price reaches 1R.
+    // =====================================================================
+    if strategy.position_size != 0 and not na(activeEntryPrice) and not beActive and not na(activeIntendedR) and activeIntendedR > 1.0
+        oneRLong  = activeEntryPrice + (activeEntryPrice - activeStop)
+        oneRShort = activeEntryPrice - (activeStop - activeEntryPrice)
+        if activeIsLong and high >= oneRLong
+            beActive  := true
+            activeStop := strategy.position_avg_price
+            label.new(bar_index, low, "BE", style = label.style_label_up, color = color.new(color.blue, 20), textcolor = color.white, size = size.tiny)
+        if not activeIsLong and low <= oneRShort
+            beActive  := true
+            activeStop := strategy.position_avg_price
+            label.new(bar_index, high, "BE", style = label.style_label_down, color = color.new(color.blue, 20), textcolor = color.white, size = size.tiny)
+
+    // reset trade-management state once flat again
+    if strategy.position_size == 0 and not na(activeEntryPrice)
+        activeEntryPrice := na
+        activeStop       := na
+        activeTarget      := na
+        beActive          := false
+        activeIntendedR   := na
+        activeTargetSrc   := na
+
+// =====================================================================
+// EXIT ORDERS
+// NO_PARTIALS_BASELINE (CONFIRMED_ADAM_RULE as the designated clean V1
+// baseline): this is a controlled research baseline and does NOT fully
+// reproduce Adam's live management of large-R opportunities, where he
+// does take partials (strategy-project/01_spec/11_RISK_MANAGEMENT_SPEC_v0.1.md,
+// "BLOCK E CLARIFICATION"). A large-R partial variant is future work.
+// =====================================================================
+if strategy.position_size > 0 and not na(activeStop) and not na(activeTarget)
+    strategy.exit("ExitLong", from_entry = "Long", stop = activeStop, limit = activeTarget)
+if strategy.position_size < 0 and not na(activeStop) and not na(activeTarget)
+    strategy.exit("ExitShort", from_entry = "Short", stop = activeStop, limit = activeTarget)
+
+// =====================================================================
+// VISUALS
+// =====================================================================
+if showFvgZones and barstate.isconfirmed
+    if array.size(bullFvgs) > 0
+        for i = 0 to array.size(bullFvgs) - 1
+            z = array.get(bullFvgs, i)
+            if z.active
+                if na(z.vis)
+                    z.vis := box.new(z.createdBar, z.top, bar_index + 3, z.bot, border_color = color.new(color.aqua, 40), bgcolor = color.new(color.aqua, 88), extend = extend.none)
+                else
+                    box.set_right(z.vis, bar_index + 3)
+            else if not na(z.vis)
+                box.delete(z.vis)
+                z.vis := na
+    if array.size(bearFvgs) > 0
+        for i = 0 to array.size(bearFvgs) - 1
+            z = array.get(bearFvgs, i)
+            if z.active
+                if na(z.vis)
+                    z.vis := box.new(z.createdBar, z.top, bar_index + 3, z.bot, border_color = color.new(color.purple, 40), bgcolor = color.new(color.purple, 88), extend = extend.none)
+                else
+                    box.set_right(z.vis, bar_index + 3)
+            else if not na(z.vis)
+                box.delete(z.vis)
+                z.vis := na
+
+// active stop / target lines
+if strategy.position_size != 0 and not na(activeStop)
+    if na(stopLine)
+        stopLine := line.new(bar_index, activeStop, bar_index, activeStop, color = color.red, width = 1, style = line.style_dashed)
+    else
+        line.set_xy1(stopLine, bar_index, activeStop)
+        line.set_xy2(stopLine, bar_index, activeStop)
+else if not na(stopLine)
+    line.delete(stopLine)
+    stopLine := na
+
+if strategy.position_size != 0 and not na(activeTarget)
+    if na(targetLine)
+        targetLine := line.new(bar_index, activeTarget, bar_index, activeTarget, color = color.green, width = 1, style = line.style_dashed)
+    else
+        line.set_xy1(targetLine, bar_index, activeTarget)
+        line.set_xy2(targetLine, bar_index, activeTarget)
+else if not na(targetLine)
+    line.delete(targetLine)
+    targetLine := na
+
+// instrument warning
+if barstate.islast and not isMNQ
+    label.new(bar_index, high, "WARNING: chart symbol is not MNQ\n(research symbol: CME_MINI:MNQ1!)", style = label.style_label_down, color = color.new(color.orange, 0), textcolor = color.white, size = size.small)
+
+// =====================================================================
+// DEBUG TABLE
+// =====================================================================
+var table dbg = table.new(position.top_right, 2, 8, border_width = 1, frame_color = color.gray, frame_width = 1)
+
+dbgCell(int col, int row, string txt, color bg) =>
+    table.cell(dbg, col, row, txt, text_color = color.white, bgcolor = bg, text_size = size.small)
+
+if showDebugTable and barstate.islast
+    hdr = color.new(color.black, 0)
+    dbgCell(0, 0, "MNQ iFVG V1", hdr)
+    dbgCell(1, 0, isMNQ ? "OK" : "WRONG SYMBOL", isMNQ ? color.new(color.green, 30) : color.new(color.red, 20))
+    dbgCell(0, 1, "Session Eligible", na)
+    dbgCell(1, 1, inSession ? "YES" : "NO", na)
+    dbgCell(0, 2, "Active FVGs (bull/bear)", na)
+    dbgCell(1, 2, str.tostring(array.size(bullFvgs)) + " / " + str.tostring(array.size(bearFvgs)), na)
+    dbgCell(0, 3, "Last Sweep", na)
+    dbgCell(1, 3, lastSweepDir, na)
+    dbgCell(0, 4, "Last iFVG", na)
+    dbgCell(1, 4, lastIfvgDir, na)
+    dbgCell(0, 5, "Position", na)
+    posTxt = strategy.position_size > 0 ? "LONG" : strategy.position_size < 0 ? "SHORT" : "FLAT"
+    dbgCell(1, 5, posTxt, na)
+    dbgCell(0, 6, "Stop / Target Mode", na)
+    dbgCell(1, 6, stopModeInput + " / " + targetModeInput, na)
+    dbgCell(0, 7, "Active Target Source", na)
+    dbgCell(1, 7, na(activeTargetSrc) ? "-" : activeTargetSrc, na)

@@ -1,0 +1,670 @@
+//@version=6
+// =====================================================================
+// MNQ Dodgy iFVG Assistant v2 - Conservative
+// Visual assistant for MNQ/NQ NY cash session daytrading (1m/2m/3m).
+// NOT a strategy. No orders. All Dodgy-model logic is a PRACTICAL,
+// CONSERVATIVE APPROXIMATION (OB/breaker, EQH/EQL, significant swings
+// are heuristics, not discretionary reads). Final labels print only on
+// confirmed bars. This is an analysis aid, not financial advice.
+// =====================================================================
+indicator("MNQ Dodgy iFVG Assistant v2 - Conservative", overlay=true,
+     max_boxes_count=200, max_labels_count=200, max_lines_count=100)
+
+// =====================================================================
+// INPUTS
+// =====================================================================
+gDisp = "Display"
+displayMode = input.string("Entry Only", "Display Mode", options=["Entry Only","Debug"], group=gDisp)
+showDashboard = input.bool(true, "Show Dashboard", group=gDisp)
+showDebug = input.bool(false, "Show Debug Visuals", group=gDisp)
+minimumDisplayGrade = input.string("A-", "Minimum Display Grade", options=["A+","A","A-"], group=gDisp)
+minimumAlertGrade = input.string("A-", "Minimum Alert Grade", options=["A+","A","A-"], group=gDisp)
+
+gSess = "Session"
+useNYSession = input.bool(true, "Use NY Session", group=gSess)
+nySession = input.session("0930-1600", "NY Session", group=gSess)
+timezone = input.string("America/New_York", "Timezone", group=gSess)
+useKillzones = input.bool(false, "Use Killzones", group=gSess)
+morningKillzone = input.session("0930-1100", "Morning Killzone", group=gSess)
+afternoonKillzone = input.session("1330-1600", "Afternoon Killzone", group=gSess)
+
+gLiq = "Liquidity"
+pivotLen = input.int(3, "Pivot Length", minval=1, group=gLiq)
+equalToleranceTicks = input.int(4, "Equal H/L Tolerance (ticks)", group=gLiq)
+minLiquidityScore = input.int(2, "Minimum Liquidity Score", minval=1, maxval=3, group=gLiq)
+minSwingAgeBars = input.int(10, "Min Swing Age Bars", group=gLiq)
+minSweepTicks = input.int(2, "Min Sweep Penetration (ticks)", group=gLiq)
+maxReclaimBars = input.int(2, "Max Bars To Reclaim", group=gLiq)
+
+gMss = "MSS / Momentum"
+atrLength = input.int(14, "ATR Length", group=gMss)
+weakBodyAtr = input.float(0.35, "Weak Body x ATR", group=gMss)
+strongBodyAtr = input.float(0.60, "Strong Body x ATR", group=gMss)
+weakRangeAtr = input.float(0.70, "Weak Range x ATR", group=gMss)
+strongRangeAtr = input.float(1.00, "Strong Range x ATR", group=gMss)
+
+gFvg = "Setup-Scoped FVG / iFVG"
+minFvgTicks = input.int(4, "Min FVG Size (ticks)", group=gFvg)
+maxBarsSweepToMSS = input.int(40, "Max Bars Sweep->MSS", group=gFvg)
+maxBarsMSSToIFVG = input.int(40, "Max Bars MSS->iFVG", group=gFvg)
+maxBarsIFVGToEntry = input.int(40, "Max Bars iFVG->Entry", group=gFvg)
+ifvgRetestTicks = input.int(2, "iFVG Retest Tolerance (ticks)", group=gFvg)
+maxChopAPlus = input.int(0, "Max Chop For A+", group=gFvg)
+maxChopA = input.int(1, "Max Chop For A", group=gFvg)
+maxChopAMinus = input.int(2, "Max Chop For A-", group=gFvg)
+
+gOb = "OB / Breaker"
+requireFvgObOverlap = input.bool(true, "Require FVG+OB Overlap (A/A+/A-... A/A+)", group=gOb)
+obLookbackBars = input.int(10, "OB Lookback Bars", group=gOb)
+overlapToleranceTicks = input.int(4, "Overlap Tolerance (ticks)", group=gOb)
+
+gPD = "Premium / Discount"
+requirePDForAPlus = input.bool(true, "Require P/D For A+", group=gPD)
+requirePDForA = input.bool(true, "Require P/D For A", group=gPD)
+requirePDForAMinus = input.bool(false, "Require P/D For A-", group=gPD)
+
+gEntry = "Entry Rule"
+requireMoveAway = input.bool(true, "Require Move Away Before Retest", group=gEntry)
+moveAwayTicks = input.int(4, "Move Away (ticks)", group=gEntry)
+requireCloseBeyondIFVGMid = input.bool(true, "Require Close Beyond iFVG Mid", group=gEntry)
+minReactionBodyAtr = input.float(0.20, "Min Reaction Body x ATR", group=gEntry)
+
+gTgt = "Target / RR"
+requireTarget = input.bool(true, "Require Qualified Target", group=gTgt)
+minRRForAPlus = input.float(2.0, "Min RR For A+", group=gTgt)
+minRRForA = input.float(1.5, "Min RR For A", group=gTgt)
+minRRForAMinus = input.float(1.2, "Min RR For A-", group=gTgt)
+slBufferTicks = input.int(4, "SL Buffer (ticks)", group=gTgt)
+
+gObj = "Other"
+cooldownBars = input.int(20, "Cooldown Bars After Signal", group=gObj)
+
+// =====================================================================
+// BASIC SERIES / HELPERS
+// =====================================================================
+debugOn = displayMode == "Debug" or showDebug
+atr = ta.atr(atrLength)
+
+ticksToPrice(simple int t) => t * syminfo.mintick
+
+gradeRank(string g) => g == "A+" ? 6 : g == "A" ? 5 : g == "A-" ? 4 : g == "B" ? 3 : g == "B-" ? 2 : g == "C" ? 1 : 0
+gradePassesMinimum(string g, string m) => gradeRank(g) >= gradeRank(m)
+
+// zones expressed as top >= bot; overlap with tolerance
+zonesOverlap(float t1, float b1, float t2, float b2, float tol) => not (b1 - tol > t2 or t1 + tol < b2)
+
+// momentum of the current bar: 2 strong, 1 weak, 0 low
+momNow() =>
+    b = math.abs(close - open)
+    r = high - low
+    strong = b >= atr * strongBodyAtr or r >= atr * strongRangeAtr
+    weak = b >= atr * weakBodyAtr or r >= atr * weakRangeAtr
+    strong ? 2 : weak ? 1 : 0
+
+// =====================================================================
+// SESSION
+// =====================================================================
+isInSession(simple string s) => not na(time(timeframe.period, s, timezone))
+inNY = not useNYSession or isInSession(nySession)
+inKill = isInSession(morningKillzone) or isInSession(afternoonKillzone)
+sessOk = inNY and (not useKillzones or inKill)
+newSession = inNY and not inNY[1]
+endSession = not inNY and inNY[1]
+
+// =====================================================================
+// PIVOTS / EQH-EQL / PDH-PDL / NY HI-LO / SIGNIFICANT SWINGS
+// =====================================================================
+ph = ta.pivothigh(pivotLen, pivotLen)
+pl = ta.pivotlow(pivotLen, pivotLen)
+
+var float lastSwingHigh = na
+var int lastSwingHighBar = na
+var float lastSwingLow = na
+var int lastSwingLowBar = na
+var float prevPivotHigh = na
+var float prevPivotLow = na
+var float eqhLevel = na
+var float eqlLevel = na
+eqTol = ticksToPrice(equalToleranceTicks)
+
+if not na(ph)
+    prevPivotHigh := lastSwingHigh
+    lastSwingHigh := ph
+    lastSwingHighBar := bar_index - pivotLen
+    if not na(prevPivotHigh)
+        if math.abs(prevPivotHigh - ph) <= eqTol
+            eqhLevel := math.max(prevPivotHigh, ph)
+if not na(pl)
+    prevPivotLow := lastSwingLow
+    lastSwingLow := pl
+    lastSwingLowBar := bar_index - pivotLen
+    if not na(prevPivotLow)
+        if math.abs(prevPivotLow - pl) <= eqTol
+            eqlLevel := math.min(prevPivotLow, pl)
+
+[pdh, pdl] = request.security(syminfo.tickerid, "D", [high[1], low[1]], lookahead = barmerge.lookahead_on)
+
+var float sessHigh = na
+var float sessLow = na
+var int sessHighBar = na
+var int sessLowBar = na
+if newSession
+    sessHigh := high
+    sessLow := low
+    sessHighBar := bar_index
+    sessLowBar := bar_index
+else if inNY
+    if high > sessHigh
+        sessHigh := high
+        sessHighBar := bar_index
+    if low < sessLow
+        sessLow := low
+        sessLowBar := bar_index
+
+sessLowPrev = sessLow[1]
+sessHighPrev = sessHigh[1]
+
+// "significant" swing = old enough to matter (conservative, score 2)
+sigSwingLow = (not na(lastSwingLow) and (bar_index - lastSwingLowBar) >= minSwingAgeBars) ? lastSwingLow : na
+sigSwingHigh = (not na(lastSwingHigh) and (bar_index - lastSwingHighBar) >= minSwingAgeBars) ? lastSwingHigh : na
+
+// =====================================================================
+// QUALIFIED SWEEP DETECTION (scored). Returns [level, type, score].
+// Reclaim allowed within maxReclaimBars via windowed pierce + close back.
+// =====================================================================
+swWick = ticksToPrice(minSweepTicks)
+winLow = ta.lowest(low, maxReclaimBars + 1)
+winHigh = ta.highest(high, maxReclaimBars + 1)
+
+bullSweepScan() =>
+    float lvl = na
+    string ty = "-"
+    int sc = 0
+    if not na(eqlLevel)
+        if winLow < eqlLevel - swWick and close > eqlLevel and 3 > sc
+            lvl := eqlLevel
+            ty := "EQL"
+            sc := 3
+    if not na(pdl)
+        if winLow < pdl - swWick and close > pdl and 3 > sc
+            lvl := pdl
+            ty := "PDL"
+            sc := 3
+    if not na(sessLowPrev)
+        if winLow < sessLowPrev - swWick and close > sessLowPrev and 2 > sc
+            lvl := sessLowPrev
+            ty := "NY Low"
+            sc := 2
+    if not na(sigSwingLow)
+        if winLow < sigSwingLow - swWick and close > sigSwingLow and 2 > sc
+            lvl := sigSwingLow
+            ty := "Swing Low"
+            sc := 2
+    [lvl, ty, sc]
+
+bearSweepScan() =>
+    float lvl = na
+    string ty = "-"
+    int sc = 0
+    if not na(eqhLevel)
+        if winHigh > eqhLevel + swWick and close < eqhLevel and 3 > sc
+            lvl := eqhLevel
+            ty := "EQH"
+            sc := 3
+    if not na(pdh)
+        if winHigh > pdh + swWick and close < pdh and 3 > sc
+            lvl := pdh
+            ty := "PDH"
+            sc := 3
+    if not na(sessHighPrev)
+        if winHigh > sessHighPrev + swWick and close < sessHighPrev and 2 > sc
+            lvl := sessHighPrev
+            ty := "NY High"
+            sc := 2
+    if not na(sigSwingHigh)
+        if winHigh > sigSwingHigh + swWick and close < sigSwingHigh and 2 > sc
+            lvl := sigSwingHigh
+            ty := "Swing High"
+            sc := 2
+    [lvl, ty, sc]
+
+[blLvl, blType, blScore] = bullSweepScan()
+[brLvl, brType, brScore] = bearSweepScan()
+bullSweepValid = not na(blLvl) and blScore >= minLiquidityScore
+bearSweepValid = not na(brLvl) and brScore >= minLiquidityScore
+
+// =====================================================================
+// QUALIFIED TARGET ENGINE. Returns [level, type].
+// =====================================================================
+bullTargetScan(float e) =>
+    float t = na
+    string ty = "-"
+    if not na(eqhLevel) and eqhLevel > e
+        if na(t) or eqhLevel < t
+            t := eqhLevel
+            ty := "EQH"
+    if not na(pdh) and pdh > e
+        if na(t) or pdh < t
+            t := pdh
+            ty := "PDH"
+    if not na(sessHigh) and sessHigh > e
+        if na(t) or sessHigh < t
+            t := sessHigh
+            ty := "NY High"
+    if not na(sigSwingHigh) and sigSwingHigh > e
+        if na(t) or sigSwingHigh < t
+            t := sigSwingHigh
+            ty := "Swing High"
+    [t, ty]
+
+bearTargetScan(float e) =>
+    float t = na
+    string ty = "-"
+    if not na(eqlLevel) and eqlLevel < e
+        if na(t) or eqlLevel > t
+            t := eqlLevel
+            ty := "EQL"
+    if not na(pdl) and pdl < e
+        if na(t) or pdl > t
+            t := pdl
+            ty := "PDL"
+    if not na(sessLow) and sessLow < e
+        if na(t) or sessLow > t
+            t := sessLow
+            ty := "NY Low"
+    if not na(sigSwingLow) and sigSwingLow < e
+        if na(t) or sigSwingLow > t
+            t := sigSwingLow
+            ty := "Swing Low"
+    [t, ty]
+
+// =====================================================================
+// FVG DETECTION (raw). Scoping is enforced by tracking only after sweep.
+// =====================================================================
+minGap = ticksToPrice(minFvgTicks)
+bearFvgNow = high < low[2] and (low[2] - high) >= minGap   // becomes bullish iFVG
+bullFvgNow = low > high[2] and (low - high[2]) >= minGap   // becomes bearish iFVG
+
+// OB / breaker finder: last opposite-color candle before displacement
+bullObScan() =>
+    float t = na
+    float b = na
+    bool found = false
+    for i = 1 to obLookbackBars
+        if not found and close[i] < open[i]
+            found := true
+            t := open[i]
+            b := close[i]
+    [t, b, found]
+
+bearObScan() =>
+    float t = na
+    float b = na
+    bool found = false
+    for i = 1 to obLookbackBars
+        if not found and close[i] > open[i]
+            found := true
+            t := close[i]
+            b := open[i]
+    [t, b, found]
+
+// =====================================================================
+// STATE MACHINE VARIABLES
+// =====================================================================
+var int bullState = 0
+var int bullStartBar = na
+var float bullSweepLow = na
+var string bullSweptType = "-"
+var float bullMssLevel = na
+var int bullMssMom = 0
+var float bullRangeHigh = na
+var float bullObTop = na
+var float bullObBot = na
+var bool bullObValid = false
+var float bullCandTop = na
+var float bullCandBot = na
+var float bullIfvgTop = na
+var float bullIfvgBot = na
+var int bullIfvgBar = na
+var bool bullOverlap = false
+var int bullChop = 0
+var bool bullMovedAway = false
+
+var int bearState = 0
+var int bearStartBar = na
+var float bearSweepHigh = na
+var string bearSweptType = "-"
+var float bearMssLevel = na
+var int bearMssMom = 0
+var float bearRangeLow = na
+var float bearObTop = na
+var float bearObBot = na
+var bool bearObValid = false
+var float bearCandTop = na
+var float bearCandBot = na
+var float bearIfvgTop = na
+var float bearIfvgBot = na
+var int bearIfvgBar = na
+var bool bearOverlap = false
+var int bearChop = 0
+var bool bearMovedAway = false
+
+var int cooldown = 0
+if cooldown > 0
+    cooldown := cooldown - 1
+
+retestTol = ticksToPrice(ifvgRetestTicks)
+moveAwayPx = ticksToPrice(moveAwayTicks)
+overlapTol = ticksToPrice(overlapToleranceTicks)
+
+// reset both machines at NY boundaries
+if newSession or endSession
+    bullState := 0
+    bearState := 0
+
+// =====================================================================
+// LAST-TRADE SNAPSHOT (dashboard)
+// =====================================================================
+var string lastDir = "-"
+var string lastGrade = "-"
+var float lastEntry = na
+var float lastRR = na
+var int lastTime = na
+var string lastSwept = "-"
+var string lastReason = "-"
+
+bullSignal = false
+bearSignal = false
+
+// =====================================================================
+// BULLISH STATE MACHINE
+// =====================================================================
+if barstate.isconfirmed and cooldown == 0
+    // timeouts
+    if bullState == 1 and (bar_index - bullStartBar) > maxBarsSweepToMSS
+        bullState := 0
+    if bullState == 2 and (bar_index - bullStartBar) > maxBarsMSSToIFVG
+        bullState := 0
+    if bullState == 3 and (bar_index - bullIfvgBar) > maxBarsIFVGToEntry
+        bullState := 0
+
+    // 0 -> 1 : qualified sell-side sweep + reclaim, lock MSS level
+    if bullState == 0 and bullSweepValid and sessOk and not na(lastSwingHigh)
+        bullState := 1
+        bullStartBar := bar_index
+        bullSweepLow := low
+        bullSweptType := blType
+        bullMssLevel := lastSwingHigh
+        bullRangeHigh := high
+        bullObValid := false
+        bullCandTop := na
+        bullCandBot := na
+        if debugOn
+            label.new(bar_index, low, "SSL " + blType, style=label.style_label_up, color=color.new(color.teal, 20), textcolor=color.white, size=size.tiny)
+
+    // track dealing-range high while alive
+    if bullState >= 1 and bullState <= 3
+        bullRangeHigh := math.max(nz(bullRangeHigh, high), high)
+
+    // track latest setup-scoped bearish FVG (after sweep, before inversion)
+    if (bullState == 1 or bullState == 2) and bearFvgNow
+        bullCandTop := low[2]
+        bullCandBot := high
+
+    // 1 -> 2 : bullish MSS (close above locked level) with momentum; lock OB
+    if bullState == 1 and sessOk and not na(bullMssLevel) and close > bullMssLevel and momNow() >= 1
+        bullState := 2
+        bullStartBar := bar_index
+        bullMssMom := momNow()
+        [obt, obb, obf] = bullObScan()
+        bullObTop := obt
+        bullObBot := obb
+        bullObValid := obf
+        if debugOn
+            label.new(bar_index, low, "MSS up", style=label.style_label_up, color=color.new(color.green, 10), textcolor=color.white, size=size.tiny)
+
+    // 2 -> 3 : setup-scoped bearish FVG inverts to bullish iFVG
+    if bullState == 2 and sessOk and not na(bullCandTop) and close > bullCandTop and close[1] <= bullCandTop
+        bullIfvgTop := bullCandTop
+        bullIfvgBot := bullCandBot
+        bullIfvgBar := bar_index
+        bullChop := 0
+        bullMovedAway := false
+        bullOverlap := bullObValid and zonesOverlap(bullIfvgTop, bullIfvgBot, bullObTop, bullObBot, overlapTol)
+        bullState := 3
+        if debugOn
+            box.new(bar_index, bullIfvgTop, bar_index + 6, bullIfvgBot, border_color=color.new(color.aqua, 40), bgcolor=color.new(color.aqua, 85))
+
+    // move-away + chop tracking
+    if bullState == 3
+        if close > bullIfvgTop + moveAwayPx
+            bullMovedAway := true
+        if close < bullIfvgTop and close > bullIfvgBot
+            bullChop := bullChop + 1
+
+    // 3 -> 4 : retest + bullish reaction -> grade -> signal
+    if bullState == 3 and sessOk
+        ifMid = (bullIfvgTop + bullIfvgBot) / 2.0
+        intoZone = low <= bullIfvgTop + retestTol and close > bullIfvgBot
+        reaction = close > open and math.abs(close - open) >= atr * minReactionBodyAtr
+        beyondMid = not requireCloseBeyondIFVGMid or close > ifMid
+        movedOk = not requireMoveAway or bullMovedAway
+        barsOk = (bar_index - bullIfvgBar) >= 1
+        if intoZone and reaction and beyondMid and movedOk and barsOk
+            buf = ticksToPrice(slBufferTicks)
+            entry = close
+            sl = math.min(bullSweepLow, bullIfvgBot) - buf
+            [tgt, tgtType] = bullTargetScan(entry)
+            targetExists = not na(tgt)
+            rr = (targetExists and entry > sl) ? (tgt - entry) / (entry - sl) : na
+            dealMid = (bullSweepLow + bullRangeHigh) / 2.0
+            pdOk = entry < dealMid
+            overlap = bullOverlap
+            strongMSS = bullMssMom >= 2
+            weakMSS = bullMssMom >= 1
+            // RR / PD / chop gates
+            rrAP = not na(rr) and rr >= minRRForAPlus
+            rrA = not na(rr) and rr >= minRRForA
+            rrAM = not na(rr) and rr >= minRRForAMinus
+            pdAP = not requirePDForAPlus or pdOk
+            pdA = not requirePDForA or pdOk
+            pdAM = not requirePDForAMinus or pdOk
+            obAP = not requireFvgObOverlap or overlap
+            obA = not requireFvgObOverlap or overlap
+            // grade (conservative; B/B-/C never printed by default)
+            string grade = "C"
+            if strongMSS and overlap and targetExists and rrAP and pdAP and obAP and bullChop <= maxChopAPlus
+                grade := "A+"
+            else if weakMSS and overlap and targetExists and rrA and pdA and obA and bullChop <= maxChopA
+                grade := "A"
+            else if weakMSS and targetExists and rrAM and pdAM and bullMovedAway and bullChop <= maxChopAMinus
+                grade := "A-"
+            else if targetExists
+                grade := "B"
+            else
+                grade := "C"
+            // reason for downgrade (debug)
+            string reason = grade == "A+" ? "-" : not targetExists ? "no qualified target" : (not rrAM) ? "RR below min" : (not weakMSS) ? "low MSS momentum" : (requireFvgObOverlap and not overlap) ? "no FVG+OB overlap" : bullChop > maxChopAMinus ? "chop through iFVG" : (requirePDForAPlus and not pdOk) ? "wrong premium/discount" : "weak confluence"
+            qualifies = gradePassesMinimum(grade, minimumDisplayGrade)
+            allowGrade = grade == "A+" or grade == "A" or grade == "A-"
+            entryAllowed = qualifies and allowGrade and (not requireTarget or targetExists)
+            if entryAllowed
+                label.new(bar_index, low, "LONG " + grade, style=label.style_label_up, color=color.new(color.green, 0), textcolor=color.white, size=size.small, yloc=yloc.belowbar)
+                if debugOn and targetExists
+                    line.new(bar_index, tgt, bar_index + 8, tgt, color=color.green, style=line.style_dashed)
+                    label.new(bar_index + 8, tgt, "Target " + tgtType, style=label.style_label_left, color=color.new(color.green, 30), textcolor=color.white, size=size.tiny)
+            // snapshot (records evaluated setup even if not printed)
+            lastDir := "LONG"
+            lastGrade := grade
+            lastEntry := entry
+            lastRR := rr
+            lastTime := time
+            lastSwept := bullSweptType
+            lastReason := reason
+            if entryAllowed and gradePassesMinimum(grade, minimumAlertGrade)
+                bullSignal := true
+            bullState := 0
+            cooldown := cooldownBars
+
+// =====================================================================
+// BEARISH STATE MACHINE
+// =====================================================================
+if barstate.isconfirmed and cooldown == 0
+    if bearState == 1 and (bar_index - bearStartBar) > maxBarsSweepToMSS
+        bearState := 0
+    if bearState == 2 and (bar_index - bearStartBar) > maxBarsMSSToIFVG
+        bearState := 0
+    if bearState == 3 and (bar_index - bearIfvgBar) > maxBarsIFVGToEntry
+        bearState := 0
+
+    if bearState == 0 and bearSweepValid and sessOk and not na(lastSwingLow)
+        bearState := 1
+        bearStartBar := bar_index
+        bearSweepHigh := high
+        bearSweptType := brType
+        bearMssLevel := lastSwingLow
+        bearRangeLow := low
+        bearObValid := false
+        bearCandTop := na
+        bearCandBot := na
+        if debugOn
+            label.new(bar_index, high, "BSL " + brType, style=label.style_label_down, color=color.new(color.maroon, 20), textcolor=color.white, size=size.tiny)
+
+    if bearState >= 1 and bearState <= 3
+        bearRangeLow := math.min(nz(bearRangeLow, low), low)
+
+    if (bearState == 1 or bearState == 2) and bullFvgNow
+        bearCandTop := low
+        bearCandBot := high[2]
+
+    if bearState == 1 and sessOk and not na(bearMssLevel) and close < bearMssLevel and momNow() >= 1
+        bearState := 2
+        bearStartBar := bar_index
+        bearMssMom := momNow()
+        [obt, obb, obf] = bearObScan()
+        bearObTop := obt
+        bearObBot := obb
+        bearObValid := obf
+        if debugOn
+            label.new(bar_index, high, "MSS dn", style=label.style_label_down, color=color.new(color.red, 10), textcolor=color.white, size=size.tiny)
+
+    if bearState == 2 and sessOk and not na(bearCandBot) and close < bearCandBot and close[1] >= bearCandBot
+        bearIfvgTop := bearCandTop
+        bearIfvgBot := bearCandBot
+        bearIfvgBar := bar_index
+        bearChop := 0
+        bearMovedAway := false
+        bearOverlap := bearObValid and zonesOverlap(bearIfvgTop, bearIfvgBot, bearObTop, bearObBot, overlapTol)
+        bearState := 3
+        if debugOn
+            box.new(bar_index, bearIfvgTop, bar_index + 6, bearIfvgBot, border_color=color.new(color.purple, 40), bgcolor=color.new(color.purple, 85))
+
+    if bearState == 3
+        if close < bearIfvgBot - moveAwayPx
+            bearMovedAway := true
+        if close < bearIfvgTop and close > bearIfvgBot
+            bearChop := bearChop + 1
+
+    if bearState == 3 and sessOk
+        ifMid = (bearIfvgTop + bearIfvgBot) / 2.0
+        intoZone = high >= bearIfvgBot - retestTol and close < bearIfvgTop
+        reaction = close < open and math.abs(close - open) >= atr * minReactionBodyAtr
+        beyondMid = not requireCloseBeyondIFVGMid or close < ifMid
+        movedOk = not requireMoveAway or bearMovedAway
+        barsOk = (bar_index - bearIfvgBar) >= 1
+        if intoZone and reaction and beyondMid and movedOk and barsOk
+            buf = ticksToPrice(slBufferTicks)
+            entry = close
+            sl = math.max(bearSweepHigh, bearIfvgTop) + buf
+            [tgt, tgtType] = bearTargetScan(entry)
+            targetExists = not na(tgt)
+            rr = (targetExists and sl > entry) ? (entry - tgt) / (sl - entry) : na
+            dealMid = (bearSweepHigh + bearRangeLow) / 2.0
+            pdOk = entry > dealMid
+            overlap = bearOverlap
+            strongMSS = bearMssMom >= 2
+            weakMSS = bearMssMom >= 1
+            rrAP = not na(rr) and rr >= minRRForAPlus
+            rrA = not na(rr) and rr >= minRRForA
+            rrAM = not na(rr) and rr >= minRRForAMinus
+            pdAP = not requirePDForAPlus or pdOk
+            pdA = not requirePDForA or pdOk
+            pdAM = not requirePDForAMinus or pdOk
+            obAP = not requireFvgObOverlap or overlap
+            obA = not requireFvgObOverlap or overlap
+            string grade = "C"
+            if strongMSS and overlap and targetExists and rrAP and pdAP and obAP and bearChop <= maxChopAPlus
+                grade := "A+"
+            else if weakMSS and overlap and targetExists and rrA and pdA and obA and bearChop <= maxChopA
+                grade := "A"
+            else if weakMSS and targetExists and rrAM and pdAM and bearMovedAway and bearChop <= maxChopAMinus
+                grade := "A-"
+            else if targetExists
+                grade := "B"
+            else
+                grade := "C"
+            string reason = grade == "A+" ? "-" : not targetExists ? "no qualified target" : (not rrAM) ? "RR below min" : (not weakMSS) ? "low MSS momentum" : (requireFvgObOverlap and not overlap) ? "no FVG+OB overlap" : bearChop > maxChopAMinus ? "chop through iFVG" : (requirePDForAPlus and not pdOk) ? "wrong premium/discount" : "weak confluence"
+            qualifies = gradePassesMinimum(grade, minimumDisplayGrade)
+            allowGrade = grade == "A+" or grade == "A" or grade == "A-"
+            entryAllowed = qualifies and allowGrade and (not requireTarget or targetExists)
+            if entryAllowed
+                label.new(bar_index, high, "SHORT " + grade, style=label.style_label_down, color=color.new(color.red, 0), textcolor=color.white, size=size.small, yloc=yloc.abovebar)
+                if debugOn and targetExists
+                    line.new(bar_index, tgt, bar_index + 8, tgt, color=color.red, style=line.style_dashed)
+                    label.new(bar_index + 8, tgt, "Target " + tgtType, style=label.style_label_left, color=color.new(color.red, 30), textcolor=color.white, size=size.tiny)
+            lastDir := "SHORT"
+            lastGrade := grade
+            lastEntry := entry
+            lastRR := rr
+            lastTime := time
+            lastSwept := bearSweptType
+            lastReason := reason
+            if entryAllowed and gradePassesMinimum(grade, minimumAlertGrade)
+                bearSignal := true
+            bearState := 0
+            cooldown := cooldownBars
+
+// =====================================================================
+// DASHBOARD
+// =====================================================================
+var table dash = table.new(position.top_right, 2, 8, border_width=1, frame_color=color.gray, frame_width=1)
+entryTxt = na(lastEntry) ? "-" : str.tostring(lastEntry, format.mintick)
+rrTxt = na(lastRR) ? "-" : str.tostring(lastRR, "#.##")
+timeTxt = na(lastTime) ? "-" : str.format_time(lastTime, "HH:mm", timezone)
+
+dashCell(int col, int row, string txt, color bg) =>
+    table.cell(dash, col, row, txt, text_color=color.white, bgcolor=bg, text_size=size.small)
+
+if barstate.islast and showDashboard
+    gCol = lastGrade == "A+" ? color.new(color.green, 0) : lastGrade == "A" ? color.new(color.green, 25) : lastGrade == "A-" ? color.new(color.green, 45) : color.new(color.gray, 30)
+    hdr = color.new(color.black, 0)
+    dashCell(0, 0, "Last Trade", hdr)
+    dashCell(1, 0, "", hdr)
+    dashCell(0, 1, "Signal", na)
+    dashCell(1, 1, lastDir, na)
+    dashCell(0, 2, "Grade", na)
+    dashCell(1, 2, lastGrade, gCol)
+    dashCell(0, 3, "Entry", na)
+    dashCell(1, 3, entryTxt, na)
+    dashCell(0, 4, "Time", na)
+    dashCell(1, 4, timeTxt, na)
+    dashCell(0, 5, "RR", na)
+    dashCell(1, 5, rrTxt, na)
+    dashCell(0, 6, "Swept Liq", na)
+    dashCell(1, 6, lastSwept, na)
+    dashCell(0, 7, "Status", na)
+    dashCell(1, 7, lastReason, na)
+
+// =====================================================================
+// ALERTS (static messages; grade shown on chart + dashboard)
+// =====================================================================
+sessAlertOk = inNY or not useNYSession
+longAlert = bullSignal and sessAlertOk
+shortAlert = bearSignal and sessAlertOk
+anyAlert = longAlert or shortAlert
+aPlusAlert = (bullSignal or bearSignal) and sessAlertOk and lastGrade == "A+"
+
+alertcondition(longAlert, "LONG A- or better", "MNQ Dodgy LONG (A- or better) on {{ticker}} {{interval}}")
+alertcondition(shortAlert, "SHORT A- or better", "MNQ Dodgy SHORT (A- or better) on {{ticker}} {{interval}}")
+alertcondition(anyAlert, "Any A- or better", "MNQ Dodgy setup (A- or better) on {{ticker}} {{interval}}")
+alertcondition(aPlusAlert, "A+ only", "MNQ Dodgy A+ setup on {{ticker}} {{interval}}")
