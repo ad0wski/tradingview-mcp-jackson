@@ -132,15 +132,37 @@ To są **wyłącznie robocze, niefinalne role** oparte na jednej próbce. Nie je
 - Że którykolwiek wariant reprezentuje odporną (robust), powtarzalną przewagę.
 - Że strategia (w jakiejkolwiek konfiguracji BE) jest gotowa do papieru lub live tradingu.
 
-## Następny etap (proponowany, NIE rozpoczęty)
+## Następny etap — BE ROBUSTNESS REPLICATION (ZAKOŃCZONY)
 
-**BE ROBUSTNESS REPLICATION**
+Etap replikacji prostszego kandydata (C: Trigger R = 1.5, Offset = 0) na kohortach 2m i 1m został wykonany w całości — patrz sekcja poniżej. Wariant D (1.5R+30) **nie został** zreplikowany na 1m/2m per decyzję odroczoną do tego punktu — nie było uzasadnienia do jego replikacji, ponieważ replikacja samego Trigger R nie potwierdziła się jednoznacznie na obu krótszych timeframe'ach (patrz niżej).
 
-1. Najpierw replikować prostszy kandydat (C: Trigger R = 1.5, Offset = 0) na kohortach 2m i 1m — identyczne zasady, bez zmian kodu poza już zweryfikowanymi parametrami.
-2. Dopiero po ocenie wyników repliki 1.5R+0 na 2m/1m — zdecydować, czy warto również replikować wariant D (1.5R+30) na tych samych kohortach.
-3. **Nie testować** dalszych wartości Trigger R ani offsetu w tym etapie — brak grid-search.
-4. Ten etap **nie został jeszcze rozpoczęty** — żaden test na 1m/2m z tymi parametrami nie został uruchomiony w ramach tego dokumentu.
+## Robustness Replication — 1m / 2m / 3m
+
+Replikacja wariantu C (Trigger R = 1.5, Offset = 0) względem odpowiedniego control (Trigger R = 1.0, Offset = 0) na trzech niezależnie zweryfikowanych kohortach timeframe. Raporty źródłowe: `09_BE_TRIGGER_R_1_5_OFFSET_0_REPORT.md` (3m), `12_BE_TRIGGER_R_1_5_OFFSET_0_2M_REPLICATION_REPORT.md` (2m), `13_BE_TRIGGER_R_1_5_OFFSET_0_1M_REPLICATION_REPORT.md` (1m).
+
+| Timeframe | Zakres | Trades | Control PnL | Treatment PnL | Δ PnL | Control PF | Treatment PF | Δ PF | Control DD | Treatment DD | Δ TARGET | Δ STOP | Δ BE_STOP | Kierunek wyniku |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 3m | Jun 8 – Jul 10, 2026 | 31 | +241.60 USD | +470.10 USD | +228.50 USD | 1.15 | 1.293 | +0.143 | 424.70 USD | 409.00 USD | +1 | +1 | -2 | POPRAWA |
+| 2m | Jun 19 – Jul 10, 2026 | 17 | -43.30 USD | -59.30 USD | -16.00 USD | 0.945 | 0.926 | -0.019 | 338.00 USD | 338.00 USD | 0 | +1 | -1 | POGORSZENIE |
+| 1m | Jun 29 – Jul 10, 2026 | 26 | -239.90 USD | -339.90 USD | -100.00 USD | 0.679 | 0.599 | -0.080 | 661.50 USD | 761.50 USD | 0 | +3 | -3 | POGORSZENIE |
+
+### Ocena całości replikacji
+
+- Na wszystkich trzech kohortach późniejsza aktywacja BE (1.0R → 1.5R) **zmniejszyła liczbę BE_STOP** — mechanizm techniczny jest spójny i powtarzalny.
+- Na 3m część transakcji usuniętych z BE_STOP przeszła zarówno do TARGET, jak i do STOP (efekt mieszany z przewagą pozytywną w tej próbce) — wynik netto poprawił się.
+- Na 2m i 1m **wszystkie** transakcje usunięte z BE_STOP przeszły wyłącznie do STOP, bez żadnego wzrostu TARGET — wynik netto pogorszył się na obu tych kohortach, z większą skalą pogorszenia na 1m (-100.00 USD) niż na 2m (-16.00 USD).
+- Kierunek wyniku (poprawa vs pogorszenie) jest **niespójny między timeframe'ami**: 1 na 3 kohorty (3m) pokazuje poprawę, 2 na 3 kohorty (2m, 1m) pokazują pogorszenie.
+- Nie ma dowodu, że hipoteza "późniejszy trigger BE poprawia wynik" jest prawdziwa uniwersalnie — hipoteza sformułowana na jednej próbce (3m) **nie replikuje się** spójnie na pozostałych dwóch.
+- Wszystkie trzy kohorty pochodzą z częściowo nakładających się, niezależnie niepotwierdzonych zakresów dat i różnią się liczebnością próbki (31/17/26) — to ogranicza siłę każdego wniosku.
+
+### Robocza klasyfikacja
+
+**`MIXED_TIMEFRAME_RESULT`**
+
+Uzasadnienie: efekt Trigger R = 1.5 (offset = 0) jest kierunkowo niespójny między kohortami timeframe — poprawa na 3m, pogorszenie na 2m i 1m. Nie jest to `CONSISTENT_POSITIVE_REPLICATION` (2 z 3 kohort pogarszają wynik), nie jest to `CONSISTENT_NEGATIVE_REPLICATION` (1 z 3 kohort wyraźnie poprawia wynik), i nie jest to `NO_CLEAR_REPLICATION` (każda pojedyncza kohorta ma jednoznaczny, niedwuznaczny kierunek — po prostu kierunki te różnią się między kohortami).
+
+To nie jest finalna ocena wartości Trigger R = 1.5, ani wybór finalnego ustawienia strategii — to opisowe podsumowanie trzech kontrolowanych, jednorazowych testów.
 
 ## Status
 
-`BE_RESEARCH_SUMMARY_COMPLETE_READY_FOR_ROBUSTNESS_REPLICATION`
+`BE_TRIGGER_R_1_5_ROBUSTNESS_REPLICATION_COMPLETE_READY_FOR_DECISION`
