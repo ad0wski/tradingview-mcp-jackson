@@ -69,6 +69,9 @@ targetModeInput = input.string("TARGET_MODE_NEAREST_LIQUIDITY", "Target Mode",
      options = ["TARGET_MODE_FIXED_R", "TARGET_MODE_NEAREST_LIQUIDITY"], group = gTarget)
 targetR = input.float(1.5, "Fixed-R Target / Fallback R", minval = 0.1, group = gTarget)
 
+gBE = "Break-Even Offset (default 0 ticks = exact-entry BE, CONFIRMED_ADAM_RULE. Nonzero is the BE_PLUS research variant - see strategy-project/01_spec/20_BE_PLUS_RESEARCH_VARIANT.md - not yet validated)"
+beOffsetTicks = input.int(0, "BE Offset (ticks)", minval = 0, group = gBE)
+
 gExp = "Expiration (BASELINE_ASSUMPTION_NOT_ADAM_RULE)"
 maxSetupBars = input.int(40, "Max Setup Age (bars) Per Stage", minval = 1, group = gExp)
 
@@ -473,12 +476,12 @@ if barstate.isconfirmed
         oneRShort = activeEntryPrice - (activeStop - activeEntryPrice)
         if activeIsLong and high >= oneRLong
             beActive  := true
-            activeStop := strategy.position_avg_price
+            activeStop := strategy.position_avg_price + beOffsetTicks * syminfo.mintick
             beActivationCount += 1
             label.new(bar_index, low, "BE", style = label.style_label_up, color = color.new(color.blue, 20), textcolor = color.white, size = size.tiny)
         if not activeIsLong and low <= oneRShort
             beActive  := true
-            activeStop := strategy.position_avg_price
+            activeStop := strategy.position_avg_price - beOffsetTicks * syminfo.mintick
             beActivationCount += 1
             label.new(bar_index, high, "BE", style = label.style_label_down, color = color.new(color.blue, 20), textcolor = color.white, size = size.tiny)
 
@@ -559,7 +562,7 @@ if barstate.islast and not isMNQ
 // =====================================================================
 // DEBUG TABLE
 // =====================================================================
-var table dbg = table.new(position.top_right, 2, 28, border_width = 1, frame_color = color.gray, frame_width = 1)
+var table dbg = table.new(position.top_right, 2, 31, border_width = 1, frame_color = color.gray, frame_width = 1)
 
 dbgCell(int col, int row, string txt, color bg) =>
     table.cell(dbg, col, row, txt, text_color = color.white, bgcolor = bg, text_size = size.small)
@@ -664,3 +667,9 @@ if showDebugTable and barstate.islast
     dbgCell(1, 26, str.tostring(minus290Other), na)
     dbgCell(0, 27, "Minus 2.90 Trade Numbers", na)
     dbgCell(1, 27, minus290TradeNumbers == "" ? "-" : minus290TradeNumbers, na)
+    dbgCell(0, 28, "BE Offset Ticks", na)
+    dbgCell(1, 28, str.tostring(beOffsetTicks), na)
+    dbgCell(0, 29, "BE Offset Points", na)
+    dbgCell(1, 29, str.tostring(beOffsetTicks * syminfo.mintick), na)
+    dbgCell(0, 30, "BE Mode", na)
+    dbgCell(1, 30, beOffsetTicks == 0 ? "EXACT_ENTRY" : "BE_PLUS", na)
