@@ -207,6 +207,8 @@ Phased implementation plan for [[16_STRATEGY_SPEC_V1_DRAFT]]. Each phase lists o
 - Compile passed: yes (0 errors).
 - Runtime passed: yes (initial `array.get()` empty-array runtime error found and fixed; none since).
 - First baseline captured: yes — 26 trades, CME_MINI:MNQ1! 1m, Jun 29 – Jul 9, 2026. See `strategy-project/04_results/01_FIRST_BASELINE_1M_REPORT.md`.
-- Transaction audit: partial — core structural checks (session, long/short, no-overlap, no-pyramiding, no-reversal-observed, FVG cap) passed; SL/target and break-even confirmed only statically, not yet per-trade empirically.
-- Empirical exit diagnostics: pending (six identical ~-2.90 USD trades unexplained; BE activation count unconfirmed).
-- Phase 15 checkbox remains unchecked — full acceptance criteria (zero warnings, full visual review, no unexplained results) not yet met.
+- Transaction audit: **complete** — session (26/26), long/short split, no-overlap, no-pyramiding, no-reversal-observed, FVG cap all verified.
+- Exit classification: **complete** — 26/26 closed trades classified (TARGET 5, STOP 13, BE_STOP 8, INVALID_STOP 0, SESSION_END 0, UNKNOWN 0); six ~-2.90 USD trades identified as BE_STOP exits (entry-price BE stop + 1-tick modeled slippage + round-trip commission).
+- BE verification: **complete** — 10 activations, 8 BE-stop exits, 2 activations followed by a different exit path, all confirmed per-trade via `strategy.closedtrades`.
+- Technical baseline validation: **complete** — compile, runtime, Strategy Tester, session, long/short, one-position-at-a-time, pyramiding, SL/target direction, BE, and exit trace all PASS. First 1m baseline (CME_MINI:MNQ1!, Jun 29 – Jul 9, 2026, 26 trades, net -239.90 USD) is technically usable as a research baseline. Result remains negative and is not evidence of edge.
+- Phase 15 checkbox remains unchecked — still open: dedicated same-bar opposite-direction collision test, and a broader 1m sample beyond this initial 26-trade window.

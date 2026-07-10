@@ -157,6 +157,27 @@ var string lastIfvgDir  = "-"
 var line stopLine   = na
 var line targetLine = na
 
+// diagnostic counters (informational only - do not affect entries, exits,
+// stop price, target price, BE price, or position size)
+var int beActivationCount         = 0
+var int invalidStopAfterFillCount = 0
+var int sessionEndCloseCount      = 0
+
+// aggregated closed-trade exit diagnostics (informational only, recomputed
+// from strategy.closedtrades on the last bar - does not affect any order)
+var int targetExitCount         = 0
+var int stopExitCount           = 0
+var int beStopExitCount         = 0
+var int invalidStopExitCount    = 0
+var int sessionEndExitCount     = 0
+var int unknownExitCount        = 0
+var int minus290Total           = 0
+var int minus290Stop            = 0
+var int minus290BeStop          = 0
+var int minus290Target          = 0
+var int minus290Other           = 0
+var string minus290TradeNumbers = ""
+
 // tracks the previous bar's session-eligibility, used only to detect the
 // primary-session -> not-in-session transition for manageAfterSessionEnd
 var bool wasInSession = false
@@ -192,6 +213,7 @@ if barstate.isconfirmed
     // transition.
     if useSessionFilter and wasInSession and not inSession and not manageAfterSessionEnd and strategy.position_size != 0
         strategy.close_all(comment = "session end (manageAfterSessionEnd=false)")
+        sessionEndCloseCount += 1
     wasInSession := inSession
 
     // ---- update pivots -------------------------------------------------
@@ -397,6 +419,7 @@ if barstate.isconfirmed
             // fill gapped through the intended stop - close immediately
             // rather than run with an invalid stop (safety guard).
             strategy.close("Long", comment = "invalid stop after fill")
+            invalidStopAfterFillCount += 1
             activeEntryPrice := na
         else
             float nearestTarget = na
@@ -423,6 +446,7 @@ if barstate.isconfirmed
         riskDist = activeStop - activeEntryPrice
         if riskDist <= 0
             strategy.close("Short", comment = "invalid stop after fill")
+            invalidStopAfterFillCount += 1
             activeEntryPrice := na
         else
             float nearestTarget = na
@@ -450,10 +474,12 @@ if barstate.isconfirmed
         if activeIsLong and high >= oneRLong
             beActive  := true
             activeStop := strategy.position_avg_price
+            beActivationCount += 1
             label.new(bar_index, low, "BE", style = label.style_label_up, color = color.new(color.blue, 20), textcolor = color.white, size = size.tiny)
         if not activeIsLong and low <= oneRShort
             beActive  := true
             activeStop := strategy.position_avg_price
+            beActivationCount += 1
             label.new(bar_index, high, "BE", style = label.style_label_down, color = color.new(color.blue, 20), textcolor = color.white, size = size.tiny)
 
     // reset trade-management state once flat again
@@ -474,9 +500,9 @@ if barstate.isconfirmed
 // "BLOCK E CLARIFICATION"). A large-R partial variant is future work.
 // =====================================================================
 if strategy.position_size > 0 and not na(activeStop) and not na(activeTarget)
-    strategy.exit("ExitLong", from_entry = "Long", stop = activeStop, limit = activeTarget)
+    strategy.exit("ExitLong", from_entry = "Long", stop = activeStop, limit = activeTarget, comment_profit = "TARGET", comment_loss = beActive ? "BE_STOP" : "STOP")
 if strategy.position_size < 0 and not na(activeStop) and not na(activeTarget)
-    strategy.exit("ExitShort", from_entry = "Short", stop = activeStop, limit = activeTarget)
+    strategy.exit("ExitShort", from_entry = "Short", stop = activeStop, limit = activeTarget, comment_profit = "TARGET", comment_loss = beActive ? "BE_STOP" : "STOP")
 
 // =====================================================================
 // VISUALS
@@ -533,12 +559,53 @@ if barstate.islast and not isMNQ
 // =====================================================================
 // DEBUG TABLE
 // =====================================================================
-var table dbg = table.new(position.top_right, 2, 8, border_width = 1, frame_color = color.gray, frame_width = 1)
+var table dbg = table.new(position.top_right, 2, 28, border_width = 1, frame_color = color.gray, frame_width = 1)
 
 dbgCell(int col, int row, string txt, color bg) =>
     table.cell(dbg, col, row, txt, text_color = color.white, bgcolor = bg, text_size = size.small)
 
 if showDebugTable and barstate.islast
+    if strategy.closedtrades > 0
+        targetExitCount       := 0
+        stopExitCount         := 0
+        beStopExitCount       := 0
+        invalidStopExitCount  := 0
+        sessionEndExitCount   := 0
+        unknownExitCount      := 0
+        minus290Total         := 0
+        minus290Stop          := 0
+        minus290BeStop        := 0
+        minus290Target        := 0
+        minus290Other         := 0
+        minus290TradeNumbers  := ""
+        for i = 0 to strategy.closedtrades - 1
+            exitComment = strategy.closedtrades.exit_comment(i)
+            tradePnl    = strategy.closedtrades.profit(i)
+            if exitComment == "TARGET"
+                targetExitCount += 1
+            else if exitComment == "BE_STOP"
+                beStopExitCount += 1
+            else if exitComment == "STOP"
+                stopExitCount += 1
+            else if exitComment == "invalid stop after fill"
+                invalidStopExitCount += 1
+            else if exitComment == "session end (manageAfterSessionEnd=false)"
+                sessionEndExitCount += 1
+            else
+                unknownExitCount += 1
+
+            if math.abs(tradePnl - (-2.90)) <= 0.01
+                minus290Total += 1
+                minus290TradeNumbers := minus290TradeNumbers + (minus290TradeNumbers == "" ? "" : ", ") + str.tostring(i + 1)
+                if exitComment == "STOP"
+                    minus290Stop += 1
+                else if exitComment == "BE_STOP"
+                    minus290BeStop += 1
+                else if exitComment == "TARGET"
+                    minus290Target += 1
+                else
+                    minus290Other += 1
+
     hdr = color.new(color.black, 0)
     dbgCell(0, 0, "MNQ iFVG V1", hdr)
     dbgCell(1, 0, isMNQ ? "OK" : "WRONG SYMBOL", isMNQ ? color.new(color.green, 30) : color.new(color.red, 20))
@@ -557,3 +624,43 @@ if showDebugTable and barstate.islast
     dbgCell(1, 6, stopModeInput + " / " + targetModeInput, na)
     dbgCell(0, 7, "Active Target Source", na)
     dbgCell(1, 7, na(activeTargetSrc) ? "-" : activeTargetSrc, na)
+    dbgCell(0, 8, "BE Activations", na)
+    dbgCell(1, 8, str.tostring(beActivationCount), na)
+    dbgCell(0, 9, "Invalid Stop After Fill", na)
+    dbgCell(1, 9, str.tostring(invalidStopAfterFillCount), na)
+    dbgCell(0, 10, "Session End Closes", na)
+    dbgCell(1, 10, str.tostring(sessionEndCloseCount), na)
+    dbgCell(0, 11, "Closed Trades", na)
+    dbgCell(1, 11, str.tostring(strategy.closedtrades), na)
+    dbgCell(0, 12, "Last Closed Trade PnL", na)
+    dbgCell(1, 12, strategy.closedtrades > 0 ? str.tostring(strategy.closedtrades.profit(strategy.closedtrades - 1)) : "-", na)
+    dbgCell(0, 13, "Last Entry ID", na)
+    dbgCell(1, 13, strategy.closedtrades > 0 ? strategy.closedtrades.entry_id(strategy.closedtrades - 1) : "-", na)
+    dbgCell(0, 14, "Last Exit ID", na)
+    dbgCell(1, 14, strategy.closedtrades > 0 ? strategy.closedtrades.exit_id(strategy.closedtrades - 1) : "-", na)
+    dbgCell(0, 15, "Last Exit Comment", na)
+    dbgCell(1, 15, strategy.closedtrades > 0 ? strategy.closedtrades.exit_comment(strategy.closedtrades - 1) : "-", na)
+    dbgCell(0, 16, "Target Exit Count", na)
+    dbgCell(1, 16, str.tostring(targetExitCount), na)
+    dbgCell(0, 17, "Stop Exit Count", na)
+    dbgCell(1, 17, str.tostring(stopExitCount), na)
+    dbgCell(0, 18, "BE Stop Exit Count", na)
+    dbgCell(1, 18, str.tostring(beStopExitCount), na)
+    dbgCell(0, 19, "Invalid Stop Exit Count", na)
+    dbgCell(1, 19, str.tostring(invalidStopExitCount), na)
+    dbgCell(0, 20, "Session End Exit Count", na)
+    dbgCell(1, 20, str.tostring(sessionEndExitCount), na)
+    dbgCell(0, 21, "Unknown Exit Count", na)
+    dbgCell(1, 21, str.tostring(unknownExitCount), na)
+    dbgCell(0, 22, "Minus 2.90 Total", na)
+    dbgCell(1, 22, str.tostring(minus290Total), na)
+    dbgCell(0, 23, "Minus 2.90 STOP", na)
+    dbgCell(1, 23, str.tostring(minus290Stop), na)
+    dbgCell(0, 24, "Minus 2.90 BE_STOP", na)
+    dbgCell(1, 24, str.tostring(minus290BeStop), na)
+    dbgCell(0, 25, "Minus 2.90 TARGET", na)
+    dbgCell(1, 25, str.tostring(minus290Target), na)
+    dbgCell(0, 26, "Minus 2.90 OTHER", na)
+    dbgCell(1, 26, str.tostring(minus290Other), na)
+    dbgCell(0, 27, "Minus 2.90 Trade Numbers", na)
+    dbgCell(1, 27, minus290TradeNumbers == "" ? "-" : minus290TradeNumbers, na)

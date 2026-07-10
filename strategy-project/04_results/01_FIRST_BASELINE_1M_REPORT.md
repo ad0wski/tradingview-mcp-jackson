@@ -55,3 +55,60 @@
 - **Nie jest to dowód przewagi** — wynik jest ujemny i nie powinien być interpretowany jako sukces.
 - **Próbka 26 transakcji jest za mała** do jakiejkolwiek oceny profitability lub statystycznej istotności.
 - **Przed jakąkolwiek optymalizacją trzeba zakończyć walidację logiki** — w szczególności wyjaśnić sześć identycznych wyników -2.90 USD, potwierdzić empirycznie użycie break-even, oraz przetestować same-bar opposite-direction collision.
+
+# Final Technical Validation
+
+Uzupełnienie po dodaniu per-trade exit tags (`comment_profit`/`comment_loss`) i zagregowanej diagnostyki `strategy.closedtrades.exit_comment()`. Wszystkie 26 transakcji zostały jednoznacznie sklasyfikowane.
+
+## Exit classification
+
+- TARGET: 5
+- STOP: 13
+- BE_STOP: 8
+- INVALID_STOP: 0
+- SESSION_END: 0
+- UNKNOWN: 0
+- total: 26
+
+## Break-even
+
+- activations: 10
+- exits through BE stop: 8
+- activations followed by another exit path: 2 (aktywowały BE, ale zamknęły się inną ścieżką — najprawdopodobniej TARGET, skoro Invalid Stop i Session End = 0)
+
+## Minus 2.90 USD trades
+
+- numbers: 1, 12, 16, 17, 22, 23
+- all classified: BE_STOP
+- reason: entry-price BE stop plus one tick stop-order slippage and round-trip commission (stop przesunięty dokładnie na cenę wejścia po aktywacji BE; zlecenie stop mimo to wypełnia się z modelowanym poślizgiem 1 tick = -0.50 USD; plus round-trip commission = -2.40 USD; razem -2.90 USD)
+- this is not invalid-stop behavior — Invalid Stop After Fill = 0
+
+**Earlier price-only inference was corrected after per-trade exit tags became available.** Wcześniejsza sesja (przed dodaniem tagów per-trade) wysunęła hipotezę wysokiej pewności, że tych sześć transakcji to zwykłe, ciasne stop-outy sprzed aktywacji BE (`STOP`, nie `BE_STOP`) — na podstawie samej analizy cenowej, bez uwzględnienia, że slippage modelowany przez `strategy()` dotyczy również zleceń stop przesuniętych na BE, nie tylko oryginalnych stopów. Ta hipoteza okazała się błędna po odczycie faktycznych tagów `exit_comment`: wszystkie sześć transakcji to w rzeczywistości `BE_STOP`, nie `STOP`. Zapisujemy to jawnie, nie ukrywając wcześniejszej, skorygowanej interpretacji.
+
+## Technical validation
+
+- compile: PASS
+- runtime: PASS
+- Strategy Tester: PASS
+- session: PASS
+- long/short: PASS
+- one-position-at-a-time: PASS
+- pyramiding: PASS
+- SL/target direction: PASS
+- BE: PASS
+- exit trace: PASS
+- technically usable research baseline: YES
+
+## Open edge case
+
+- same-bar opposite-direction signal collision: NOT YET VERIFIED
+
+## Interpretation
+
+- Kod działa — kompiluje się bez błędów i wykonuje się bez runtime error.
+- Baseline jest technicznie wiarygodny — 26/26 transakcji sklasyfikowanych, suma się zgadza, mechanizmy sesji/kierunków/one-position/BE potwierdzone.
+- Wynik baseline jest **ujemny** (-239.90 USD, profit factor 0.679, win rate 19.23%).
+- 26 transakcji to **zbyt mała próbka** do oceny przewagi.
+- **Nie ma dowodu przewagi.**
+- **Nie ma podstaw do live tradingu.**
+- Kolejnym krokiem jest **większa próbka 1m przy identycznych zasadach**, nie optymalizacja.
