@@ -71,6 +71,7 @@ targetR = input.float(1.5, "Fixed-R Target / Fallback R", minval = 0.1, group = 
 
 gBE = "Break-Even Offset (default 0 ticks = exact-entry BE, CONFIRMED_ADAM_RULE. Nonzero is the BE_PLUS research variant - see strategy-project/01_spec/20_BE_PLUS_RESEARCH_VARIANT.md - not yet validated)"
 beOffsetTicks = input.int(0, "BE Offset (ticks)", minval = 0, group = gBE)
+beTriggerR = input.float(1.0, "BE Trigger R", minval = 1.0, step = 0.1, group = gBE)
 
 gExp = "Expiration (BASELINE_ASSUMPTION_NOT_ADAM_RULE)"
 maxSetupBars = input.int(40, "Max Setup Age (bars) Per Stage", minval = 1, group = gExp)
@@ -472,14 +473,14 @@ if barstate.isconfirmed
     // to exact entry price once price reaches 1R.
     // =====================================================================
     if strategy.position_size != 0 and not na(activeEntryPrice) and not beActive and not na(activeIntendedR) and activeIntendedR > 1.0
-        oneRLong  = activeEntryPrice + (activeEntryPrice - activeStop)
-        oneRShort = activeEntryPrice - (activeStop - activeEntryPrice)
-        if activeIsLong and high >= oneRLong
+        beTriggerLong  = activeEntryPrice + beTriggerR * (activeEntryPrice - activeStop)
+        beTriggerShort = activeEntryPrice - beTriggerR * (activeStop - activeEntryPrice)
+        if activeIsLong and high >= beTriggerLong
             beActive  := true
             activeStop := strategy.position_avg_price + beOffsetTicks * syminfo.mintick
             beActivationCount += 1
             label.new(bar_index, low, "BE", style = label.style_label_up, color = color.new(color.blue, 20), textcolor = color.white, size = size.tiny)
-        if not activeIsLong and low <= oneRShort
+        if not activeIsLong and low <= beTriggerShort
             beActive  := true
             activeStop := strategy.position_avg_price - beOffsetTicks * syminfo.mintick
             beActivationCount += 1
@@ -562,7 +563,7 @@ if barstate.islast and not isMNQ
 // =====================================================================
 // DEBUG TABLE
 // =====================================================================
-var table dbg = table.new(position.top_right, 2, 31, border_width = 1, frame_color = color.gray, frame_width = 1)
+var table dbg = table.new(position.top_right, 2, 33, border_width = 1, frame_color = color.gray, frame_width = 1)
 
 dbgCell(int col, int row, string txt, color bg) =>
     table.cell(dbg, col, row, txt, text_color = color.white, bgcolor = bg, text_size = size.small)
@@ -673,3 +674,7 @@ if showDebugTable and barstate.islast
     dbgCell(1, 29, str.tostring(beOffsetTicks * syminfo.mintick), na)
     dbgCell(0, 30, "BE Mode", na)
     dbgCell(1, 30, beOffsetTicks == 0 ? "EXACT_ENTRY" : "BE_PLUS", na)
+    dbgCell(0, 31, "BE Trigger R", na)
+    dbgCell(1, 31, str.tostring(beTriggerR), na)
+    dbgCell(0, 32, "BE Trigger Mode", na)
+    dbgCell(1, 32, beTriggerR == 1.0 ? "BASELINE_1R" : "LATER_R_TRIGGER", na)
