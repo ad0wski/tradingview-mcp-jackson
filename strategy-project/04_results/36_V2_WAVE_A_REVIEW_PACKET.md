@@ -2,19 +2,23 @@
 
 Czytelny pakiet dla Adama i ChatGPT, podsumowujący wynik audytu źródeł, automatycznej klasyfikacji i przygotowania Batch A1 (`EX-01, EX-02, EX-04, EX-06, EX-07`) z dostarczonych materiałów (`allTrades.zip` — 130 screenshotów, eksport Notion Trade Journal — 180 wpisów). Żaden kod V1 nie został zmieniony, żaden test uruchomiony, żadna decyzja o zakresie V2 nie została podjęta.
 
-## Tabela podsumowująca
+> **AKTUALIZACJA PO PEŁNYM WIZUALNYM PRZEGLĄDZIE 130/130 SCREENSHOTÓW** (patrz Dokument 37 dla pełnego raportu): trzy pozycje otrzymały lepszy materiał główny. Tabela poniżej i szczegóły odzwierciedlają stan **po** aktualizacji.
+
+## Tabela podsumowująca (PO AKTUALIZACJI)
 
 | EX-ID | Wybrany trade | Data | Wynik | Status dowodu | Confidence | Wymaga odpowiedzi Adama |
 |---|---|---|---|---|---|---|
-| EX-01 | `candidate_01` — 02.06.2026 | 2026-06-02 | 🟢 Profit, RR=3.19 (Journal 1:1) | PARTIAL | HIGH | TAK — entry/stop, kierunek |
+| EX-01 | `candidate_01` — **22.01.2026 (PRIMARY)** + 02.06.2026 (drugi przykład) | 2026-01-22 / 2026-06-02 | 🟢 Profit RR=1 / 🟢 Profit RR=3.19 (oba Journal 1:1) | PARTIAL | HIGH | TAK — entry/stop, kierunek (dla drugiego przykładu) |
 | EX-02 | `candidate_03` — 22.04.2026 | 2026-04-22 | Niejednoznaczny (2 wpisy tego dnia) | PARTIAL | MEDIUM | TAK — który wpis Journal, czy to reversal czy continuation |
-| EX-04(a) | `candidate_05` — 13.03.2026 | 2026-03-13 | 🟢 Profit, RR=1.33 (Journal 1:1) | PARTIAL | LOW-MEDIUM | TAK — kierunek trendu H1 tego dnia |
+| EX-04(a) | `candidate_08` — **14.01.2026 (NOWY, PRIMARY)** | 2026-01-14 | Nieznany (Journal = Market Recap, nie New Trade) | PARTIAL | HIGH (dla mechanizmu) | TAK — czy zagrano, jaki wynik |
 | EX-04(b) | `candidate_04` — 27.01.2026 | 2026-01-27 | Niejednoznaczny (2 wpisy tego dnia) | PARTIAL | LOW-MEDIUM | TAK — kierunek trendu H4, który wpis Journal |
-| EX-06 | `candidate_06` — 23.02.2026 | 2026-02-23 | 🟢 Profit, RR=1 (Journal 1:1) | PARTIAL | MEDIUM | TAK — który poziom był głównym DoL |
-| EX-06 (zapasowy) | `candidate_07` — 14.05.2026 | 2026-05-14 | Niejednoznaczny (3 wpisy tego dnia) | PARTIAL | MEDIUM | TAK — który poziom, ile faktycznych transakcji |
-| EX-07 | `candidate_06` / `candidate_01` | 2026-02-23 / 2026-06-02 | j.w. | PARTIAL | MEDIUM | TAK — czy FVG = target czy zarządzanie |
+| EX-06 | `candidate_06` — **Zrzut ekranu 2025-09-18 (PRIMARY)** + 23.02.2026 (drugi) | 2025-09-18 / 2026-02-23 | 🟢 Profit RR=2.15 / RR=1 (oba Journal 1:1) | PARTIAL | HIGH | TAK — który poziom był świadomie wybranym celem |
+| EX-06 (zapasowy) | `candidate_07` — **6.05.2026 (PRIMARY)** + 14.05.2026 (drugi) | 2026-05-06 / 2026-05-14 | 🟢 Profit RR=2.16 (Journal 1:1) / niejednoznaczny | PARTIAL | HIGH | TAK — który poziom, ile faktycznych transakcji |
+| EX-07 | `candidate_06` / `candidate_07` | j.w. | j.w. | PARTIAL | HIGH | TAK — czy TP1/TP2 = kolejne cele tej samej pozycji czy zarządzanie |
 
-**Uwaga:** ten sam materiał (`candidate_06`) naturalnie pokrywa jednocześnie EX-06 i EX-07 — nie zostało to wymuszone, oba wątki rzeczywiście widoczne na tym samym wykresie wielopoziomowym. `candidate_01` (EX-01) także potencjalnie dotyka EX-07, ale ze słabszym uzasadnieniem (patrz Dokument 35).
+**Uwaga:** `candidate_06` i `candidate_07` naturalnie pokrywają jednocześnie EX-06 i EX-07 — oba nowe kandydaty PRIMARY (etykiety TP1/TP2/TP3) wzmacniają to pokrycie znacznie mocniej niż poprzednie wersje, bo pokazują wprost hierarchię celów, nie tylko domniemane strefy FVG.
+
+**Nowy kandydat:** `candidate_08` (2026-01-14) to jedyny obraz w całym zbiorze 130 screenów z **pisemnym potwierdzeniem kierunku trendu HTF wprost od Adama** — bezpośrednio odpowiada na najważniejszą lukę zidentyfikowaną w pierwszej wersji tego pakietu dla EX-04.
 
 ## Wykorzystane rzeczywiste trade'y/sytuacje
 
@@ -155,16 +159,35 @@ Czytelny pakiet dla Adama i ChatGPT, podsumowujący wynik audytu źródeł, auto
 
 ---
 
-## Podsumowanie liczbowe
+### `candidate_08` — 2026-01-14 (EX-04a, NOWY po pełnym triage)
 
-- Liczba wykorzystanych rzeczywistych trade'ów/sytuacji: **7** (`candidate_01`…`candidate_07`).
-- Liczba pokrytych EX-ID: **5 z 5** (EX-01, EX-02, EX-04, EX-06, EX-07) — każdy ma co najmniej jednego kandydata.
+**Co widzimy:** na wykresie widnieje własnoręcznie napisany przez Adama tekst: *"Bearish trend on 1h and 4h + we are inside of a 1h FVG. Sweep of a 5min IMG (IMG - high that is inside of a FVG). 3min IFVG. ENTRY"*. Sweep w dół, IFVG, kontynuacja spadku po stronie krótkiej.
+
+**Co wiemy z Notion:** wpis tego dnia to `Market Recap`, nie `New Trade` — wynik transakcji (jeśli w ogóle zagranej) nieznany.
+
+**Jakie EX-ID pokrywa:** EX-04(a) — jedyny obraz w całym zbiorze z pisemnym potwierdzeniem kierunku trendu H1 i H4 wprost od Adama.
+
+**Dlaczego:** usuwa najważniejszą lukę pierwszej wersji tego pakietu — nie trzeba już zgadywać kierunku trendu HTF, Adam sam go zapisał w momencie analizy.
+
+**Czego materiał NIE dowodzi:** czy setup został faktycznie zagrany jako transakcja; jeśli tak — jaki był wynik, entry, stop, target.
+
+**Pytania do Adama:**
+1. Czy ten setup (14.01.2026) został faktycznie zagrany? Jeśli tak — jaki był wynik?
+2. Czy to jest reprezentatywny przykład Twojego typowego sposobu zapisywania analizy HTF przed wejściem?
+
+---
+
+## Podsumowanie liczbowe (PO AKTUALIZACJI)
+
+- Liczba wykorzystanych rzeczywistych trade'ów/sytuacji: **8** (`candidate_01`…`candidate_08`; trzy foldery zawierają teraz po dwa niezależne przykłady tego samego mechanizmu — candidate_01, candidate_06, candidate_07).
+- Liczba pokrytych EX-ID: **5 z 5** (EX-01, EX-02, EX-04, EX-06, EX-07) — każdy ma co najmniej jednego kandydata, trzy mają teraz PRIMARY + materiał uzupełniający.
 - SUFFICIENT: **0**.
-- PARTIAL: **7** (wszystkie).
-- INSUFFICIENT: **0** wśród wybranych do `batch_a1/` (dwa dodatkowe, wizualnie niesprawdzone kandydaci tagowe dla EX-02 — `17.02.2026.png`, `08.06.2026.png` — pozostały w `_source_extract/`, nieskopiowane, oznaczone `INSUFFICIENT` w Dokumencie 35 do czasu wizualnego sprawdzenia).
-- Czy materiał wystarcza do decyzji o zakresie Minimum Viable V2: **NIE JESZCZE**. Materiał wizualny istnieje i jest obiecujący dla wszystkich pięciu EX-ID, ale **żaden z siedmiu kandydatów nie osiąga statusu SUFFICIENT** bez krótkiego komentarza Adama uzupełniającego pytania zebrane powyżej (przede wszystkim: kierunek trendu HTF dla EX-04, które dokładnie wpisy Journal odpowiadają którym screenom w dniach wieloznacznych, oraz która strefa FVG była świadomie wybranym celem dla EX-06/EX-07).
-- Czy potrzebne są jeszcze konkretne dodatkowe screeny: prawdopodobnie **NIE** w sensie nowego materiału źródłowego — istniejący zbiór 130 screenshotów wygląda na wystarczająco bogaty. Zamiast nowych screenów, brakuje **komentarza tekstowego Adama** do siedmiu już wybranych kandydatów (odpowiedzi na pytania powyżej). Jedynym rodzajem materiału, którego rzeczywiście może brakować, jest **osobny widok panelu H1/H4** dla dat `candidate_04` i `candidate_05` (obecnie widoczne są tylko pojedyncze poziomy HTF na wykresie wykonania, nie pełny kontekst strukturalny wyższego interwału) — do rozważenia tylko jeśli odpowiedź tekstowa Adama okaże się niewystarczająca.
+- PARTIAL: **8** (wszystkie).
+- INSUFFICIENT: **0** wśród wybranych do `batch_a1/`.
+- Confidence po pełnym przeglądzie 130/130: EX-01 HIGH, EX-02 MEDIUM (bez zmian, potwierdzone jako najlepszy dostępny), EX-04(a) HIGH dla mechanizmu/PARTIAL dla wyniku, EX-04(b) LOW-MEDIUM (bez zmian), EX-06 HIGH, EX-07 HIGH.
+- Czy materiał wystarcza do decyzji o zakresie Minimum Viable V2: **NIE JESZCZE**, ale bliżej niż przed pełnym przeglądem. **Żaden z ośmiu kandydatów nie osiąga statusu SUFFICIENT** bez krótkiego komentarza Adama — ale liczba i jakość otwartych pytań zmniejszyła się istotnie dla EX-01, EX-04(a), EX-06 i EX-07 dzięki jawnym etykietom (BOS, TP1/TP2/TP3, pisemny tekst o trendzie HTF) znalezionym w pełnym przeglądzie 130 screenów.
+- Czy potrzebne są jeszcze konkretne dodatkowe screeny: **NIE**. Pełny przegląd 130/130 potwierdza, że dostępny zbiór jest wystarczająco bogaty dla Batch A1 — brakuje wyłącznie **krótkiego komentarza tekstowego Adama** do ośmiu już wybranych kandydatów (patrz pytania w każdej sekcji powyżej i pełna lista w Dokumencie 37).
 
 ## Status
 
-`V2_WAVE_A_REVIEW_PACKET_COMPLETE_BATCH_A1_7_CANDIDATES_ALL_PARTIAL_ADAM_COMMENT_REQUIRED_BEFORE_SCOPE_DECISION`
+`V2_WAVE_A_REVIEW_PACKET_COMPLETE_BATCH_A1_8_CANDIDATES_UPGRADED_AFTER_FULL_130_TRIAGE_ALL_PARTIAL_ADAM_COMMENT_REQUIRED_BEFORE_SCOPE_DECISION`

@@ -1,3 +1,12 @@
+AKTUALIZACJA PO PELNYM TRIAGE 130/130 SCREENSHOTOW:
+Ten screen STRACIL role glownego kandydata dla EX-04(a) na rzecz
+candidate_08 (14.01.2026.png), ktory zawiera pisemne potwierdzenie
+kierunku trendu HTF wprost od Adama (patrz NOTE.txt w candidate_08).
+Pozostaje jako materiał dla EX-06 (widoczna dalsza strefa docelowa) -
+wciaz PARTIAL, bez potwierdzenia czy ta strefa byla swiadomym celem.
+
+---
+
 KANDYDAT: EX-04(a) / EX-06 (podwojne pokrycie) - LOW-MEDIUM
 Data: 2026-03-13
 Plik: EX-04a_EX-06_2026-03-13_13.03.2026.png

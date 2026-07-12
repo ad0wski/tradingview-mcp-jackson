@@ -200,12 +200,176 @@ Dodano wpis do `.gitignore` repozytorium wykluczający:
 
 Patrz Sekcja 7 dokumentu `36_V2_WAVE_A_REVIEW_PACKET.md` dla potwierdzenia stanu `git status` przed commitem.
 
-## 8. Zastrzeżenie: zakres wizualnego sprawdzenia w tym dokumencie
+## 8. AKTUALIZACJA — pełny wizualny przegląd 130/130 (etap FULL VISUAL TRIAGE COMPLETION)
 
-Ten dokument (34) jest **indeksem opartym o nazwę pliku + dopasowanie do Trade Journal**, nie o pełny wizualny przegląd wszystkich 130 obrazów. W tej sesji **wizualnie otwarto i sprawdzono 12 z 130 plików** (kolumna "Wizualnie sprawdzony" = TAK), wybranych priorytetowo jako najbardziej obiecujący materiał pod pięć EX-ID z Batch A1 (EX-01, EX-02, EX-04, EX-06, EX-07), na podstawie: (a) opisowych nazw plików ("Reversal Model", "PATTY SWING"), (b) tagów Confluence wskazujących na sweep/BOS/EQ vs. czyste FVG/IFVG, (c) tagów wskazujących HTF (`1h FVG`, `4h FVG`, `SMT`) lub wielopoziomowe setupy (wiele różnych FVG/IFVG w jednym wpisie).
+Poprzednia wersja tego dokumentu wizualnie sprawdziła tylko 12 ze 130 plików. Na wyraźne żądanie ten etap dokończył wizualny przegląd **wszystkich pozostałych 118 plików** — każdy obraz został faktycznie otwarty i oceniony na podstawie treści wykresu, nie samej nazwy/daty/wpisu Notion/wyniku/RR. **130/130 = 100% obrazów zostało wizualnie sprawdzonych.**
 
-Szczegółowa analiza tych 12 wizualnie sprawdzonych plików — w Dokumencie 35 (`V2_WAVE_A_CANDIDATE_RANKING`). Pozostałe 118 plików pozostają zindeksowane po dacie/nazwie/Confluence, ale **nie zostały wizualnie zweryfikowane** — jeśli po przeczytaniu Dokumentu 35/36 Adam uzna, że potrzeba więcej kandydatów niż to, co dała ta pierwsza, celowana runda przeglądu, kolejna tura może wizualnie sprawdzić dodatkowe pozycje z tej tabeli (w szczególności dni oznaczone `WYSOKA` pewność z tagami pasującymi do wciąż niepokrytych EX-ID).
+Każdy plik otrzymał jedną z pięciu kategorii:
+- `REVIEWED_RELEVANT` — wyraźnie przydatny materiał dla jednego lub więcej EX-ID Batch A1, często z jawną etykietą (BOS, TP1/TP2/TP3, tekst HTF) redukującą potrzebę zgadywania.
+- `REVIEWED_POSSIBLE` — potencjalnie przydatny, ale słabszy/niejednoznaczny (brak jawnych etykiet, niepewne dopasowanie do Journal, lub czytelny tylko częściowo).
+- `REVIEWED_NOT_USEFUL` — nieprzydatny dla Batch A1 (nieczytelny multi-leg chop, wyraźnie oznaczony jako backtest, tagowany Continuation/Judas poza zakresem, brak jednego czytelnego setupu).
+- `REVIEWED_DUPLICATE` — zdublowany z innym już sklasyfikowanym obrazem tego samego dnia/setupu.
+- `REVIEWED_UNREADABLE` — nie dotyczy żadnego pliku w tym zbiorze (wszystkie 130 dały się otworzyć i ocenić, choć część w niskiej rozdzielczości/przyciętych kadrach — oznaczone `POSSIBLE` z dopiskiem "cropped"/"low legibility", nie `UNREADABLE`).
 
-## 9. Status
+### Rozkład kategorii (130/130)
 
-`V2_WAVE_A_SOURCE_INDEX_COMPLETE_130_SCREENSHOTS_180_JOURNAL_ROWS_INDEXED_12_SCREENSHOTS_VISUALLY_CHECKED_NO_DATA_INVENTED`
+| Kategoria | Liczba |
+|---|---|
+| `REVIEWED_RELEVANT` | 21 |
+| `REVIEWED_POSSIBLE` | 72 |
+| `REVIEWED_NOT_USEFUL` | 36 |
+| `REVIEWED_DUPLICATE` | 1 |
+| `REVIEWED_UNREADABLE` | 0 |
+| **Razem** | **130** |
+
+### Ważne znaleziska z pełnego przeglądu (poza zakresem pierwotnych 12)
+
+- **Kluczowe odkrycie dla EX-04**: `14.01.2026.png` zawiera **własnoręczny, pisany tekst Adama wprost na wykresie**: *"Bearish trend on 1h and 4h + we are inside of a 1h FVG. Sweep of a 5min IMG. 3min IFVG. ENTRY"* — jedyny obraz w całym zbiorze z jawnym, pisemnym potwierdzeniem kierunku trendu HTF. To bezpośrednio usuwa najpoważniejszą lukę zidentyfikowaną w Dokumencie 35/36 dla EX-04.
+- **Trzy obrazy z jawną hierarchią celów** (`TP1`/`TP2`/`TP3`), których brakowało w pierwszej rundzie: `Zrzut ekranu 2025-09-18 201626.jpg` (TP3+TP2+BE, najbogatszy), `6.05.2026.png` (TP2+BE+TP1), `19.05.2026.png` (TP1+BE) — istotne dla EX-06 (wybór DoL) i EX-07 (rola FVG).
+- **`22.01.2026.png`** zawiera jawną, czerwoną etykietę "BOS" — najwyraźniej oznaczony przykład sweepu w całym zbiorze, lepszy dowód dla EX-01 niż dotychczasowy kandydat.
+- **Problem prowieniencji instrumentu**: co najmniej 5 screenów (`8.01.2026.png`, `8.05.2026.png` — ticker "US 100 · Capital.com" CFD; `22.12.2025.png`, `23.12.2025.png`, `23.01.2026 Backtesting Session.png`, `Backtesting 24.01.2026.png` — ticker "NASDAQ 100 E-mini Futures"/"NQ1!") pokazują, że konto Adama handluje **wieloma różnymi instrumentami/brokerami** (CME NQ futures, CME Micro MNQ futures, i CFD "US100" przez Capital.com) na przestrzeni Wave A — nie tylko CME_MINI:MNQ1!, na którym oparty jest V1. To `NEEDS_ADAM_CONFIRMATION` dla całego zbioru, nie pojedynczego kandydata — patrz Dokument 37.
+- **Trzy pliki to generyczne diagramy schematyczne** (`Conditions 1/2/3.png`) — abstrakcyjne zygzaki z etykietami "CONDITION" i "1h/4h FVG" / "5/15min FVG", **nie są prawdziwymi transakcjami**, tylko własnym szablonem/modelem myślowym Adama. Wykluczone z puli kandydatów jako nie-realne transakcje.
+- **Dwa pliki potwierdzone jako sesje backtestu/replay** (`23.01.2026 Backtesting Session.png`, `Backtesting 24.01.2026.png`) — widoczne kontrolki odtwarzania/rewind, wykluczone zgodnie z regułą "brak używania wygenerowanych/testowych transakcji jako praktyki Adama".
+
+### Pełna tabela klasyfikacji — wszystkie 130 obrazów
+
+| Data | Plik | Status przeglądu | Powód / co widać | Potencjalny EX-ID |
+|---|---|---|---|---|
+| 2025-02-02 | `02.02.2025 BreakEven.png` | REVIEWED_NOT_USEFUL | messy multi-leg chop, no journal match, suspect year in filename | none |
+| 2025-08-25 | `25.08.2025.jpg` | REVIEWED_NOT_USEFUL | psychology/fear-based exit example (EX-15 territory), not clean EX-01/02/04/06/07 | EX-15(future) |
+| 2025-08-26 | `Zrzut ekranu 2025-08-26 201541.jpg` | REVIEWED_POSSIBLE | cropped: sweep-like consolidation into IFVG zone then sharp decline (short?), no visible labels beyond zone, journal 1:1 Loss RR2 "London High" | EX-01(weak,cropped) |
+| 2025-08-28 | `Zrzut ekranu 2025-08-28 160155.jpg` | REVIEWED_POSSIBLE | cropped: consolidation then sustained decline through IFVG-like zone, bearish continuation not clean single reversal, journal 1:1 Loss RR4.8 "BOS,FVG,London High" | none |
+| 2025-09-15 | `Zrzut ekranu 2025-09-15 163127.jpg` | REVIEWED_POSSIBLE | cropped: IFVG label, BE, choppy consolidation, journal 1:1 Profit RR0.91 "EQ" | EX-01(weak,cropped) |
+| 2025-09-16 | `Zrzut ekranu 2025-09-16 165916.jpg` | REVIEWED_POSSIBLE | cropped: 5min zone label, clean-ish multi-leg rally, journal 1:1 Loss RR2 "Asia Low,BOS" | EX-01(weak,cropped) |
+| 2025-09-17 | `Zrzut ekranu 2025-09-17 205409.jpg` | REVIEWED_RELEVANT | cropped but shows EXPLICIT "EQH" (equal highs) sweep label, clean sweep+reversal down, journal 1:1 Profit RR1 "BOS,London Low" | EX-01 |
+| 2025-09-18 | `Zrzut ekranu 2025-09-18 201626.jpg` | REVIEWED_RELEVANT | EXPLICIT 3-tier target labels "TP3"+"TP2"+"BE" (clearest multi-target hierarchy found in whole archive) + EQ level + IFVG, journal 1:1 Profit RR2.15 "EQ,FVG" | EX-06 |
+| 2025-09-19 | `Zrzut ekranu 2025-09-19 172802.jpg` | REVIEWED_POSSIBLE | cropped: 5min zone, sweep-like consolidation then decline, not clean, journal 1:1 Loss RR1.3 "EQ,FVG" | none |
+| 2025-09-22 | `Zrzut ekranu 2025-09-22 213235.jpg` | REVIEWED_POSSIBLE | cropped: IFVG label, 5min zone, sweep-continuation up, journal 1:1 Profit RR1.4 "EQ,FVG" | EX-01(weak,cropped) |
+| 2025-09-24 | `Zrzut ekranu 2025-09-24 190323.jpg` | REVIEWED_POSSIBLE | cropped: 5min zone, BE, IFVG, choppy consolidation then continuing, journal 1:1 Profit RR1.77 "Asia Low,FVG" | EX-01(weak,cropped) |
+| 2025-09-25 | `Zrzut ekranu 2025-09-25 161534.jpg` | REVIEWED_POSSIBLE | cropped, low legibility (small zone label unclear), sweep-like consolidation, journal 1:1 Loss RR1.17 "BOS,FVG" | none |
+| 2025-09-26 | `Zrzut ekranu 2025-09-26 173746.jpg` | REVIEWED_POSSIBLE | multiple overlapping zones/levels, very cluttered multi-leg decline, hard to extract single clean setup, journal 1:1 Profit RR2 "BOS,EQ,FVG" | EX-06(weak,cluttered) |
+| 2025-09-30 | `Zrzut ekranu 2025-09-30 171921.jpg` | REVIEWED_POSSIBLE | backup EX-01, multi-leg BOS+FVG+London Low sweep, complex | EX-01 |
+| 2025-11-19 | `19.11.2025.png` | REVIEWED_POSSIBLE | sweep of consolidation range zone, sharp reversal up, IFVG label, no journal entry that date | EX-01(weak,unconfirmed) |
+| 2025-11-20 | `20.11.2025.png` | REVIEWED_POSSIBLE | consolidation IFVG zone, sweep, BE, reversal then decline again, no journal entry | none |
+| 2025-11-21 | `21.11.2025.png` | REVIEWED_POSSIBLE | 5min zone, IFVG, sweep, reversal then decline again, no clean single setup, no journal entry | none |
+| 2025-11-24 | `24.11.2025.png` | REVIEWED_POSSIBLE | EQ level, 5min zone, IFVG, sweep, reversal up, no journal entry that date | EX-01(weak,unconfirmed) |
+| 2025-11-25 | `25.11.2025.png` | REVIEWED_POSSIBLE | 15min IFVG HTF zone, EQ level, 5min zone, clean-ish multi-leg rally, no journal entry that date | EX-01(weak,unconfirmed) |
+| 2025-12-01 | `01.12.2025 Continuation Model.png` | REVIEWED_POSSIBLE | 15min/5min FVG zones, sweep-like low then reversal up, outcome=Market Recap unconfirmed | EX-02(weak) |
+| 2025-12-04 | `04.12.2025 Continuation Model.png` | REVIEWED_POSSIBLE | 15min zone sweep, IFVG, BE, reversal up - decent but tagged Continuation | EX-02(weak) |
+| 2025-12-05 | `05.12.2025 Continuation Model.png` | REVIEWED_POSSIBLE | 1h level, 5min zone, IFVG, BE, reversal up - decent, tagged continuation | EX-01(weak) |
+| 2025-12-08 | `08.12.2025 Continuation Model.png` | REVIEWED_NOT_USEFUL | choppy decline, small zones, no clean setup, tagged continuation | none |
+| 2025-12-09 | `09.12.2025.png` | REVIEWED_NOT_USEFUL | choppy decline, magenta/cyan target lines, no clean single setup | none |
+| 2025-12-12 | `12.12.2025 Reversal Model - High Time Frame FVG - 5min or 15min FVG OR High Sweept inside of it - IFVG - Entry.png` | REVIEWED_RELEVANT | current EX-01/04 candidate, 1h HTF box, sweep+FVG+IFVG, outcome unconfirmed | EX-01,EX-04 |
+| 2025-12-15 | `15.12.2025 Continuation Model.png` | REVIEWED_NOT_USEFUL | simple bearish continuation, tagged continuation, out of Batch A1 scope | out_of_scope(continuation) |
+| 2025-12-22 | `22.12.2025.png` | REVIEWED_POSSIBLE | actual ticker visible "NASDAQ 100 E-mini Futures" (confirms account also trades NQ not just MNQ - instrument flag), FVG/IFVG zones, multi-leg, journal=Market Recap unconfirmed | EX-01(weak,instrument_flag) |
+| 2025-12-23 | `23.12.2025.png` | REVIEWED_POSSIBLE | ticker "NQ1!" visible (confirms NQ not MNQ - instrument flag), live DOM panel, sweep+IFVG+continuation, no journal entry that date | EX-01(weak,instrument_flag) |
+| 2026-01-05 | `05.01.2026.png` | REVIEWED_RELEVANT | actual ticker visible (NQ), EQH sweep label, IFVG, BE - but continuation-like not reversal; notes instrument may be NQ not MNQ | EX-01(weak) |
+| 2026-01-05 | `5.01.2026.png` | REVIEWED_DUPLICATE | near-identical chart/pattern to 05.01.2026.png (same ticker NASDAQ 100 E-mini, same IFVG+15min structure, same day) - duplicate/companion screenshot of same setup | EX-01(dup) |
+| 2026-01-07 | `07.01.2026 Backtesting.png` | REVIEWED_NOT_USEFUL | explicitly "Backtesting" per filename+drawing toolbar visible - not real practice | none |
+| 2026-01-07 | `07.01.2026 Continuation Model - Loss & Win.png` | REVIEWED_NOT_USEFUL | explicitly Continuation Model, out of Batch A1 scope (EX-09/10) | EX-09/10(future) |
+| 2026-01-08 | `8.01.2026.png` | REVIEWED_POSSIBLE | INSTRUMENT FLAG: ticker "US 100 - Capital.com" (CFD broker, NOT CME MNQ/NQ futures), BE, IFVG zones, buy/sell arrow markers, 2 ambiguous journal entries | EX-01(weak,instrument_flag) |
+| 2026-01-09 | `09.01.2026 Continuation Model.png` | REVIEWED_POSSIBLE | 4h level, sweep, multi-leg reversal+consolidation+rally, journal=Market Recap unconfirmed | EX-04(weak) |
+| 2026-01-09 | `9.01.2026.png` | REVIEWED_POSSIBLE | 15min FVG, BE, IFVG, clean reversal continuing up, ambiguous date (2 screens/1 Market Recap journal entry) | EX-01(weak) |
+| 2026-01-14 | `14.01.2026.png` | REVIEWED_RELEVANT | EXPLICIT WRITTEN TEXT ON CHART: "Bearish trend on 1h and 4h + we are inside of a 1h FVG. Sweep of a 5min IMG. 3min IFVG. ENTRY" - direct textual confirmation of HTF trend direction+alignment, defines IMG term. Journal=Market Recap unconfirmed outcome. | EX-04(a) |
+| 2026-01-19 | `19.01.2026 Reversal Model.png` | REVIEWED_POSSIBLE | backup EX-01 candidate, LRL+$$$ target, sweep+IFVG+BE, no journal entry that date | EX-01 |
+| 2026-01-20 | `20.01.2026 Continuation Model.png` | REVIEWED_NOT_USEFUL | tagged continuation by filename, no journal entry, out of scope | out_of_scope(continuation) |
+| 2026-01-21 | `21.01.2026 Continuation Model.png` | REVIEWED_POSSIBLE | $$$ target label, 15min zone, sweep+BE+IFVG, journal 1:1 Profit RR1.37 "15min FVG,EQ" (not explicitly continuation-tagged in journal despite filename) | EX-06(weak) |
+| 2026-01-21 | `21.01.2026.png` | REVIEWED_POSSIBLE | same day companion file, IFVG label, 15min zone, sweep-continuation, same ambiguous journal entry | EX-01(weak) |
+| 2026-01-22 | `22.01.2026.png` | REVIEWED_RELEVANT | EXPLICIT "BOS" red label + "EQ" level + "15min" HTF level, clean sweep, FVG zones, BE, reversal to new highs, journal 1:1 Profit RR1 "BOS,FVG,London Low" - clearest labeled sweep/BOS example found | EX-01 |
+| 2026-01-23 | `23.01.2026 (1).png` | REVIEWED_POSSIBLE | sweep+IFVG+BE clean-ish reversal, part of 3-screen/2-journal ambiguous day | EX-01(weak) |
+| 2026-01-23 | `23.01.2026 (2).png` | REVIEWED_POSSIBLE | 5min zone consolidation before rally, part of same ambiguous day | EX-01(weak) |
+| 2026-01-23 | `23.01.2026 Backtesting Session.png` | REVIEWED_NOT_USEFUL | CONFIRMED backtest/replay session (Select bar/play controls visible), ticker "NASDAQ 100 E-mini Futures" (NQ not MNQ) - excluded, INSTRUMENT FLAG: account trades both NQ and MNQ across days | none |
+| 2026-01-26 | `26.01.2026 Continuation Model.png` | REVIEWED_POSSIBLE | 15min/5min zones, BE, IFVG, sweep+reversal, journal 1:1 Profit RR1.38 "15min FVG,5min FVG" (not explicitly continuation-tagged despite filename) | EX-01 |
+| 2026-01-27 | `27.01.2026 Reversal Model.png` | REVIEWED_RELEVANT | current EX-04b candidate, 4h level, sweep+IFVG+BE | EX-04 |
+| 2026-02-02 | `02.02.2026.png` | REVIEWED_POSSIBLE | clean sweep of EQL level + BE, single reaction zone, 2 ambiguous journal entries that day | EX-01 |
+| 2026-02-03 | `03.02.2026.png` | REVIEWED_NOT_USEFUL | sweep+BE then continued decline to new lows (loss), not clean single-setup illustration | none |
+| 2026-02-04 | `04.02.2026.png` | REVIEWED_POSSIBLE | multi-leg decline with two IFVG zones, choppy, journal=Market Recap | none |
+| 2026-02-05 | `5.02.2026.png` | REVIEWED_POSSIBLE | 1h HTF level, 2 IFVG zones, 2 BE points, multi-leg down-up-down, journal=Market Recap unconfirmed | EX-04/06(weak) |
+| 2026-02-06 | `06.02.2026.png` | REVIEWED_POSSIBLE | 1h ITH/1h level sweep, BE, 1min ITH label, multi-leg, journal=Market Recap unconfirmed | EX-04(weak) |
+| 2026-02-09 | `9.02.2026.png` | REVIEWED_POSSIBLE | multiple BE points(3), 15min/5min/1h levels, IFVG zones, rich multi-leg, journal=Market Recap unconfirmed | EX-04/06(weak) |
+| 2026-02-10 | `10.02.2026.png` | REVIEWED_POSSIBLE | sweep of $$$ labeled low, BE, reversal up - clean but journal=Market Recap unconfirmed | EX-01 |
+| 2026-02-17 | `17.02.2026.png` | REVIEWED_RELEVANT | sweep of explicit "5min" level + "10am" time marker + BE + clean reversal up. Journal 1:1 Profit RR1.22 "30s IFVG,5min FVG". NOTE: this DOES show a visible sweep despite confluence tags lacking BOS/EQ - contradicts earlier hypothesis it was a no-sweep EX-02 candidate; better fits EX-01 not EX-02 | EX-01(reclassified from EX-02) |
+| 2026-02-18 | `18.02.2026.png` | REVIEWED_NOT_USEFUL | journal 1:1 tagged CONTINUATION MODEL, clean uptrend continuation, out of Batch A1 scope | out_of_scope(continuation) |
+| 2026-02-19 | `19.02.2026.png` | REVIEWED_POSSIBLE | chop/consolidation in rose resistance zone, 5min label, 2 ambiguous journal entries | none |
+| 2026-02-23 | `23.02.2026.png` | REVIEWED_RELEVANT | current EX-06/07 candidate (secondary now), 3+ FVG zones, LRL, BE | EX-06,EX-07 |
+| 2026-02-24 | `24.02.2026.png` | REVIEWED_POSSIBLE | EQ level, sweep, IFVG, BE, multi-leg rally, 3 ambiguous journal entries | EX-01/06(weak) |
+| 2026-02-25 | `25.02.2026.png` | REVIEWED_POSSIBLE | 5min/15min zones, IFVG, BE, two legs, 2 ambiguous journal entries (both Loss) | none |
+| 2026-02-27 | `27.02.2026.png` | REVIEWED_NOT_USEFUL | multi-leg consolidation, IFVG label, not particularly clean, journal 1:1 Loss RR1 | none |
+| 2026-03-02 | `2.03.2026.png` | REVIEWED_POSSIBLE | sweep of consolidation, BE, multi IFVG boxes, journal 1:1 Profit RR1 "15min FVG,2min IFVG" | EX-01/06(weak) |
+| 2026-03-03 | `3.03.2026.png` | REVIEWED_POSSIBLE | 1h ITH HTF level, $$$ label, IFVG, sweep-like consolidation then decline, BE, journal 1:1 Breakeven RR1 | EX-04(weak) |
+| 2026-03-04 | `4.03.2026.png` | REVIEWED_POSSIBLE | $$$ label x2, EQ level, IFVG, BE, multi-leg reversal, journal 1:1 Loss RR1 "1min IFVG,Low Resistance Liquidity" | EX-06(weak) |
+| 2026-03-10 | `10.03.2026.png` | REVIEWED_POSSIBLE | 5min ITL label, IFVG box, sweep+reversal, journal=Market Recap unconfirmed | EX-01(weak) |
+| 2026-03-12 | `12.03.2026.png` | REVIEWED_POSSIBLE | $$$ target label, two separate BE events, IFVG, multi-leg decline | EX-06(weak) |
+| 2026-03-13 | `13.03.2026.png` | REVIEWED_RELEVANT | EX-06 candidate (EX-04a role superseded), double 1h level, target zone | EX-06 |
+| 2026-03-16 | `16.03.2026 BE.png` | REVIEWED_POSSIBLE | multiple repeated 5min/15min zone labels, BE, choppy multi-leg rally, 2 ambiguous journal entries | EX-06(weak) |
+| 2026-03-16 | `16.03.2026.png` | REVIEWED_POSSIBLE | full view: 1h+15min HTF levels, sweep of 5min zone w/ $$$ target label, BE, multi-leg rally, 2 ambiguous journal entries | EX-04/06(weak) |
+| 2026-03-17 | `17.03.2026 PATTY SWING.png` | REVIEWED_NOT_USEFUL | explicitly Judas/Patty Swing = EX-11, out of Batch A1 scope | EX-11(future) |
+| 2026-03-17 | `17.03.2026.png` | REVIEWED_POSSIBLE | LRL trendline, SMT label, 15min/IFVG/2min zones, BE, choppy consolidation, 2 ambiguous journal entries (companion to Patty Swing file) | EX-04(weak,SMT not HTF trend) |
+| 2026-03-19 | `19.03.2026.png` | REVIEWED_POSSIBLE | 1h FVG HTF zone, sweep+move, 5min/15min consolidation, journal 1:1 Loss RR2 "1min IFVG,15min FVG,5min FVG,SMT" | EX-04(weak) |
+| 2026-03-23 | `23.03.2026.png` | REVIEWED_POSSIBLE | SMT label, BE, sweep+reversal then decline again, choppy, journal 1:1 Loss RR1.5 | none |
+| 2026-03-24 | `24.03.2026.png` | REVIEWED_POSSIBLE | 15min HTF zone, IFVG, sweep-like decline continuing down, journal 1:1 Profit RR1 | EX-01(short,weak) |
+| 2026-03-25 | `25.03.2026.png` | REVIEWED_POSSIBLE | $$$ label, 1h FVG HTF zone, IFVG, 2 BE points, 15min HTF level, multi-leg, 2 ambiguous journal entries | EX-04/06(weak) |
+| 2026-03-26 | `26.03.2026.png` | REVIEWED_POSSIBLE | explicit "4h FVG" HTF label, IFVG, 15min/5min zones, decline after failed rally, not clean single reversal, 2 ambiguous journal entries | EX-04(weak) |
+| 2026-03-30 | `30.03.2026.png` | REVIEWED_POSSIBLE | LRL trendline, 15min FVG label, BE, sweep, reversal, journal 1:1 Profit RR1 "1min IFVG,15min FVG,Low Resistance Liquidity" | EX-01 |
+| 2026-03-31 | `31.03.2026.png` | REVIEWED_RELEVANT | DAY FVG HTF label (new concept term), 15min FVG, SMT label, sweep of V-low, BE, reversal then decline, journal 1:1 Profit RR1.1 "15min FVG,5min IFVG,SMT" | EX-04(weak,new term) |
+| 2026-04-01 | `1.04.2026.png` | REVIEWED_RELEVANT | actual ticker confirmed MNQ (Micro E-mini Nasdaq-100), 1h ITL HTF level, multi-leg sweep+FVG+BE sequence across session, rich multi-zone | EX-01,EX-04,EX-06 |
+| 2026-04-09 | `9.04.2026.png` | REVIEWED_NOT_USEFUL | 9:30 session marker, IFVG, 5min zone, sweep-like decline, bearish continuation not clean, 2 ambiguous journal entries | none |
+| 2026-04-14 | `14.04.2026.png` | REVIEWED_POSSIBLE | multi-leg rally, 3 zones (15min FVG/IFVG/5min FVG), 2 BE points, journal tags CONTINUATION MODEL (2 ambiguous entries) | out_of_scope(continuation) |
+| 2026-04-15 | `15.04.2026.png` | REVIEWED_POSSIBLE | DATA HIGH label, 15min FVG, IFVG, 2 BE points, multi-leg rally, 2 ambiguous journal entries | EX-01(weak) |
+| 2026-04-22 | `22.04.2026.png` | REVIEWED_RELEVANT | current EX-02 candidate, pullback into FVG no sweep | EX-02 |
+| 2026-04-23 | `23.04.2026.png` | REVIEWED_POSSIBLE | 1h ITH HTF level, sweep of 5min zone, IFVG, BE, reversal, 2 ambiguous journal entries | EX-04(weak) |
+| 2026-04-24 | `24.04.2026.png` | REVIEWED_RELEVANT | multi-timeframe FVG labeling (5min FVG+15min FVG twice, 5min IFVG), clean-ish reversal, journal 1:1 Profit RR1 "15min FVG,5min IFVG" | EX-01/06(weak) |
+| 2026-04-27 | `27.04.2026.png` | REVIEWED_NOT_USEFUL | 9:30 session marker sweep, IFVG, bearish continuation not clean reversal, journal 1:1 Loss RR1 | none |
+| 2026-04-28 | `28.04.2026.png` | REVIEWED_POSSIBLE | 15min HTF zone, IFVG, sweep-like consolidation then rally, journal 1:1 Loss RR1.24 | none |
+| 2026-04-29 | `29.04.2026.png` | REVIEWED_POSSIBLE | clean IFVG zone, sweep, reversal up, journal=Market Recap unconfirmed | EX-01(weak) |
+| 2026-05-01 | `1.05.2026.png` | REVIEWED_POSSIBLE | $$$ target label near top then reverses hard (loss) - rejected/failed continuation, not clean | EX-06(weak) |
+| 2026-05-04 | `4.05.2026.png` | REVIEWED_NOT_USEFUL | DATA label, 5min FVG HTF zone, sweep, sharp bearish continuation not clean reversal, journal=Market Recap unconfirmed | none |
+| 2026-05-05 | `5.05.2026.png` | REVIEWED_NOT_USEFUL | 5min/15min zones, 2 BE points, multi-leg, both journal entries tagged CONTINUATION MODEL, out of scope | out_of_scope(continuation) |
+| 2026-05-06 | `6.05.2026.png` | REVIEWED_RELEVANT | EXPLICIT "TP2" and "BE + TP1" labels (clearest partial/multi-target example found), journal 1:1 Profit RR2.16 "15min FVG,1h FVG,30s IFVG,FVG" | EX-06,EX-01 |
+| 2026-05-07 | `7.05.2026.png` | REVIEWED_POSSIBLE | LRL trendline, 5min HTF zone, $$$ label, BE, sweep, reversal, 2 ambiguous journal entries | EX-01(weak) |
+| 2026-05-08 | `8.05.2026.png` | REVIEWED_NOT_USEFUL | INSTRUMENT FLAG: ticker "US100 - Capital.com" (CFD broker, not futures), BE, IFVG, clean-ish reversal, journal=Market Recap unconfirmed | none |
+| 2026-05-12 | `12.05.2026.png` | REVIEWED_NOT_USEFUL | choppy multi-leg, 9:30 session marker, no clean setup | none |
+| 2026-05-13 | `13.05.2026.png` | REVIEWED_POSSIBLE | multiple FVG tags (15min,5minx2,IFVG), BE, complex/choppy decline into consolidation | EX-06/07(weak) |
+| 2026-05-14 | `14.05.2026.png` | REVIEWED_RELEVANT | current EX-06/07 candidate (secondary now), layered FVGs, 2 BE points | EX-06,EX-07 |
+| 2026-05-15 | `15.05.2026.png` | REVIEWED_NOT_USEFUL | choppy sweep+BE consolidation, no clean single setup | none |
+| 2026-05-18 | `18.05.2026.png` | REVIEWED_POSSIBLE | multi-leg decline, 2 IFVG zones, $$$ level marker, 2 BE points, 2 ambiguous journal entries | EX-06(weak) |
+| 2026-05-19 | `19.05.2026.png` | REVIEWED_RELEVANT | EXPLICIT "TP1 + BE" label (rare explicit target marking), 2 distinct FVG zones (rose FVG + teal lower), journal 1:1 Profit RR1.33 "15min FVG,30s IFVG,FVG" | EX-06,EX-07 |
+| 2026-05-20 | `20.05.2026.png` | REVIEWED_POSSIBLE | multi-leg choppy, multiple BE/IFVG, 3 ambiguous journal entries | EX-06(weak) |
+| 2026-05-21 | `21.05.2026.png` | REVIEWED_POSSIBLE | FVG labeled multiple times, 2 BE points, choppy consolidation, 3 ambiguous journal entries | EX-06(weak) |
+| 2026-05-22 | `22.05.2026.png` | REVIEWED_POSSIBLE | 5min/15min FVG HTF zones, IFVG, "5min ITH" label, BE, sweep+reversal, 2 ambiguous journal entries | EX-04(weak) |
+| 2026-05-25 | `25.05.2026.png` | REVIEWED_NOT_USEFUL | sweep-like consolidation then BE then decline, journal=Market Recap unconfirmed, not clean | none |
+| 2026-05-26 | `26.05.2026.png` | REVIEWED_NOT_USEFUL | IFVG zone, clean-ish reversal up, journal=Market Recap unconfirmed | none |
+| 2026-05-27 | `27.05.2026.png` | REVIEWED_NOT_USEFUL | 15min/5min FVG HTF zones, IFVG, BE, both journal entries tagged CONTINUATION MODEL, out of Batch A1 scope | out_of_scope(continuation) |
+| 2026-05-29 | `29.05.2026.png` | REVIEWED_POSSIBLE | 15min level, BE, sweep of top then decline (short), journal 1:1 Profit RR2.3 "BOS,FVG" | EX-01 |
+| 2026-06-02 | `02.06.2026.png` | REVIEWED_RELEVANT | current EX-01 candidate (primary secondary now), clean sweep+FVG+IFVG+BE full cycle | EX-01 |
+| 2026-06-03 | `03.06.2026.png` | REVIEWED_POSSIBLE | sweep of 5min FVG zone between 15min FVG band, reversal up, clean-ish | EX-01 |
+| 2026-06-05 | `05.06.2026.png` | REVIEWED_POSSIBLE | 5min FVG zone sweep w/ LRL trendline, sharp reversal down then continued decline | EX-01(short) |
+| 2026-06-08 | `08.06.2026.png` | REVIEWED_POSSIBLE | sweep of session zone, BE, bounce - ambiguous 2 journal entries | EX-01(weak) |
+| 2026-06-09 | `09.06.2026.png` | REVIEWED_RELEVANT | EX-04 aux candidate, SMT+NEWS sweep, violent reversal | EX-04(weak) |
+| 2026-06-12 | `12.06.2026.png` | REVIEWED_POSSIBLE | 15min FVG session zone, BE, sweep+reversal up strong, journal=Market Recap unconfirmed | EX-01(weak) |
+| 2026-06-15 | `15.06.2026.png` | REVIEWED_NOT_USEFUL | tagged CONTINUATION MODEL in journal 1:1, out of Batch A1 scope | out_of_scope(continuation) |
+| 2026-06-16 | `16.06.2026.png` | REVIEWED_NOT_USEFUL | failed rally then sharp decline through IFVG to new lows, journal=Market Recap unconfirmed, not clean | none |
+| 2026-06-17 | `17.06.2026.png` | REVIEWED_RELEVANT | 1h FVG HTF zone, sweep+BE+reversal then separate leg + late reversal, journal 1:1 Profit RR1.6 "1h FVG,2min IFVG" | EX-04(weak, no explicit trend stmt) |
+| 2026-06-18 | `18.06.2026.png` | REVIEWED_POSSIBLE | sweep of 15min FVG zone, BE, reversal up then rally, journal 1:1 Profit RR1.67 "1min IFVG,15min FVG" | EX-01 |
+| 2026-06-22 | `22.06.2026.png` | REVIEWED_POSSIBLE | clean V-shape sweep of 15min FVG zone, BE, reversal up, journal inconsistent (Market Recap tag but has RR+confluence) | EX-01 |
+| 2026-06-24 | `24.06.2026.png` | REVIEWED_NOT_USEFUL | 9:30 low session marker sweep, 15min FVG HTF zone, bearish continuation not clean reversal, journal 1:1 Loss RR1.84 | none |
+| 2026-07-01 | `01.07.2026.png` | REVIEWED_POSSIBLE | 1h FVG HTF zone, sweep+BE+reversal then reverses down again, multi-leg | EX-04(weak) |
+| 2026-07-02 | `02.07.2026.png` | REVIEWED_RELEVANT | explicit TP1 label, 5min ITH+NEWS sweep, 1h FVG HTF zone, 2 IFVG zones - rich multi-purpose | EX-01,EX-04,EX-06,EX-07 |
+| 2026-07-06 | `06.07.2026.png` | REVIEWED_NOT_USEFUL | sweep+BE then ranges, session marker only, not clean | none |
+| 2026-07-07 | `07.07.2026.png` | REVIEWED_NOT_USEFUL | decline after weak base, not clean reversal pattern | none |
+| brak daty | `Backtesting 24.01.2026.png` | REVIEWED_NOT_USEFUL | CONFIRMED backtest/replay session (rewind button + ticker "NASDAQ 100 E-mini Futures - 1h - CME"), excluded, instrument flag NQ | none |
+| brak daty | `Conditions 1.png` | REVIEWED_NOT_USEFUL | generic abstract schematic diagram (zigzag+CONDITION label), not a real trade screenshot, teaching template | none |
+| brak daty | `Conditions 2.png` | REVIEWED_NOT_USEFUL | generic abstract schematic diagram (zigzag+CONDITION+5/15min FVG label), not a real trade, teaching template | none |
+| brak daty | `Conditions 3.png` | REVIEWED_NOT_USEFUL | generic abstract schematic diagram (zigzag+CONDITION+1h/4h FVG+5/15min labels), not a real trade, teaching template - shows Adam's own HTF/LTF FVG mental model | none |
+| brak daty | `Moglem przejsc funded (nie przeszedlem).png` | REVIEWED_NOT_USEFUL | undated, "DH" HTF label, sweep+BE+FVG+reversal but framed around failed funded-account challenge (psychology/account context, not clean EX-01/02/04/06/07) | none |
+| brak daty | `brutalny loss.png` | REVIEWED_NOT_USEFUL | undated, 5min zone+BE then violent decline past BE - psychology-flavored ("brutal loss"), not clean Batch A1 material | EX-15(future) |
+| brak daty | `najbrutalniejsze BE.png` | REVIEWED_NOT_USEFUL | undated, 5min/IFVG/BE clean-ish uptrend, psychology-flavored title ("most brutal BE"), not clean Batch A1 material | EX-15(future) |
+| brak daty | `przypadek.png` | REVIEWED_NOT_USEFUL | undated, LRL trendline+15min HTF zone+FVG, bearish continuation, generic title ("case"), not clean | none |
+
+## 9. Zastrzeżenie: zakres wizualnego sprawdzenia
+
+Wszystkie 130 obrazów zostały faktycznie otwarte i ocenione na podstawie treści wykresu w tym etapie (patrz Sekcja 8). Żadna klasyfikacja nie opiera się wyłącznie na nazwie pliku, dacie, wpisie Notion, wyniku ani RR — zgodnie z wymaganiem, każdy `REVIEWED_*` status wynika z faktycznie zobaczonej treści wykresu. Ograniczenie: część obrazów to przycięte kadry (`Zrzut ekranu ...jpg`) bez widocznego kontekstu poza samą strefą reakcji — te są oznaczone `POSSIBLE` z dopiskiem "cropped", nie podniesione do `RELEVANT`, ponieważ brak im pełnego kontekstu (HTF, sesja, pełny przebieg) mimo że sama strefa jest widoczna.
+
+## 10. Status
+
+`V2_WAVE_A_SOURCE_INDEX_COMPLETE_130_SCREENSHOTS_180_JOURNAL_ROWS_INDEXED_130_OF_130_SCREENSHOTS_VISUALLY_CHECKED_FULL_TRIAGE_COMPLETE_NO_DATA_INVENTED`

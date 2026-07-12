@@ -1,3 +1,18 @@
+AKTUALIZACJA PO PELNYM TRIAGE 130/130 SCREENSHOTOW:
+PRIMARY teraz: EX-01_PRIMARY_2026-01-22_22.01.2026_explicit_BOS.png
+Powod: zawiera WYRAZNA, czerwona etykiete "BOS" narysowana wprost na
+wykresie (plus "EQ" i "15min"), wiec nie trzeba zgadywac, czy dany poziom
+zostal faktycznie zamieciety - Adam sam to oznaczyl. Dopasowanie Notion
+1:1, Profit RR=1, Confluence="BOS, FVG, London Low" - dokladnie zgodne z
+etykieta na obrazie. To najwyrazniej oznaczony przyklad sweep/BOS w calym
+zbiorze 130 screenow.
+
+Oryginalny kandydat (ponizej) POZOSTAJE jako materiał uzupelniajacy/drugi
+przyklad tego samego mechanizmu - nie zostal usuniety, bo nadal jest
+czysty i dobrze dopasowany, tylko przestal byc jedynym/glownym.
+
+---
+
 KANDYDAT: EX-01 (Reversal po sweepie) - kandydat #1, HIGH confidence
 Data: 2026-06-02
 Instrument: prawdopodobnie MNQ (niepotwierdzone na screenie samym)

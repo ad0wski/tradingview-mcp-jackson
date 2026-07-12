@@ -1,3 +1,20 @@
+AKTUALIZACJA PO PELNYM TRIAGE 130/130 SCREENSHOTOW:
+PRIMARY teraz: EX-06_PRIMARY_2026-05-06_TP2_BE_TP1_explicit.png
+Powod: zawiera WYRAZNE etykiety "TP2" i "BE + TP1" narysowane wprost przez
+Adama - druga jawna hierarchia celow znaleziona w zbiorze (obok
+candidate_06/Zrzut ekranu 2025-09-18), dajaca DRUGI, niezalezny przyklad
+tego samego mechanizmu (przydatny jako kontrast/potwierdzenie, nie
+duplikat). Dopasowanie Notion 1:1, Profit RR=2.16, Confluence="15min FVG,
+1h FVG, 30s IFVG, FVG" - dodatkowo zawiera kontekst HTF (1h FVG).
+
+Oryginalny kandydat (ponizej) POZOSTAJE jako materiał uzupelniajacy.
+Dodatkowy, wizualnie sprawdzony, ale niekopiowany kandydat rezerwowy:
+19.05.2026.png (rowniez ma etykiete "TP1 + BE", journal 1:1 Profit
+RR=1.33, "15min FVG,30s IFVG,FVG") - pozostaje w _source_extract, mozna
+dolaczyc pozniej jesli Adam uzna dwa obecne przyklady za niewystarczajace.
+
+---
+
 KANDYDAT: EX-06 / EX-07 (druga perspektywa, podwojne pokrycie) - MEDIUM
 Data: 2026-05-14
 Plik: EX-06_EX-07_2026-05-14_14.05.2026.png

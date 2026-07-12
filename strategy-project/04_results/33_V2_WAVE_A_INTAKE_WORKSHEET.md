@@ -4,6 +4,11 @@ Gotowy do wypełnienia formularz dla ośmiu przykładów Fali A. Adam wypełnia 
 
 **Aktualizacja po dostarczeniu przez Adama `allTrades.zip` i eksportu Notion Trade Journal:** pięć pozycji Batch A1 (EX-01, EX-02, EX-04, EX-06, EX-07) zostało wstępnie uzupełnione materiałem wybranym i wizualnie ocenionym w Dokumentach 34–35. **Uzupełnione są wyłącznie pola obserwowalne wprost na screenie lub wprost w Trade Journal** — żadne entry/stop/target/powód wejścia lub wyjścia nie został zgadnięty. Wszystko, czego nie da się ustalić z materiału, jest oznaczone `NEEDS_ADAM_CONFIRMATION`. Batch A2 (EX-08, EX-09, EX-10) pozostaje nietknięty — poza zakresem tego etapu.
 
+> **AKTUALIZACJA PO PEŁNYM WIZUALNYM PRZEGLĄDZIE 130/130 SCREENSHOTÓW:** trzy pozycje poniżej otrzymały lepszy materiał główny (PRIMARY) — szczegóły w `35_V2_WAVE_A_CANDIDATE_RANKING.md`, sekcja "Aktualizacja po Full Visual Triage":
+> - **EX-01**: dodano `candidate_01/EX-01_PRIMARY_2026-01-22_22.01.2026_explicit_BOS.png` — zawiera jawną etykietę "BOS" narysowaną przez Adama, więc pole "Źródło reakcji: sweep" jest teraz **potwierdzone wprost na obrazie**, nie tylko wywnioskowane z tagu Journal. Oryginalny kandydat (02.06.2026) pozostaje jako drugi przykład.
+> - **EX-04(a)**: nowy kandydat `candidate_08/EX-04a_PRIMARY_2026-01-14_14.01.2026_explicit_HTF_trend_text.png` **zastępuje** 13.03.2026 w tej roli — zawiera pisemny tekst Adama wprost potwierdzający kierunek trendu H1/H4 ("Bearish trend on 1h and 4h..."), co usuwa najważniejszy `NEEDS_ADAM_CONFIRMATION` z pierwszej wersji tego dokumentu (kierunek trendu HTF). Nowe pole poniżej w sekcji EX-04(a) odzwierciedla to bezpośrednio.
+> - **EX-06/EX-07**: dodano `candidate_06/EX-06_PRIMARY_2025-09-18_TP3_TP2_BE_explicit.jpg` i `candidate_07/EX-06_PRIMARY_2026-05-06_TP2_BE_TP1_explicit.png` — oba zawierają jawne etykiety hierarchii celów (TP1/TP2/TP3), co bezpośrednio odpowiada na pytanie "który poziom był głównym celem" lepiej niż poprzednie kandydaty oparte wyłącznie na domyśle z wielu stref FVG.
+
 ---
 
 ## EX-01 — Reversal po sweepie (BATCH A1)
@@ -59,17 +64,20 @@ Gotowy do wypełnienia formularz dla ośmiu przykładów Fali A. Adam wypełnia 
 
 ## EX-04 — LTF zgodny z HTF vs. LTF przeciw trendowi, ale uzasadniony (BATCH A1)
 
-**Ogólne zastrzeżenie:** to najsłabiej pokryty EX-ID z Batch A1. Żaden dostępny screen nie pokazuje faktycznego panelu H1/H4 — tylko pojedyncze poziomy oznaczone "1h"/"4h" na wykresie wykonania. **Kierunek trendu HTF nie jest ustalony przez żaden z poniższych materiałów** — to jedyne pytanie, które może przesunąć ten element między klasyfikacjami w Dokumencie 31.
+**Ogólne zastrzeżenie (AKTUALNE dla części (b) i pierwotnego kandydata (a); NIE dotyczy już nowego kandydata (a) poniżej):** Żaden inny dostępny screen nie pokazuje faktycznego panelu H1/H4 — tylko pojedyncze poziomy oznaczone "1h"/"4h" na wykresie wykonania.
 
-**Część (a) — zgodny z HTF:**
-- Status: **KANDYDAT WSTĘPNY — WYMAGA POTWIERDZENIA KIERUNKU TRENDU HTF**
-- Data: 2026-03-13
+**Część (a) — zgodny z HTF — AKTUALIZACJA PO PEŁNYM TRIAGE, NOWY GŁÓWNY KANDYDAT:**
+- Status: **KIERUNEK TRENDU HTF POTWIERDZONY WPROST NA OBRAZIE — pozostaje tylko potwierdzenie, czy setup zagrano**
+- Data: 2026-01-14
 - Instrument: `NEEDS_ADAM_CONFIRMATION`
-- Context timeframe: 1h (dwa poziomy "1h" widoczne na wykresie)
-- Execution timeframe: `NEEDS_ADAM_CONFIRMATION`
-- Screenshot: `candidate_05/EX-04a_EX-06_2026-03-13_13.03.2026.png`
-- Kierunek: prawdopodobnie LONG — `NEEDS_ADAM_CONFIRMATION`
-- Krótki opis kontekstu HTF: `NEEDS_ADAM_CONFIRMATION` — **kluczowe pytanie: jaki był trend H1 tego dnia?**
+- Context timeframe: 1h i 4h (oba wprost wymienione w tekście na wykresie)
+- Execution timeframe: 3min (wynika z etykiety "3min IFVG" w tekście)
+- Screenshot: `candidate_08/EX-04a_PRIMARY_2026-01-14_14.01.2026_explicit_HTF_trend_text.png`
+- Kierunek: SHORT (wynika wprost z "Bearish trend on 1h and 4h" + sweep + entry)
+- Krótki opis kontekstu HTF: **NIE WYMAGA już `NEEDS_ADAM_CONFIRMATION`** — Adam napisał wprost na wykresie: *"Bearish trend on 1h and 4h + we are inside of a 1h FVG. Sweep of a 5min IMG (IMG - high that is inside of a FVG). 3min IFVG. ENTRY"*. To jedyny obraz w całym zbiorze 130 screenów z pisemnym potwierdzeniem kierunku trendu HTF.
+- Pozostałe `NEEDS_ADAM_CONFIRMATION`: czy setup został faktycznie zagrany (Journal = Market Recap, nie New Trade), wynik jeśli tak, dokładny entry/stop/target.
+
+Poprzedni kandydat (`13.03.2026.png`, `candidate_05`) pozostaje w materiale jako kandydat EX-06 (patrz niżej), ale przestał pełnić rolę głównego dowodu dla EX-04(a).
 
 **Część (b) — przeciw ogólnemu trendowi, ale uzasadniony ważnym poziomem HTF:**
 - Status: **KANDYDAT WSTĘPNY — WYMAGA POTWIERDZENIA KIERUNKU TRENDU HTF**
@@ -215,15 +223,16 @@ Gotowy do wypełnienia formularz dla ośmiu przykładów Fali A. Adam wypełnia 
 
 | EX-ID | Status |
 |---|---|
-| EX-01 | KANDYDAT WSTĘPNY — HIGH confidence, PARTIAL (wynik potwierdzony przez Journal 1:1, brak potwierdzenia entry/stop) |
-| EX-02 | KANDYDAT WSTĘPNY — MEDIUM confidence, PARTIAL (niepewne dopasowanie do 1 z 2 wpisów Journal tego dnia) |
-| EX-04 | KANDYDAT WSTĘPNY — LOW-MEDIUM confidence, PARTIAL (brak potwierdzenia kierunku trendu HTF — kluczowa luka) |
-| EX-06 | KANDYDAT WSTĘPNY — MEDIUM confidence, PARTIAL (widoczne wiele poziomów, ale nie sama decyzja wyboru DoL) |
-| EX-07 | KANDYDAT WSTĘPNY — MEDIUM confidence, PARTIAL (widoczna rola FVG jako punktu BE, nie potwierdzone czy = finalny target) |
+| EX-01 | PO PEŁNYM TRIAGE: HIGH confidence, PARTIAL (2 niezależne kandydaty, jeden z jawną etykietą "BOS"; wciąż brak potwierdzenia entry/stop) |
+| EX-02 | HIGH confidence w tym, że to najlepszy dostępny kandydat (potwierdzone po pełnym przeglądzie 130/130), PARTIAL (niepewne dopasowanie do 1 z 2 wpisów Journal tego dnia) |
+| EX-04(a) | PO PEŁNYM TRIAGE: HIGH confidence co do mechanizmu (kierunek trendu HTF potwierdzony pisemnie przez Adama), PARTIAL (wynik/wykonanie niepotwierdzone) |
+| EX-04(b) | LOW-MEDIUM confidence, PARTIAL (bez zmian — brak lepszego kandydata znalezionego w pełnym przeglądzie) |
+| EX-06 | PO PEŁNYM TRIAGE: HIGH confidence (2 niezależne kandydaty z jawną hierarchią celów TP1/TP2/TP3), PARTIAL (nadal brak potwierdzenia świadomości wyboru) |
+| EX-07 | PO PEŁNYM TRIAGE: HIGH confidence (ten sam materiał co EX-06), PARTIAL |
 | EX-08 | BRAK MATERIAŁU — poza zakresem tego etapu (Batch A2) |
 | EX-09 | BRAK MATERIAŁU — poza zakresem tego etapu (Batch A2) |
 | EX-10 | BRAK MATERIAŁU — poza zakresem tego etapu (Batch A2) |
 
 ## Status
 
-`V2_WAVE_A_INTAKE_WORKSHEET_BATCH_A1_PARTIALLY_FILLED_FROM_REAL_MATERIAL_BATCH_A2_STILL_EMPTY_ALL_GAPS_MARKED_NEEDS_ADAM_CONFIRMATION`
+`V2_WAVE_A_INTAKE_WORKSHEET_BATCH_A1_PARTIALLY_FILLED_FROM_REAL_MATERIAL_UPGRADED_AFTER_FULL_130_TRIAGE_BATCH_A2_STILL_EMPTY_ALL_GAPS_MARKED_NEEDS_ADAM_CONFIRMATION`

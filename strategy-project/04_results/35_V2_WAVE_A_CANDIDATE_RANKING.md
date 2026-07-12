@@ -2,6 +2,8 @@
 
 Etap wyłącznie klasyfikacyjny (Batch A1: `EX-01, EX-02, EX-04, EX-06, EX-07`). Cel: dla każdego z pięciu EX-ID wskazać maksymalnie trzy najlepsze kandydatury spośród materiału zinwentaryzowanego w Dokumencie 34, na podstawie **rzeczywistego wizualnego obejrzenia** wykresu (nie samej nazwy pliku ani samego tagu Confluence). Żaden kod V1 nie został zmieniony, żaden test uruchomiony, żadna decyzja o zakresie V2 nie została podjęta.
 
+> **AKTUALIZACJA PO PEŁNYM WIZUALNYM PRZEGLĄDZIE 130/130** — patrz nowa Sekcja "Aktualizacja po Full Visual Triage" na końcu tego dokumentu. Poniższa oryginalna treść (oparta na 12/130 obejrzanych screenach) **pozostaje w większości aktualna**, ale trzy pozycje zostały wzmocnione lepszym materiałem znalezionym w pełnym przeglądzie: EX-01 (dodatkowy kandydat z jawną etykietą "BOS"), EX-04(a) (nowy, najsilniejszy kandydat z pisemnym potwierdzeniem trendu HTF), EX-06/EX-07 (dwa nowe kandydaci z jawną hierarchią celów TP1/TP2/TP3). Szczegóły i uzasadnienie zamian — patrz sekcja na końcu.
+
 ## Metoda i zastrzeżenie
 
 W tej sesji wizualnie otwarto i obejrzano **12 z 130 screenshotów** (lista w Dokumencie 34, Sekcja 8), wybranych priorytetowo pod te pięć EX-ID na podstawie nazw plików i tagów Confluence. Poniższe rankingi opierają się na tym, co **rzeczywiście widać** na wykresie: strefy FVG/IFVG narysowane przez Adama, etykiety `BE`, `1h`/`4h`, `LRL`, `SMT`, `NEWS`, `$$$`, oraz kształt świec. **Żaden z tych screenshotów nie zawiera jawnej adnotacji "to jest mój stop", "to jest mój target", "dlatego wybrałem ten poziom"** — to są osobiste zrzuty robocze Adama z narysowanymi strefami, nie w pełni opisane karty setupu. W efekcie żadna kandydatura poniżej nie osiąga statusu `SUFFICIENT` samodzielnie — wszystkie wymagają uzupełnienia krótkim komentarzem Adama (Dokument 33/36), zgodnie z zasadą "nie zgaduj entry/stopu/powodu wejścia/wyjścia".
@@ -164,6 +166,68 @@ Dwie kandydatury poniżej (oznaczone wprost) pochodzą wyłącznie z dopasowania
 
 **Żaden kandydat w całym Batch A1 nie osiąga statusu `SUFFICIENT` wyłącznie na podstawie samego screenshota.** Wszystkie pięć EX-ID wymagają krótkiego komentarza Adama uzupełniającego to, czego obraz nie pokazuje — patrz Dokument 33 (uzupełniony) i Dokument 36.
 
+---
+
+## Aktualizacja po Full Visual Triage (130/130 screenshotów wizualnie sprawdzonych)
+
+Pełny wizualny przegląd wszystkich 130 obrazów (Dokument 34, Sekcja 8) potwierdził, że powyższy ranking (oparty na 12/130) wybrał **dobre, ale nie zawsze najlepsze dostępne** kandydatury. Poniżej — wyłącznie zmiany, które faktycznie poprawiają dowód (mniej zgadywania, lepsze potwierdzenie Notion, jawniejsza etykieta) — zgodnie z zasadą "nie zastępuj tylko dlatego, że wygląda ładniej".
+
+### EX-01 — DODANY nowy kandydat, stary zachowany jako materiał uzupełniający
+
+**Nowy kandydat: `22.01.2026.png` — HIGH / PARTIAL, teraz PRIMARY**
+
+- Data: 2026-01-22. Dopasowanie Notion: WYSOKA (1:1) — Profit, RR=1, Confluence="BOS, FVG, London Low".
+- **Co widać:** jawna, czerwona etykieta **"BOS"** narysowana wprost na wykresie przez Adama, dokładnie nad zamiecionym poziomem, plus etykieta "EQ" i poziom HTF "15min". Sweep → FVG → BE → reversal do nowych maksimów.
+- **Dlaczego lepszy niż dotychczasowy `02.06.2026.png`:** dotychczasowy kandydat wymagał *wywnioskowania*, że zamieciony poziom to "London Low" z samego tagu Confluence — obraz sam w sobie nie miał żadnej etykiety sweepu. Ten kandydat ma sweep jawnie oznaczony literą "BOS" przez samego Adama, więc mechanizm jest czytelniejszy i wymaga mniej zgadywania — to jest dokładnie kryterium zamiany z Części B polecenia.
+- **Status:** `02.06.2026.png` NIE został usunięty — pozostaje w `candidate_01/` jako drugi, równie czysty przykład tego samego mechanizmu (dwa niezależne, dobrze potwierdzone przykłady EX-01 są wartościowsze niż jeden).
+
+### EX-02 — bez zmian
+
+Pełny przegląd nie znalazł lepszego kandydata niż `22.04.2026.png`. Dwa dodatkowe tagowo-pasujące kandydaci (`17.02.2026.png`, `08.06.2026.png`) zostały teraz wizualnie sprawdzone: **żaden nie okazał się lepszy** — `17.02.2026.png` w rzeczywistości pokazuje jawny sweep (etykieta "5min" + reakcja od zamiecionego poziomu), więc **przesunięty do puli EX-01**, nie EX-02 — obalona wcześniejsza hipoteza, że brak tagu sweep/BOS/EQ w Confluence oznacza brak sweepu na wykresie. To ważna korekta metodologiczna: **tag Confluence nie jest wiarygodnym proxy obecności/braku sweepu** — trzeba patrzeć na obraz, nie na tag. `22.04.2026.png` pozostaje jedynym wizualnie potwierdzonym kandydatem "reversal bez sweepu" w całym zbiorze 130 obrazów.
+
+### EX-04(a) — ZASTĄPIONY najsilniejszym dowodem w całym zbiorze
+
+**Nowy kandydat: `14.01.2026.png` — HIGH (dla samego mechanizmu) / PARTIAL (dla wyniku) — zastępuje `13.03.2026.png` w tej roli**
+
+- Data: 2026-01-14. Dopasowanie Notion: brak wpisu "New Trade" (tylko Market Recap) — wynik transakcji nieznany.
+- **Co widać — najważniejsze znalezisko całego pełnego przeglądu:** na wykresie widnieje **własnoręcznie napisany przez Adama tekst**: *"Bearish trend on 1h and 4h + we are inside of a 1h FVG. Sweep of a 5min IMG (IMG - high that is inside of a FVG). 3min IFVG. ENTRY"*.
+- **Dlaczego to zasadnicza poprawa:** dotychczasowy kandydat (`13.03.2026.png`) pokazywał tylko dwie linie poziomów "1h" bez żadnego potwierdzenia kierunku trendu — sam Dokument 35/36 (pierwotna wersja) wprost przyznawał, że to najsłabiej pokryty element całego Batch A1, bo "żaden obejrzany screen nie pokazuje faktycznego panelu H1/H4". Ten obraz **usuwa tę lukę całkowicie** — kierunek trendu HTF (bearish, 1h i 4h) jest podany wprost przez samego Adama w momencie analizy, nie zrekonstruowany. To bezpośrednio realizuje kryterium "redukuje liczbę NEEDS_ADAM_CONFIRMATION".
+- **Nowa, wciąż otwarta luka:** czy ten setup został faktycznie zagrany (Journal = Market Recap, nie New Trade) i jaki był wynik.
+- `13.03.2026.png` pozostaje w `candidate_05/` jako materiał dla EX-06 (widoczna dalsza strefa docelowa), ale **traci rolę głównego kandydata EX-04(a)**.
+
+### EX-04(b) — bez zmian
+
+Pełny przegląd nie znalazł żadnego kandydata z równie jawnym potwierdzeniem "kontra-trendowego" uzasadnienia jak `14.01.2026.png` dla strony (a). `27.01.2026 Reversal Model.png` pozostaje najlepszym dostępnym, wciąż `PARTIAL`, kandydatem dla EX-04(b).
+
+### EX-06 / EX-07 — DWAJ nowi kandydaci z jawną hierarchią celów, zastępują dotychczasowe PRIMARY
+
+**Nowy kandydat 1: `Zrzut ekranu 2025-09-18 201626.jpg` — HIGH / PARTIAL, zastępuje `23.02.2026.png` jako PRIMARY w `candidate_06/`**
+
+- Data: 2025-09-18. Dopasowanie Notion: WYSOKA (1:1) — Profit, RR=2.15, Confluence="EQ, FVG".
+- **Co widać:** trzy jawne, pisemne etykiety hierarchii celów — **"TP3"**, **"TP2"**, **"BE"** — plus poziom "EQ" i strefa IFVG. To jedyny obraz w całym zbiorze 130 screenów z jawną, trzypoziomową hierarchią celów.
+- **Dlaczego lepszy niż dotychczasowy `23.02.2026.png`:** dotychczasowy kandydat pokazywał trzy strefy FVG/IFVG, ale **żadna nie była oznaczona jako cel** — trzeba było zgadywać, który poziom był DoL. Ten obraz pokazuje wprost hierarchię TP2→TP3 (bliższy cel vs. dalszy cel) — dokładnie mechanizm, o który pyta EX-06 ("dalszy cel wybrany zamiast bliższego, bliższy tylko przystankiem").
+
+**Nowy kandydat 2: `6.05.2026.png` — HIGH / PARTIAL, zastępuje `14.05.2026.png` jako PRIMARY w `candidate_07/`**
+
+- Data: 2026-05-06. Dopasowanie Notion: WYSOKA (1:1) — Profit, RR=2.16, Confluence="15min FVG, 1h FVG, 30s IFVG, FVG".
+- **Co widać:** jawne etykiety **"TP2"** i **"BE + TP1"**, plus kontekst HTF ("1h FVG" w tagu Confluence). Drugi, niezależny przykład tego samego mechanizmu hierarchii celów — wartościowy jako potwierdzenie, nie duplikat (różny dzień, różna struktura wykresu).
+- **Dlaczego lepszy niż dotychczasowy `14.05.2026.png`:** dotychczasowy kandydat miał niejednoznaczne dopasowanie do Journal (3 wpisy tego dnia) i tylko domniemane, nie oznaczone cele. Ten ma jednoznaczne dopasowanie 1:1 i jawne etykiety TP1/TP2.
+
+**Dodatkowy, wizualnie sprawdzony, ale nieskopiowany kandydat rezerwowy:** `19.05.2026.png` (etykieta "TP1 + BE", journal 1:1, Profit RR=1.33) — trzeci niezależny przykład tego samego mechanizmu. Pozostawiony w `_source_extract/` jako materiał rezerwowy, nieskopiowany do `batch_a1/`, by nie mnożyć liczby przykładów ponad potrzebę (dwa niezależne przykłady TP1/TP2/TP3 już redukują zgadywanie dla EX-06/EX-07 znacząco).
+
+`23.02.2026.png` i `14.05.2026.png` pozostają w swoich folderach jako materiał uzupełniający — nie zostały usunięte.
+
+### Podsumowanie zmian
+
+| EX-ID | Kandydat przed pełnym triage | Kandydat po pełnym triage | Zmiana |
+|---|---|---|---|
+| EX-01 | `02.06.2026.png` | `22.01.2026.png` (PRIMARY) + `02.06.2026.png` (drugi przykład) | DODANO lepszy, stary zachowany |
+| EX-02 | `22.04.2026.png` | `22.04.2026.png` (bez zmian) | BEZ ZMIAN |
+| EX-04(a) | `13.03.2026.png` | `14.01.2026.png` (PRIMARY) | ZASTĄPIONO |
+| EX-04(b) | `27.01.2026 Reversal Model.png` | `27.01.2026 Reversal Model.png` (bez zmian) | BEZ ZMIAN |
+| EX-06 | `23.02.2026.png` | `Zrzut ekranu 2025-09-18 201626.jpg` (PRIMARY) + `23.02.2026.png` (drugi) | ZASTĄPIONO PRIMARY |
+| EX-07 | `14.05.2026.png` | `6.05.2026.png` (PRIMARY) + `14.05.2026.png` (drugi) | ZASTĄPIONO PRIMARY |
+
 ## Status
 
-`V2_WAVE_A_CANDIDATE_RANKING_COMPLETE_BATCH_A1_ALL_5_EX_ID_COVERED_NONE_SUFFICIENT_WITHOUT_ADAM_COMMENT_NO_DATA_INVENTED`
+`V2_WAVE_A_CANDIDATE_RANKING_COMPLETE_BATCH_A1_ALL_5_EX_ID_COVERED_FULL_130_TRIAGE_DONE_3_CANDIDATES_UPGRADED_NONE_SUFFICIENT_WITHOUT_ADAM_COMMENT_NO_DATA_INVENTED`

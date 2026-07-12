@@ -1,3 +1,17 @@
+AKTUALIZACJA PO PELNYM TRIAGE 130/130 SCREENSHOTOW:
+PRIMARY teraz: EX-06_PRIMARY_2025-09-18_TP3_TP2_BE_explicit.jpg
+Powod: zawiera TRZY WYRAZNE, PISEMNE etykiety hierarchii celow - "TP3",
+"TP2" i "BE" - narysowane wprost przez Adama na wykresie, plus poziom
+"EQ" i strefa IFVG. To jedyny znaleziony w calym zbiorze 130 screenow
+przyklad z jawna, trzypoziomowa hierarchia celow (bliszy TP2 vs dalszy
+TP3) - dokladnie to, o co pyta EX-06 ("dalszy cel wybrany zamiast
+blizszego"), bez potrzeby zgadywania ktory poziom byl celem. Dopasowanie
+Notion 1:1, Profit RR=2.15, Confluence="EQ, FVG".
+
+Oryginalny kandydat (ponizej) POZOSTAJE jako materiał uzupelniajacy.
+
+---
+
 KANDYDAT: EX-06 / EX-07 (podwojne pokrycie) - MEDIUM
 Data: 2026-02-23
 Plik: EX-06_EX-07_2026-02-23_23.02.2026.png

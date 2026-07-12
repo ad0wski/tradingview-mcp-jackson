@@ -1,0 +1,35 @@
+KANDYDAT: EX-04(a) (LTF zgodny z HTF) - DODANY PO PELNYM TRIAGE 130/130, zastepuje 13.03.2026 w roli EX-04(a)
+Data: 2026-01-14
+Plik: EX-04a_PRIMARY_2026-01-14_14.01.2026_explicit_HTF_trend_text.png
+
+Dopasowanie Notion: brak wpisu "New Trade" tego dnia - tylko "Market Recap".
+Wynik transakcji NIE jest potwierdzony przez Trade Journal.
+
+Co widac na screenie - NAJWAZNIEJSZE ZNALEZISKO CALEGO PELNEGO PRZEGLADU:
+Na wykresie widnieje WLASNY, PISANY PRZEZ ADAMA TEKST:
+"*Bearish trend on 1h and 4h + we are inside of a 1h FVG.
+*Sweep of a 5min IMG (IMG - high that is inside of a FVG)
+*3min IFVG
+ENTRY"
+
+To jest JEDYNY screenshot w calym zbiorze 130 obrazow, ktory WPROST, PISEMNIE
+potwierdza kierunek trendu HTF (bearish na 1h I 4h) ORAZ fakt, ze wejscie bylo
+z nim zgodne. Definiuje tez wlasny termin Adama "IMG" (high that is inside of
+a FVG).
+
+Dlaczego zastepuje 13.03.2026.png w roli EX-04(a):
+13.03.2026.png pokazywal tylko linie poziomow "1h" bez zadnego potwierdzenia
+kierunku trendu - wymagal pelnego NEEDS_ADAM_CONFIRMATION co do kierunku HTF.
+Ten obraz usuwa te luke calkowicie - kierunek trendu jest podany wprost przez
+Adama w momencie robienia screena, nie zrekonstruowany po fakcie.
+
+Czego materiał NADAL nie dowodzi:
+- czy setup zostal faktycznie zagrany jako transakcja (Journal = Market Recap,
+  nie New Trade)
+- wynik, jesli zagrany
+- dokladny entry/stop/target
+
+Ten przyklad pokrywa: EX-04(a) (glowne, najsilniejszy dowod w calym zbiorze
+dla tego mechanizmu). 13.03.2026.png (w candidate_05) pozostaje jako materiał
+dla EX-06 (wielopoziomowy kandydat DoL), ale traci role glownego kandydata
+EX-04(a).
