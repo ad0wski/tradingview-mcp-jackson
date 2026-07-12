@@ -1,3 +1,26 @@
+AKTUALIZACJA PO RUNDZIE POTWIERDZENIA ADAMA:
+Oba kandydaty (PRIMARY i SECONDARY) ponizej zostaly CONFIRMED bezposrednio
+przez Adama jako reprezentatywne przyklady Continuation Model.
+
+PRIMARY - Adam: "Tak, jest to dla mnie Continuation Model, poniewaz
+jestesmy bullish, cena wraca lekko w dol, np. do 15-minutowego FVG,
+nastepnie powstaje inwersja i rynek idzie dalej w gore. W tym konkretnym
+przypadku bylismy przy all-time high, ale normalnie podobny mechanizm
+wystepuje, kiedy wyzej nadal znajduje sie buy-side liquidity."
+Rowniez potwierdzil wprost: "Poczatkowy ruch... nie byl moja wczesniejsza
+transakcja. Byl obserwowanym ruchem rynku, ktory stworzyl kontekst dla
+pozniejszego Continuation Model." - status pytania o wlasnosc pierwszej
+nogi: CONFIRMED (nie PROVISIONAL), odpowiedz jednoznaczna.
+
+SECONDARY - Adam: "Tak." (bezposrednie potwierdzenie reprezentatywnosci).
+
+Statusy ponizej w oryginalnych notatkach ("NIEPOTWIERDZONA WPROST PRZEZ
+ADAMA") sa NIEAKTUALNE - zastapione powyzszym potwierdzeniem. Pelne
+zrodla i rozdzielenie warstw (mentor/Adam/screen/Claude) - patrz
+40_V2_BATCH_A2_ADAM_CONFIRMATION_PACKET.md i 41_V2_BATCH_A2_FINAL_REPORT.md.
+
+---
+
 KANDYDAT: EX-09 (Continuation Model - poprawny przyklad) - PRIMARY
 
 === PRIMARY: EX-09_PRIMARY_2026-01-26_full_sequence.png ===

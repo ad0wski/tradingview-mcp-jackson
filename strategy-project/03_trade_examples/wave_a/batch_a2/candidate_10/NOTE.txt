@@ -1,5 +1,25 @@
+AKTUALIZACJA PO RUNDZIE POTWIERDZENIA ADAMA:
+Kandydat ODRZUCONY. Adam: "Nie. Ten przypadek nie jest kontynuacja,
+poniewaz idziemy w przeciwna strone niz wczesniejszy ruch rynku. Tutaj
+jest to bardziej reversal: rynek wczesniej szedl w gore, zrobil sweep
+jakiegos waznego high, nastepnie powstala inwersja i wejscie bylo w strone
+15-minutowego FVG."
+Zgodne z definicja Reversal Model mentora (01_STRATEGY_MAP_v0.1.md #7),
+NIE Continuation Model. To NIE byla swiadoma rezygnacja "za pozno" -
+transakcja zostala zagrana i przegrana.
+Ten plik NIE zostaje przeniesiony do puli EX-01/EX-02 (Batch A1) -
+pozostaje odnotowany jako potencjalnie uzyteczny material reversal na
+przyszlosc, nieuzyty teraz (brak uzasadnionej potrzeby zgodnie z
+instrukcja "nie przenos bez potrzeby").
+WLASCIWY STATUS EX-10: MISSING / NO REPRESENTATIVE ADAM EXAMPLE FOUND.
+Zaden inny material w Wave A ani Batch A2 nie dostarcza przykladu
+swiadomej rezygnacji z kontynuacji z powodu "za pozno".
+
+---
+
 KANDYDAT: EX-10 (Continuation wygladajacy poprawnie, ale odrzucony jako
-"za pozny") - TENTATIVE, NIE PEWNY KANDYDAT
+"za pozny") - TENTATIVE, NIE PEWNY KANDYDAT (STATUS PONIZEJ NIEAKTUALNY -
+patrz aktualizacja powyzej)
 
 Plik: EX-10_TENTATIVE_2026-05-01_failed_continuation.png
 Data: 2026-05-01

@@ -162,9 +162,11 @@ Poprzedni kandydat (`13.03.2026.png`, `candidate_05`) pozostaje w materiale jako
 
 ## EX-08 — Porównanie modeli stopa + setup odrzucony przez zbyt szeroki stop (BATCH A2)
 
-> **AKTUALIZACJA:** przeszukano pełną tabelę 130 obrazów (Dokument 34) i ponownie otwarto kandydatów z widocznymi liniami poziomymi pod ceną wejścia. **Żaden z 130 screenshotów nie zawiera jawnie oznaczonego modelu stopa** (etykiety typu "stop"/"SL"/"Fail Stop"/"Swing Stop"/"Narrow Stop") ani dwóch trade'ów porównujących różne modele na podobnym układzie. Status: `BRAK MATERIAŁU — POTWIERDZONY BRAK PO PEŁNYM PRZEGLĄDZIE`, nie tylko niewyszukane. Zgodnie z zasadą "nie wymuszaj pokrycia EX-ID, jeżeli nie ma uczciwego przykładu" — pozostaje puste, wymaga bezpośredniego wskazania od Adama (patrz pakiet potwierdzenia Batch A2).
+> **AKTUALIZACJA PO ODPOWIEDZI ADAMA:** Adam potwierdził bezpośrednio: *"Nie mam takiego przykładu."* Status podniesiony z "potwierdzony brak po przeszukaniu zbioru" do **`NO DOCUMENTED COMPARATIVE EXAMPLE FOUND` — potwierdzone przez samego Adama**, nie tylko przez wynik wyszukiwania w 130 screenach. Brak przykładu **nie jest dowodem**, że Adam nigdy dynamicznie nie dobiera stopa — tylko potwierdzeniem braku udokumentowanego, porównawczego przypadku w tym zbiorze i w bieżącej pamięci Adama.
 >
-> Zasada Adama zanotowana w tym etapie (bezpośrednia wypowiedź, `CONFIRMED_ADAM_RULE`): *"Stop ma znajdować się w miejscu rzeczywistej negacji idei trade'u, a nie w miejscu wybranym tylko po to, aby sztucznie poprawić RR."* — zapisana jako zasada ogólna, nie jako wybór konkretnego modelu.
+> Zasada Adama zanotowana w tym etapie (bezpośrednia wypowiedź, `CONFIRMED_ADAM_RULE`, pozostaje w mocy niezależnie od braku przykładu): *"Stop ma znajdować się w miejscu rzeczywistej negacji idei trade'u, a nie w miejscu wybranym tylko po to, aby sztucznie poprawić RR."*
+>
+> **Konsekwencja dla zakresu V2:** patrz `41_V2_BATCH_A2_FINAL_REPORT.md` — rekomendacja przesunięcia dynamicznego selektora stopa z potencjalnego CORE do OPTIONAL/LATER RESEARCH.
 
 **Trade 1 — model stopa A:**
 - Status: **BRAK MATERIAŁU — POTWIERDZONY BRAK PO PEŁNYM PRZEGLĄDZIE 130/130**
@@ -187,39 +189,38 @@ Poprzedni kandydat (`13.03.2026.png`, `candidate_05`) pozostaje w materiale jako
 > **AKTUALIZACJA:** dwa kandydaci wybrani z istniejącego przeglądu 130 obrazów, patrz `39_V2_BATCH_A2_CANDIDATE_RANKING.md`.
 
 **PRIMARY — `candidate_09/EX-09_PRIMARY_2026-01-26_full_sequence.png`:**
-- Status: `POSITIVE / REPRESENTATIVE` (ocena Claude wg zgodności z mentor spec, **niepotwierdzona wprost przez Adama**)
+- Status: `POSITIVE / REPRESENTATIVE` — **CONFIRMED BEZPOŚREDNIO PRZEZ ADAMA**
 - Data: 2026-01-26
 - Instrument: `NEEDS_ADAM_CONFIRMATION`
-- Typ setupu: Continuation — hipoteza z nazwy pliku źródłowego + zgodność wizualna ze specyfikacją mentora (`04_GLOSSARY.md` §Continuation Model)
+- Typ setupu: Continuation — potwierdzone przez Adama: *"Tak, jest to dla mnie Continuation Model, ponieważ jesteśmy bullish, cena wraca lekko w dół, np. do 15-minutowego FVG, następnie powstaje inwersja i rynek idzie dalej w górę."* Adam dodaje własny niuans: normalnie ten mechanizm występuje, gdy powyżej nadal jest buy-side liquidity — w tym przypadku był to all-time high (wyjątek od typowego kontekstu DoL).
 - Screenshot: zawiera całą sekwencję w jednym kadrze — zamieciony poziom "15min", displacement, cofnięcie do strefy "5min"/"15min" FVG, nowa strefa IFVG, BE, kontynuacja do nowych maksimów
 - Kierunek: LONG (widoczne z kształtu ruchu)
-- Wcześniejszy reversal/displacement: widoczny na wykresie (sweep + pionowa świeca) — czy to była własna transakcja Adama czy tylko obserwacja, `NEEDS_ADAM_CONFIRMATION`
+- Wcześniejszy reversal/displacement: **CONFIRMED przez Adama** — *"Nie był moją wcześniejszą transakcją. Był obserwowanym ruchem rynku, który stworzył kontekst dla późniejszego Continuation Model."* Zgodne z definicją EX-09 (Dokument 32), która dopuszcza obie możliwości.
 - Wynik: 🟢 Profit, RR=1.38 (Notion 1:1) — **nietraktowany jako dowód poprawności procesu**
 - Które inne EX-ID pokrywa ten sam trade: brak
 
 **SECONDARY — `candidate_09/EX-09_SECONDARY_2026-02-18_journal_tagged.png`:**
-- Status: `POSITIVE / REPRESENTATIVE`
+- Status: `POSITIVE / REPRESENTATIVE` — **CONFIRMED BEZPOŚREDNIO PRZEZ ADAMA** ("Tak.")
 - Data: 2026-02-18
 - Wynik: 🟢 Profit, RR=1, Confluence Notion = "15min FVG, 3min IFVG, **CONTINUATION MODEL**" — **jedyny w całym zbiorze 130 obrazów z jawnym tagiem CONTINUATION MODEL w Notion**, nie tylko w nazwie pliku
 - Sekwencja mniej kompletna wizualnie niż PRIMARY (brak widocznego początkowego sweepu w kadrze)
+- Potwierdzenie pochodzi z trzech niezależnych źródeł: mentor + tag Notion + bezpośrednia odpowiedź Adama. Wynik (Profit) NIE użyty jako argument.
 
-- Dlaczego przykład jest ważny: rozstrzyga, czy Continuation wchodzi do V2 w jakiejkolwiek formie (R1P3, Runda 2)
-- Krótki komentarz Adama: *(do uzupełnienia — czy oba przykłady faktycznie są Continuation Model w Twoim rozumieniu)*
+- Dlaczego przykład jest ważny: rozstrzyga, czy Continuation wchodzi do V2 w jakiejkolwiek formie (R1P3, Runda 2) — **oba przykłady odpowiadają: TAK, w formie potwierdzonej przez Adama**
+- Krótki komentarz Adama: patrz cytaty powyżej (pełne odpowiedzi w `40_V2_BATCH_A2_ADAM_CONFIRMATION_PACKET.md`)
 
 ---
 
 ## EX-10 — Continuation wyglądający poprawnie, ale odrzucony jako "za późny" (BATCH A2)
 
-> **AKTUALIZACJA:** jeden, niepewny kandydat TENTATIVE — patrz `39_V2_BATCH_A2_CANDIDATE_RANKING.md`. **Żaden z 130 obrazów nie pokazuje jawnie udokumentowanej rezygnacji z setupu** (screenshot "przed" bez wejścia + komentarz "odpuściłem, bo za późno") — taki materiał nie istnieje w Wave A w rozpoznawalnej formie.
+> **AKTUALIZACJA PO ODPOWIEDZI ADAMA:** kandydat `1.05.2026.png` **ODRZUCONY**. Adam: *"Nie. Ten przypadek nie jest kontynuacją, ponieważ idziemy w przeciwną stronę niż wcześniejszy ruch rynku. Tutaj jest to bardziej reversal: rynek wcześniej szedł w górę, zrobił sweep jakiegoś ważnego high, następnie powstała inwersja i wejście było w stronę 15-minutowego FVG."* Zgodne z definicją Reversal Model mentora (`01_STRATEGY_MAP_v0.1.md` §7: sweep → FVG → iFVG → target DOL), nie Continuation. Ten screen NIE zostaje automatycznie przeniesiony do puli EX-01/EX-02 (Batch A1) — pozostaje odnotowany jako potencjalnie użyteczny materiał reversal na przyszłość, nieużyty teraz, zgodnie z instrukcją "nie przenoś bez uzasadnionej potrzeby".
 
-- Status: `AMBIGUOUS / NEEDS CLARIFICATION`
-- Data: 2026-05-01 (`candidate_10/EX-10_TENTATIVE_2026-05-01_failed_continuation.png`)
-- Typ setupu: **NIEPEWNY** — to była transakcja **zagrana i przegrana** (Loss, RR=1.5, Notion 1:1), nie udokumentowany przypadek świadomej rezygnacji. Nie spełnia ściśle definicji EX-10 z Dokumentu 32.
-- Struktura, która wyglądała jak setup: rajd do poziomu "$$$", wejście w strefę "15min FVG"/"5min FVG", próba odbicia, po czym gwałtowny spadek przez obie strefy do nowych minimów
-- Dokładny powód niepowodzenia: `NEEDS_ADAM_CONFIRMATION` — mogło to być (a) błąd wykonania mimo sygnałów "za późno", (b) uzasadniona próba, która po prostu przegrała, (c) niezwiązane z granicą "za późno" w ogóle
-- Dlaczego przykład jest ważny: pokazuje granicę "za późno" dla Continuation (R2P4, Runda 3) — *o ile w ogóle taki jest*
-- Krótki komentarz Adama: *(do uzupełnienia — kluczowe pytanie: czy pamiętasz trade lub sytuację, którą świadomie odpuściłeś jako "za późną" kontynuację? Czy ten konkretny trade z 1.05.2026 był czymś takim, czy zwykłą stratą?)*
-- Które inne EX-ID pokrywa ten sam trade: brak
+- Status: `REJECTED AS EX-10 CANDIDATE` (poprzednio: `AMBIGUOUS / NEEDS CLARIFICATION`)
+- Data: 2026-05-01 (`candidate_10/EX-10_TENTATIVE_2026-05-01_failed_continuation.png`) — **odrzucony jako materiał EX-10**
+- Wynik: strata NIE jest traktowana jako dowód, że setup (jakikolwiek — reversal czy inny) był błędny
+- **Właściwy status EX-10: `MISSING / NO REPRESENTATIVE ADAM EXAMPLE FOUND`.** Żadne inne jednoznaczne źródło (mentor, Notion, wcześniejsza wypowiedź Adama) nie dostarcza przykładu świadomej rezygnacji z kontynuacji z powodu "za późno" — ani w Wave A, ani w Batch A2.
+- Dlaczego to nie blokuje V2 automatycznie: patrz `41_V2_BATCH_A2_FINAL_REPORT.md` — granica "za późno" pozostaje przyszłym obszarem badawczym (`LATER RESEARCH`), nie musi blokować Minimum Viable V2
+- Które inne EX-ID pokrywa ten sam trade: brak (świadomie nie przeniesiony do EX-01/EX-02)
 
 ---
 
@@ -233,10 +234,10 @@ Poprzedni kandydat (`13.03.2026.png`, `candidate_05`) pozostaje w materiale jako
 | EX-04(b) | `MIXED / AMBIGUOUS` — wynik potwierdzony (wygrany), ale kierunek H4 i dopasowanie Journal nadal `UNKNOWN` |
 | EX-06 | `POSITIVE / REPRESENTATIVE` — TP3 potwierdzony jako rozszerzenie "w trakcie", krzyżowo zweryfikowany z `12_TARGET_DOL_SPEC_v0.1.md` |
 | EX-07 | `AMBIGUOUS / NEEDS CLARIFICATION` — odpowiedź "to dodatkowo zrobiłem" zbyt krótka |
-| EX-08 | `NO_MATERIAL_FOUND` — potwierdzony brak po pełnym przeglądzie 130/130, wymaga bezpośredniego wskazania od Adama |
-| EX-09 | `POSITIVE / REPRESENTATIVE` (2 kandydaci, niepotwierdzone wprost przez Adama) |
-| EX-10 | `AMBIGUOUS / NEEDS CLARIFICATION` — jedyny kandydat to zagrana i przegrana transakcja, nie udokumentowana rezygnacja |
+| EX-08 | `NO DOCUMENTED COMPARATIVE EXAMPLE FOUND` — potwierdzone bezpośrednio przez Adama ("Nie mam takiego przykładu") |
+| EX-09 | `POSITIVE / REPRESENTATIVE` — oba kandydaci **CONFIRMED bezpośrednio przez Adama** |
+| EX-10 | `MISSING / NO REPRESENTATIVE ADAM EXAMPLE FOUND` — jedyny kandydat odrzucony (Adam: to reversal, nie świadoma rezygnacja) |
 
 ## Status
 
-`V2_WAVE_A_INTAKE_WORKSHEET_BATCH_A1_AND_A2_CANDIDATES_SELECTED_AND_CLASSIFIED_EX08_NO_MATERIAL_EX09_POSITIVE_EX10_AMBIGUOUS_AWAITING_ADAM_CONFIRMATION_ROUND_2`
+`V2_WAVE_A_INTAKE_WORKSHEET_BATCH_A1_AND_A2_FULLY_PROCESSED_EX09_CONFIRMED_POSITIVE_EX08_EX10_CONFIRMED_MISSING_READY_FOR_SCOPE_DECISION_PREP`

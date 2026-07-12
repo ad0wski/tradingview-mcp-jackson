@@ -64,7 +64,7 @@ Przeszukano pełną tabelę 130 obrazów (Dokument 34) oraz ponownie otwarto kil
 
 ---
 
-## Podsumowanie
+## Podsumowanie (stan przed rundą potwierdzenia — patrz aktualizacja niżej)
 
 | EX-ID | Liczba przeanalizowanych kandydatów | Wybrany materiał | Klasyfikacja |
 |---|---|---|---|
@@ -72,6 +72,16 @@ Przeszukano pełną tabelę 130 obrazów (Dokument 34) oraz ponownie otwarto kil
 | EX-09 | 6 (obrazy z tagiem/nazwą Continuation Model w tabeli Dok. 34, otwarte ponownie) | `26.01.2026.png` (PRIMARY), `18.02.2026.png` (SECONDARY) | `POSITIVE / REPRESENTATIVE` (oba, niepotwierdzone przez Adama) |
 | EX-10 | 1 (jedyny plauzybilny kandydat po przeszukaniu) | `1.05.2026.png` (TENTATIVE) | `AMBIGUOUS / NEEDS CLARIFICATION` |
 
+---
+
+## AKTUALIZACJA — po odpowiedziach Adama w rundzie potwierdzenia
+
+Adam odpowiedział na wszystkie 4 pytania. Pełne odpowiedzi i klasyfikacja z rozdzieleniem źródeł (mentor/Adam/screen-Notion/Claude) — `40_V2_BATCH_A2_ADAM_CONFIRMATION_PACKET.md`. Pełny raport końcowy z rekomendacją CORE/OPTIONAL/LATER RESEARCH/OUT OF SCOPE — `41_V2_BATCH_A2_FINAL_REPORT.md`. Skrót zmian:
+
+- **EX-09 #1 i #2:** oba **CONFIRMED przez Adama** jako reprezentatywne przykłady Continuation Model. Status: `POSITIVE / REPRESENTATIVE`, nie już "niepotwierdzone".
+- **EX-10 (`1.05.2026.png`):** **ODRZUCONY** jako kandydat EX-10. Adam: to reversal (sweep ważnego high → inwersja → wejście w stronę 15min FVG), nie kontynuacja, nie świadoma rezygnacja "za późno". Właściwy przykład EX-10 pozostaje `MISSING`.
+- **EX-08:** potwierdzony brak przykładu — teraz potwierdzony bezpośrednio przez Adama (nie tylko przez wynik przeszukania zbioru screenów). Status: `NO DOCUMENTED COMPARATIVE EXAMPLE FOUND`.
+
 ## Status
 
-`V2_BATCH_A2_CANDIDATE_RANKING_COMPLETE_EX09_HAS_2_POSITIVE_CANDIDATES_EX10_TENTATIVE_ONLY_EX08_NO_MATERIAL_FOUND_ADAM_CONFIRMATION_NEEDED_FOR_ALL_THREE`
+`V2_BATCH_A2_CANDIDATE_RANKING_COMPLETE_ADAM_CONFIRMATION_ROUND_PROCESSED_EX09_BOTH_CONFIRMED_POSITIVE_EX10_REJECTED_STILL_MISSING_EX08_NO_EXAMPLE_CONFIRMED_BY_ADAM`
