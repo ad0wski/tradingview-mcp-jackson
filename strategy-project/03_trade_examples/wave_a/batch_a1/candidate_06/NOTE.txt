@@ -1,3 +1,15 @@
+AKTUALIZACJA PO RUNDZIE POTWIERDZENIA ADAMA:
+Pytanie: "Czy TP2 i TP3 byly zaplanowane od poczatku, czy TP3 pojawil sie
+dopiero w trakcie zarzadzania?" Odpowiedz Adama: "Dopiero w trakcie."
+Klasyfikacja: POSITIVE / REPRESENTATIVE. Zgodne z juz istniejaca, potwierdzona
+PRZED Wave A zasada w 12_TARGET_DOL_SPEC_v0.1.md #4-5 (PRIMARY_LIQUIDITY_
+OBJECTIVE = TP2, opcjonalny FINAL_EXTENSION_TARGET = TP3, realizowany tylko
+przy sprzyjajacym momentum, decyzja w trakcie nie z gory). To jeden z
+najsilniejszych, krzyzowo zweryfikowanych przykladow calego Batch A1.
+Zastrzezenie Adama: nie zakladac, ze kazdy trade wyglada tak samo.
+
+---
+
 AKTUALIZACJA PO PELNYM TRIAGE 130/130 SCREENSHOTOW:
 PRIMARY teraz: EX-06_PRIMARY_2025-09-18_TP3_TP2_BE_explicit.jpg
 Powod: zawiera TRZY WYRAZNE, PISEMNE etykiety hierarchii celow - "TP3",

@@ -2,23 +2,22 @@
 
 Czytelny pakiet dla Adama i ChatGPT, podsumowujący wynik audytu źródeł, automatycznej klasyfikacji i przygotowania Batch A1 (`EX-01, EX-02, EX-04, EX-06, EX-07`) z dostarczonych materiałów (`allTrades.zip` — 130 screenshotów, eksport Notion Trade Journal — 180 wpisów). Żaden kod V1 nie został zmieniony, żaden test uruchomiony, żadna decyzja o zakresie V2 nie została podjęta.
 
-> **AKTUALIZACJA PO PEŁNYM WIZUALNYM PRZEGLĄDZIE 130/130 SCREENSHOTÓW** (patrz Dokument 37 dla pełnego raportu): trzy pozycje otrzymały lepszy materiał główny. Tabela poniżej i szczegóły odzwierciedlają stan **po** aktualizacji.
+> **AKTUALIZACJA 2 — PO ODPOWIEDZIACH ADAMA W RUNDZIE POTWIERDZENIA:** Adam odpowiedział na wszystkie 7 przykładów (`38_V2_WAVE_A_ADAM_CONFIRMATION_PACKET.md`) i wprowadził ważną korektę metodologiczną — screeny to materiał empiryczny wymagający indywidualnej oceny (POSITIVE/NEGATIVE/MIXED/AMBIGUOUS/OLD-DEPRECATED), nie automatyczny dowód reguły V2. Tabela poniżej odzwierciedla stan **po tej korekcie** — pełne uzasadnienie w Dokumencie 37, sekcja 9.
+>
+> *(Poprzednia aktualizacja: pełny wizualny przegląd 130/130 screenshotów, patrz Dokument 37 sekcje 1-8.)*
 
-## Tabela podsumowująca (PO AKTUALIZACJI)
+## Tabela podsumowująca (PO ODPOWIEDZIACH ADAMA)
 
-| EX-ID | Wybrany trade | Data | Wynik | Status dowodu | Confidence | Wymaga odpowiedzi Adama |
-|---|---|---|---|---|---|---|
-| EX-01 | `candidate_01` — **22.01.2026 (PRIMARY)** + 02.06.2026 (drugi przykład) | 2026-01-22 / 2026-06-02 | 🟢 Profit RR=1 / 🟢 Profit RR=3.19 (oba Journal 1:1) | PARTIAL | HIGH | TAK — entry/stop, kierunek (dla drugiego przykładu) |
-| EX-02 | `candidate_03` — 22.04.2026 | 2026-04-22 | Niejednoznaczny (2 wpisy tego dnia) | PARTIAL | MEDIUM | TAK — który wpis Journal, czy to reversal czy continuation |
-| EX-04(a) | `candidate_08` — **14.01.2026 (NOWY, PRIMARY)** | 2026-01-14 | Nieznany (Journal = Market Recap, nie New Trade) | PARTIAL | HIGH (dla mechanizmu) | TAK — czy zagrano, jaki wynik |
-| EX-04(b) | `candidate_04` — 27.01.2026 | 2026-01-27 | Niejednoznaczny (2 wpisy tego dnia) | PARTIAL | LOW-MEDIUM | TAK — kierunek trendu H4, który wpis Journal |
-| EX-06 | `candidate_06` — **Zrzut ekranu 2025-09-18 (PRIMARY)** + 23.02.2026 (drugi) | 2025-09-18 / 2026-02-23 | 🟢 Profit RR=2.15 / RR=1 (oba Journal 1:1) | PARTIAL | HIGH | TAK — który poziom był świadomie wybranym celem |
-| EX-06 (zapasowy) | `candidate_07` — **6.05.2026 (PRIMARY)** + 14.05.2026 (drugi) | 2026-05-06 / 2026-05-14 | 🟢 Profit RR=2.16 (Journal 1:1) / niejednoznaczny | PARTIAL | HIGH | TAK — który poziom, ile faktycznych transakcji |
-| EX-07 | `candidate_06` / `candidate_07` | j.w. | j.w. | PARTIAL | HIGH | TAK — czy TP1/TP2 = kolejne cele tej samej pozycji czy zarządzanie |
+| EX-ID | Wybrany trade | Data | Klasyfikacja | Status dowodu | Co jest jeszcze otwarte |
+|---|---|---|---|---|---|
+| EX-01 | `candidate_01` — **02.06.2026 (PRIMARY)** ; 22.01.2026 zdegradowany | 2026-06-02 / 2026-01-22 | 02.06: `POSITIVE/REPRESENTATIVE` · 22.01: `OLD/DEPRECATED` (używa terminu "BOS", nieobecnego w materiałach mentora) | PARTIAL | Dokładne entry/stop dla 02.06.2026 |
+| EX-02 | `candidate_03` — 22.04.2026 | 2026-04-22 | `AMBIGUOUS/NEEDS CLARIFICATION` — Adam sugeruje, że mógł to być Continuation Model, nie reversal bez sweepu | PARTIAL, luka nie wypełniona | Brak potwierdzonego pozytywnego przykładu EX-02 w Batch A1 — realna, nie tylko proceduralna luka |
+| EX-04(a) | `candidate_08` — 14.01.2026 | 2026-01-14 | `POSITIVE/REPRESENTATIVE` (mechanizm — pisemna analiza HTF Adama); wynik: wygrany | PARTIAL | Dokładne RR/cena nieznane |
+| EX-04(b) | `candidate_04` — 27.01.2026 | 2026-01-27 | `MIXED/AMBIGUOUS` — wynik potwierdzony (wygrany), ale kierunek H4 i dopasowanie do wpisu Notion nadal `UNKNOWN` | PARTIAL, kluczowe pytanie otwarte | Kierunek trendu H4 tego dnia — najważniejsza nierozwiązana luka całego Batch A1 |
+| EX-06 | `candidate_06` — **Zrzut ekranu 2025-09-18 (PRIMARY)** | 2025-09-18 | `POSITIVE/REPRESENTATIVE` — TP3 potwierdzone jako rozszerzenie "w trakcie", zgodne z `12_TARGET_DOL_SPEC_v0.1.md` | Najsilniejszy przykład w całym Batch A1 | Brak — krzyżowo potwierdzony z mentor spec |
+| EX-07 | `candidate_07` — 6.05.2026 | 2026-05-06 | `AMBIGUOUS/NEEDS CLARIFICATION` — odpowiedź "to dodatkowo zrobiłem" zbyt krótka | PARTIAL | Czy TP1 był pełnoprawnym celem czy tylko punktem zarządzania |
 
-**Uwaga:** `candidate_06` i `candidate_07` naturalnie pokrywają jednocześnie EX-06 i EX-07 — oba nowe kandydaty PRIMARY (etykiety TP1/TP2/TP3) wzmacniają to pokrycie znacznie mocniej niż poprzednie wersje, bo pokazują wprost hierarchię celów, nie tylko domniemane strefy FVG.
-
-**Nowy kandydat:** `candidate_08` (2026-01-14) to jedyny obraz w całym zbiorze 130 screenów z **pisemnym potwierdzeniem kierunku trendu HTF wprost od Adama** — bezpośrednio odpowiada na najważniejszą lukę zidentyfikowaną w pierwszej wersji tego pakietu dla EX-04.
+**Zmiana w stosunku do poprzedniej wersji:** `candidate_01/EX-01_PRIMARY_...BOS.png` przestał pełnić rolę PRIMARY (Adam: "ten przykład jest akurat słaby i stary"). Nowym, jedynym PRIMARY dla EX-01 jest `02.06.2026.png`, z istotnie poprawioną interpretacją mechanizmu (patrz Dokument 38, punkt 2 — zagnieżdżona zależność 30s iFVG → 1min wykonanie → reakcja od 5min FVG → warunkowe BE/TP, nie prosty "sweep→BE"). EX-02 nie ma już potwierdzonego pozytywnego przykładu.
 
 ## Wykorzystane rzeczywiste trade'y/sytuacje
 
@@ -177,17 +176,15 @@ Czytelny pakiet dla Adama i ChatGPT, podsumowujący wynik audytu źródeł, auto
 
 ---
 
-## Podsumowanie liczbowe (PO AKTUALIZACJI)
+## Podsumowanie liczbowe (PO ODPOWIEDZIACH ADAMA)
 
-- Liczba wykorzystanych rzeczywistych trade'ów/sytuacji: **8** (`candidate_01`…`candidate_08`; trzy foldery zawierają teraz po dwa niezależne przykłady tego samego mechanizmu — candidate_01, candidate_06, candidate_07).
-- Liczba pokrytych EX-ID: **5 z 5** (EX-01, EX-02, EX-04, EX-06, EX-07) — każdy ma co najmniej jednego kandydata, trzy mają teraz PRIMARY + materiał uzupełniający.
-- SUFFICIENT: **0**.
-- PARTIAL: **8** (wszystkie).
-- INSUFFICIENT: **0** wśród wybranych do `batch_a1/`.
-- Confidence po pełnym przeglądzie 130/130: EX-01 HIGH, EX-02 MEDIUM (bez zmian, potwierdzone jako najlepszy dostępny), EX-04(a) HIGH dla mechanizmu/PARTIAL dla wyniku, EX-04(b) LOW-MEDIUM (bez zmian), EX-06 HIGH, EX-07 HIGH.
-- Czy materiał wystarcza do decyzji o zakresie Minimum Viable V2: **NIE JESZCZE**, ale bliżej niż przed pełnym przeglądem. **Żaden z ośmiu kandydatów nie osiąga statusu SUFFICIENT** bez krótkiego komentarza Adama — ale liczba i jakość otwartych pytań zmniejszyła się istotnie dla EX-01, EX-04(a), EX-06 i EX-07 dzięki jawnym etykietom (BOS, TP1/TP2/TP3, pisemny tekst o trendzie HTF) znalezionym w pełnym przeglądzie 130 screenów.
-- Czy potrzebne są jeszcze konkretne dodatkowe screeny: **NIE**. Pełny przegląd 130/130 potwierdza, że dostępny zbiór jest wystarczająco bogaty dla Batch A1 — brakuje wyłącznie **krótkiego komentarza tekstowego Adama** do ośmiu już wybranych kandydatów (patrz pytania w każdej sekcji powyżej i pełna lista w Dokumencie 37).
+- Liczba wykorzystanych rzeczywistych trade'ów/sytuacji: **8**, z czego po ocenie Adama: **3 POSITIVE/REPRESENTATIVE** (EX-01 #2, EX-04a, EX-06), **1 OLD/DEPRECATED** (EX-01 #1), **2 MIXED/AMBIGUOUS** (EX-04b, EX-02), **1 AMBIGUOUS** (EX-07/EX-06 #2), **1 nieoceniany osobno** (EX-01 #1 = OLD/DEPRECATED, już policzony).
+- Liczba pokrytych EX-ID z potwierdzonym pozytywnym przykładem: **3 z 5** (EX-01, EX-04a jako część EX-04, EX-06). **EX-02 nie ma obecnie potwierdzonego pozytywnego przykładu w Batch A1.** EX-04(b) i EX-07 pozostają niejednoznaczne.
+- SUFFICIENT: **0** — nawet POSITIVE/REPRESENTATIVE przykłady nie zawierają pełnych danych entry/stop/RR.
+- Czy materiał wystarcza do decyzji o zakresie Minimum Viable V2: **NIE JESZCZE**. Runda potwierdzenia poprawiła jakość materiału dla EX-01 i EX-06 (teraz mocno ugruntowane, EX-06 krzyżowo potwierdzone z mentor spec), ale **osłabiła** materiał dla EX-01 #1 (odrzucony), EX-02 (odrzucony jako niepewny) i pozostawiła EX-04(b)/EX-07 bez rozstrzygnięcia.
+- Czy potrzebne są jeszcze konkretne dodatkowe screeny: **Prawdopodobnie NIE** dla EX-01, EX-04(a), EX-06 (wystarczająco mocne). **Możliwe, że TAK dla EX-02** — jeśli Adam ma czas, warto by wskazał konkretny, znany mu z pamięci przykład czystego "reversal bez sweepu" zamiast pozostawiać to zgadywaniu z 130 screenów bez jego wskazówki.
+- Czy potrzebna jest kolejna runda pytań: **Krótka, punktowa** — patrz pytania w podsumowaniu głównej odpowiedzi Claude (nie pełny wywiad).
 
 ## Status
 
-`V2_WAVE_A_REVIEW_PACKET_COMPLETE_BATCH_A1_8_CANDIDATES_UPGRADED_AFTER_FULL_130_TRIAGE_ALL_PARTIAL_ADAM_COMMENT_REQUIRED_BEFORE_SCOPE_DECISION`
+`V2_WAVE_A_REVIEW_PACKET_COMPLETE_ADAM_CONFIRMATION_ROUND_PROCESSED_3_POSITIVE_1_OLD_DEPRECATED_3_AMBIGUOUS_MIXED_EX02_STILL_UNCONFIRMED`

@@ -23,11 +23,17 @@ kierunku trendu - wymagal pelnego NEEDS_ADAM_CONFIRMATION co do kierunku HTF.
 Ten obraz usuwa te luke calkowicie - kierunek trendu jest podany wprost przez
 Adama w momencie robienia screena, nie zrekonstruowany po fakcie.
 
+AKTUALIZACJA PO RUNDZIE POTWIERDZENIA ADAMA:
+Pytanie: "Czy ten setup zostal faktycznie zagrany? Jesli tak - jaki byl
+wynik?" Odpowiedz Adama: "No jak widac, to dobrze wyszlo."
+Klasyfikacja: POSITIVE / REPRESENTATIVE dla mechanizmu (potwierdzone jako
+autentyczny, wspolczesny zapis analizy Adama), wynik POTWIERDZONY jako
+zagrany i wygrany. Zgodnie z zasada Adama - sama wygrana NIE jest dowodem
+poprawnosci mechaniki; wartosc przykladu pochodzi z pisemnej analizy HTF,
+nie z wyniku. Dokladne RR/cena nadal nieznane (Adam nie podal liczb).
+
 Czego materiał NADAL nie dowodzi:
-- czy setup zostal faktycznie zagrany jako transakcja (Journal = Market Recap,
-  nie New Trade)
-- wynik, jesli zagrany
-- dokladny entry/stop/target
+- dokladne RR i cena wyjscia
 
 Ten przyklad pokrywa: EX-04(a) (glowne, najsilniejszy dowod w calym zbiorze
 dla tego mechanizmu). 13.03.2026.png (w candidate_05) pozostaje jako materiał

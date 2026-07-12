@@ -1,4 +1,18 @@
-KANDYDAT: EX-02 (Reversal bez sweepu, FVG delivery) - MEDIUM confidence
+AKTUALIZACJA PO RUNDZIE POTWIERDZENIA ADAMA:
+Status zdegradowany do AMBIGUOUS / NEEDS CLARIFICATION. Adam: "Ten trade
+byl ogolnie slaby... byl tam jakis plik, jak pamietam, nazwany nawet
+Continuation Model. Tez czasami w Notion zaznaczalem, ze byl uzywany
+Continuation Model." Podejrzenie zapisane w notatce ponizej (linia
+19-20, "czy to jest raczej przyklad Continuation Model") zostalo
+CZESCIOWO POTWIERDZONE przez samego Adama - nie da sie jednak jednoznacznie
+rozstrzygnac, ktory dokladnie dzien/plik mial na mysli. Continuation Model
+to odrebny koncept mentora (04_GLOSSARY.md), swiadomie wylaczony z zakresu
+V1 (07_ADAM_DECISIONS_v0.1.md). Batch A1 NIE MA obecnie potwierdzonego,
+pozytywnego przykladu EX-02.
+
+---
+
+KANDYDAT: EX-02 (Reversal bez sweepu, FVG delivery) - AMBIGUOUS (byl: MEDIUM confidence)
 Data: 2026-04-22
 Plik: EX-02_2026-04-22_22.04.2026.png
 

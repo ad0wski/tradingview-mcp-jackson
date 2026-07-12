@@ -228,6 +228,38 @@ Pełny przegląd nie znalazł żadnego kandydata z równie jawnym potwierdzeniem
 | EX-06 | `23.02.2026.png` | `Zrzut ekranu 2025-09-18 201626.jpg` (PRIMARY) + `23.02.2026.png` (drugi) | ZASTĄPIONO PRIMARY |
 | EX-07 | `14.05.2026.png` | `6.05.2026.png` (PRIMARY) + `14.05.2026.png` (drugi) | ZASTĄPIONO PRIMARY |
 
+---
+
+## Aktualizacja po odpowiedziach Adama (runda potwierdzenia)
+
+Adam odpowiedział na wszystkie 7 przykładów. Pełne odpowiedzi i klasyfikacje — `38_V2_WAVE_A_ADAM_CONFIRMATION_PACKET.md`. Poniżej — wyłącznie zmiany rankingu wynikające z tych odpowiedzi, zgodnie z hierarchią źródeł ustaloną przez Adama (mentor → wyjaśnienia Adama → screeny ocenione indywidualnie → wynik PnL nigdy jako dowód).
+
+### EX-01 — zamiana PRIMARY (odwrotna niż po pełnym triage)
+
+`22.01.2026.png` (poprzedni PRIMARY, jawna etykieta "BOS") jest **zdegradowany do `OLD / DEPRECATED PRACTICE`** — Adam wprost identyfikuje go jako stary, słaby przykład, a niezależna weryfikacja potwierdza, że termin "BOS" nie występuje w żadnym materiale mentora ani w specyfikacjach 01–21 (jedyny potwierdzony termin to "Liquidity Sweep"). Ten obraz pozostaje w `candidate_01/`, ale jako materiał ilustrujący, czego V2 **nie powinno** powielać, nie jako dowód pozytywny.
+
+**Nowy, jedyny PRIMARY dla EX-01: `02.06.2026.png`.** Adam dostarczył pełniejszy, poprawny opis mechanizmu, znacząco bogatszy niż pierwotna interpretacja Claude: sweep niewidoczny wprost na obrazie 1min (oznaczony tylko niskim szarym prostokątem reprezentującym iFVG z timeframe'u 30s), BE ustawiane dokładnie przy wejściu w 5min FVG, a dalsze zarządzanie jest warunkowe — reakcja od 5min FVG w dół daje BE, dodatkowa inwersja tego samego 5min FVG daje kontynuację do TP. To bogatszy, wielo-interwałowy mechanizm niż uproszczone "sweep → FVG → IFVG → BE" z pierwszej wersji Dokumentu 35.
+
+### EX-02 — degradacja do AMBIGUOUS
+
+`22.04.2026.png` **traci status potwierdzonego kandydata**. Adam: "ten trade był ogólnie słaby... był tam jakiś plik nazwany Continuation Model." Continuation Model jest odrębnym konceptem mentora (`04_GLOSSARY.md`), świadomie wyłączonym z zakresu V1 i zarezerwowanym dla V2 (`07_ADAM_DECISIONS_v0.1.md`) — jeśli ten przykład faktycznie jest Continuation, a nie Reversal bez sweepu, to **nie potwierdza** mechanizmu EX-02. Status: `AMBIGUOUS / NEEDS CLARIFICATION`. Batch A1 **nie ma obecnie potwierdzonego, pozytywnego przykładu EX-02** — to realna luka, nie tylko ostrożność.
+
+### EX-04(a) — wynik potwierdzony, mechanizm POSITIVE
+
+`14.01.2026.png` potwierdzony jako zagrany i wygrany. Pisemna analiza HTF na wykresie (jedyny taki przykład w całym zbiorze 130 obrazów) pozostaje mocnym, autentycznym dowodem procesu decyzyjnego Adama — niezależnie od wyniku. RR/cena dokładna nadal `NEEDS CLARIFICATION`.
+
+### EX-04(b) — pozostaje MIXED/AMBIGUOUS
+
+`27.01.2026 Reversal Model.png` — wynik potwierdzony (wygrany), ale **kluczowe pytanie architektoniczne pozostaje nierozstrzygnięte**: kierunek trendu H4 tego dnia. Bez tego nie można potwierdzić, że to rzeczywiście przykład "wejścia przeciw trendowi HTF, uzasadnionego poziomem" — może równie dobrze być zgodny z trendem. EX-04(b) pozostaje najsłabiej potwierdzoną pozycją całego Batch A1.
+
+### EX-06 — wzmocniony, krzyżowo potwierdzony z mentor spec
+
+`Zrzut ekranu 2025-09-18 201626.jpg` (TP2/TP3) — Adam potwierdza: TP3 pojawił się "dopiero w trakcie" zarządzania, nie było zaplanowane od początku. To **dokładnie** odpowiada już istniejącej, potwierdzonej przed Wave A zasadzie (`12_TARGET_DOL_SPEC_v0.1.md` §4–5: `PRIMARY_LIQUIDITY_OBJECTIVE` + opcjonalny `FINAL_EXTENSION_TARGET` realizowany tylko przy sprzyjającym momentum). Status podniesiony do `POSITIVE / REPRESENTATIVE` — to jeden z najsilniejszych, krzyżowo zweryfikowanych przykładów w całym Batch A1.
+
+### EX-07 — pozostaje AMBIGUOUS
+
+`6.05.2026.png` (TP1/TP2) — odpowiedź Adama ("to dodatkowo zrobiłem") zbyt krótka, by rozstrzygnąć, czy TP1 był traktowany jako pełnoprawny cel, czy tylko punkt zarządzania. Status: `AMBIGUOUS / NEEDS CLARIFICATION`.
+
 ## Status
 
-`V2_WAVE_A_CANDIDATE_RANKING_COMPLETE_BATCH_A1_ALL_5_EX_ID_COVERED_FULL_130_TRIAGE_DONE_3_CANDIDATES_UPGRADED_NONE_SUFFICIENT_WITHOUT_ADAM_COMMENT_NO_DATA_INVENTED`
+`V2_WAVE_A_CANDIDATE_RANKING_COMPLETE_BATCH_A1_ALL_5_EX_ID_COVERED_FULL_130_TRIAGE_DONE_ADAM_CONFIRMATION_ROUND_COMPLETE_3_POSITIVE_1_OLD_DEPRECATED_3_AMBIGUOUS_MIXED_NO_DATA_INVENTED`

@@ -1,19 +1,25 @@
-AKTUALIZACJA PO PELNYM TRIAGE 130/130 SCREENSHOTOW:
-PRIMARY teraz: EX-01_PRIMARY_2026-01-22_22.01.2026_explicit_BOS.png
-Powod: zawiera WYRAZNA, czerwona etykiete "BOS" narysowana wprost na
-wykresie (plus "EQ" i "15min"), wiec nie trzeba zgadywac, czy dany poziom
-zostal faktycznie zamieciety - Adam sam to oznaczyl. Dopasowanie Notion
-1:1, Profit RR=1, Confluence="BOS, FVG, London Low" - dokladnie zgodne z
-etykieta na obrazie. To najwyrazniej oznaczony przyklad sweep/BOS w calym
-zbiorze 130 screenow.
+AKTUALIZACJA PO RUNDZIE POTWIERDZENIA ADAMA (nadpisuje ponizsza notatke
+"PO PELNYM TRIAGE" - odwrocona decyzja o PRIMARY):
 
-Oryginalny kandydat (ponizej) POZOSTAJE jako materiał uzupelniajacy/drugi
-przyklad tego samego mechanizmu - nie zostal usuniety, bo nadal jest
-czysty i dobrze dopasowany, tylko przestal byc jedynym/glownym.
+EX-01_PRIMARY_2026-01-22_22.01.2026_explicit_BOS.png -> ZDEGRADOWANY do
+OLD / DEPRECATED PRACTICE.
+Adam wprost: "Ten przyklad jest akurat slaby i stary, bo widze, ze
+uzywalem BOS. Nie jest to dla mnie dobry trade." Niezaleznie zweryfikowano:
+termin "BOS" (Break of Structure) NIE wystepuje ani razu w zadnym materiale
+mentora ani w Dokumentach 01-21 (04_GLOSSARY.md, 07_ADAM_DECISIONS_v0.1.md,
+09_FVG_IFVG_SWEEP_SPEC_v0.1.md) - potwierdzony termin to wylacznie
+"Liquidity Sweep". Ten plik POZOSTAJE w folderze jako udokumentowany
+przyklad starej terminologii/starego sposobu myslenia (wartosciowy do
+KONTRASTU - czego V2 NIE powinno powielac), ale nie jest juz PRIMARY ani
+wzorcem pozytywnym. Wynik Profit RR=1 w Notion NIE zmienia tej klasyfikacji
+(wynik nie jest dowodem poprawnosci procesu).
+
+NOWY JEDYNY PRIMARY: EX-01_2026-06-02_02.06.2026.png (patrz notatka nizej,
+zaktualizowana o pelniejsze wyjasnienie mechanizmu od Adama).
 
 ---
 
-KANDYDAT: EX-01 (Reversal po sweepie) - kandydat #1, HIGH confidence
+KANDYDAT: EX-01 (Reversal po sweepie) - PRIMARY, POSITIVE / REPRESENTATIVE
 Data: 2026-06-02
 Instrument: prawdopodobnie MNQ (niepotwierdzone na screenie samym)
 Plik: EX-01_2026-06-02_02.06.2026.png
@@ -21,17 +27,29 @@ Plik: EX-01_2026-06-02_02.06.2026.png
 Dopasowanie Notion: WYSOKA pewnosc (1 screen = 1 wpis tego dnia)
 Wpis Notion: Profit, RR=3.19, Confluence="1h FVG, 30s IFVG, London Low"
 
-Co widac na screenie:
-Cena wybija knotem poziom wsparcia (prawdopodobnie "London Low" z confluence),
-wchodzi w strefe FVG a potem IFVG, ostre odwrocenie w gore przez etykiete BE
-do nowych maksimow. Pelny, czytelny cykl sweep -> FVG -> IFVG -> BE -> wynik.
+POPRAWIONY OPIS MECHANIZMU (wg wyjasnienia Adama w rundzie potwierdzenia -
+pierwotny opis ponizej byl nadmiernie uproszczony):
+Sweep poziomu wsparcia NIE jest widoczny wprost na obrazie 1min - jest
+oznaczony wylacznie niskim szarym prostokatem reprezentujacym iFVG z
+timeframe'u 30s (nizszego niz wykonanie). Wykonanie na 1min. BE ustawiane
+DOKLADNIE gdy cena wchodzi w strefe 5min FVG. Dalej warunkowo: reakcja od
+tego 5min FVG w dol -> trade konczy sie na BE; jesli dodatkowo pojawi sie
+inwersja (iFVG) tego samego 5min FVG -> kontynuacja do TP. Cytat Adama:
+"Tutaj bardziej chodzi o to, ze cena zamiata poziom wsparcia i nie jest to
+widoczne na screenie, ale jest nisko zaznaczony szary prostokat, ktory
+oznacza, ze na 30s timeframe byl iFVG... Potem punkt BE jest w momencie,
+gdy wchodzimy do 5min FVG, aby potem stwierdzic, ze jesli bedziemy
+reagowac od tego 5min FVG w dol, to bedzie trade BE, a jesli bedzie tez
+inverse 5m FVG, to super i mamy TP."
+
+Pierwotny (uproszczony, NIEAKTUALNY) opis: "Cena wybija knotem poziom
+wsparcia, wchodzi w strefe FVG a potem IFVG, ostre odwrocenie w gore przez
+etykiete BE do nowych maksimow. Pelny, czytelny cykl sweep -> FVG -> IFVG
+-> BE -> wynik." - ZASTAPIONY powyzszym, bogatszym opisem.
 
 Czego NIE widac / NEEDS_ADAM_CONFIRMATION:
 - dokladna cena/czas entry
 - dokladne umiejscowienie stopa (brak osobnej linii stop na obrazie)
-- czy "London Low" to sesyjny dolek londynski
-- kierunek (long/short) - wyglada na long, ale prosze potwierdzic
+- kierunek (long/short) - wyglada na long, ale nie potwierdzone wprost
 
-Ten przyklad moze pokrywac: EX-01 (glowne), mozliwie EX-07 (brak konkurencyjnej
-strefy FVG w kadrze - jedna strefa = potencjalnie prosty przypadek kontrastowy
-do EX-06/EX-07 kandydatow wielopoziomowych).
+Ten przyklad moze pokrywac: EX-01 (glowne, POSITIVE/REPRESENTATIVE).

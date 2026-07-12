@@ -115,6 +115,47 @@ Pełna tabela ze szczegółowym powodem klasyfikacji każdego z 130 plików — 
 
 **Ograniczenie narzędziowe: brak.** Wszystkie 130 obrazów zostały faktycznie otwarte i wizualnie ocenione w tym etapie — nie było potrzeby zatrzymywania się przed osiągnięciem pełnego pokrycia.
 
+---
+
+## 9. Korekta metodologiczna po odpowiedziach Adama (runda potwierdzenia)
+
+Po otrzymaniu odpowiedzi Adama na pakiet potwierdzający (`38_V2_WAVE_A_ADAM_CONFIRMATION_PACKET.md`) Adam wprowadził ważną korektę metodologiczną, która **zmienia sposób traktowania całego zbioru screenshotów Wave A**, nie tylko pojedynczych przykładów.
+
+### 9.1 Zasada źródłowa ustalona przez Adama
+
+Zbiór `allTrades`/Notion **nie jest kolekcją samych wzorcowych trade'ów**. Adam robi screeny praktycznie codziennie, także w celach nauki — zbiór zawiera świadomie: poprawne trade'y, słabe trade'y, błędy, stare sposoby myślenia (np. "BOS"), eksperymenty, trade'y wygrane mimo słabego procesu i trade'y przegrane mimo potencjalnie poprawnego procesu.
+
+Obowiązująca od teraz hierarchia źródeł dla całego projektu V2:
+
+1. **Materiały mentora** (`00_source_materials/`, zdestylowane w `01_spec/01`–`21`) — główne źródło definicji setupów i mechaniki.
+2. **Bezpośrednie wyjaśnienia Adama** (wywiad Rundy 1–7, ta runda potwierdzenia) — główne źródło o tym, jak Adam naprawdę interpretuje i wykonuje strategię, w tym świadome odstępstwa od mentora.
+3. **Screeny i Notion** — materiał empiryczny/diagnostyczny, ale **każdy przykład oceniany indywidualnie** jako `POSITIVE/REPRESENTATIVE`, `NEGATIVE/MISTAKE`, `MIXED`, `AMBIGUOUS`, lub `OLD/DEPRECATED PRACTICE` — nigdy automatycznie promowany do reguły V2.
+4. **Wynik trade'u (PnL/RR)** — nigdy dowód poprawności procesu. Wygrany trade może być błędny; przegrany może być poprawnym wykonaniem strategii.
+
+### 9.2 Weryfikacja krzyżowa z materiałami mentora
+
+Sprawdzono bezpośrednio: termin **"BOS" (Break of Structure) nie występuje ani razu** w żadnym pliku `01_spec/01`–`21` (w tym `04_GLOSSARY.md`, `07_ADAM_DECISIONS_v0.1.md`, `09_FVG_IFVG_SWEEP_SPEC_v0.1.md`, `01_STRATEGY_MAP_v0.1.md`) ani w tekstowych źródłach mentora (`00_source_materials/PDFs/*.txt`). Potwierdzony mentor/Adam model używa wyłącznie terminu **"Liquidity Sweep"** (`04_GLOSSARY.md` §Liquidity Sweep, §Reversal Model). To niezależnie, obiektywnie potwierdza ocenę Adama, że screen z EX-01 #1 reprezentuje starą terminologię, nie aktualny model.
+
+Sprawdzono również: mechanizm z EX-06 (TP2 zaplanowany, TP3 dodany "w trakcie zarządzania") jest **dokładnym, empirycznym potwierdzeniem** zasady już zapisanej przed Wave A w `12_TARGET_DOL_SPEC_v0.1.md` §4–5 (`PRIMARY_LIQUIDITY_OBJECTIVE` vs. opcjonalny `FINAL_EXTENSION_TARGET`, rozszerzany tylko jeśli "momentum pozostaje sprzyjające" — decyzja podejmowana w trakcie, nie z góry). To jeden z niewielu przypadków w Wave A, gdzie screen bezpośrednio i jednoznacznie ilustruje regułę już potwierdzoną przez mentora/Adama, a nie tylko sugeruje nową.
+
+### 9.3 Zaktualizowana klasyfikacja 7 przykładów Batch A1
+
+| Przykład | Klasyfikacja PRZED | Klasyfikacja PO odpowiedzi Adama | Status w Batch A1 |
+|---|---|---|---|
+| EX-01 #1 (22.01.2026, "BOS") | PARTIAL, PRIMARY | `OLD / DEPRECATED PRACTICE` | Zdegradowany — pozostaje jako udokumentowany przykład przestarzałej terminologii, NIE jako wzorcowy dowód EX-01 |
+| EX-01 #2 (02.06.2026) | PARTIAL | `POSITIVE / REPRESENTATIVE` | **Nowy, jedyny PRIMARY dla EX-01** — z poprawioną, pełniejszą interpretacją mechanizmu (patrz Dokument 38, punkt 2) |
+| EX-02 (22.04.2026) | PARTIAL (MEDIUM) | `AMBIGUOUS / NEEDS CLARIFICATION` | Zdegradowany — możliwy Continuation Model, nie potwierdzony czysty przykład reversalu bez sweepu |
+| EX-04(a) (14.01.2026) | PARTIAL | `POSITIVE / REPRESENTATIVE` (mechanizm) | Potwierdzony jako zagrany i wygrany; RR/cena nadal nieznane |
+| EX-04(b) (27.01.2026) | PARTIAL | `MIXED / AMBIGUOUS` | Wynik potwierdzony, ale kierunek H4 i dopasowanie do Notion pozostają `UNKNOWN` |
+| EX-06 (18.09.2025, TP2/TP3) | PARTIAL (HIGH) | `POSITIVE / REPRESENTATIVE` | Wzmocniony — bezpośrednio potwierdza istniejącą zasadę mentora/Adama z `12_TARGET_DOL_SPEC_v0.1.md` |
+| EX-07 / EX-06 #2 (06.05.2026, TP1/TP2) | PARTIAL (HIGH) | `AMBIGUOUS / NEEDS CLARIFICATION` | Odpowiedź zbyt krótka do jednoznacznej klasyfikacji |
+
+**Podsumowanie zmiany:** z 7 pierwotnie ocenionych na PARTIAL, po odpowiedziach Adama: **3 POSITIVE/REPRESENTATIVE**, **1 OLD/DEPRECATED**, **3 AMBIGUOUS/MIXED**. Żaden nie osiągnął pełnego `SUFFICIENT` — zgodnie z oczekiwaniem, materiał źródłowy (osobiste, robocze screeny) z definicji tego nie zapewnia bez towarzyszącego wyjaśnienia Adama, a nawet z wyjaśnieniem część pytań pozostaje otwarta.
+
+### 9.4 Konsekwencja dla Dokumentu 35 (ranking) i folderów `batch_a1/`
+
+Dokument 35 (`35_V2_WAVE_A_CANDIDATE_RANKING.md`) i pliki `NOTE.txt` w `batch_a1/candidate_01/` oraz `candidate_03/` zostały zaktualizowane o powyższą klasyfikację. Oryginalne obrazy **nie zostały usunięte** — `candidate_01` nadal zawiera oba przykłady EX-01, teraz z jawnym oznaczeniem, który jest PRIMARY (#2) a który OLD/DEPRECATED (#1, wartościowy jako przykład tego, czego V2 NIE powinno powielać).
+
 ## Status
 
-`V2_WAVE_A_FULL_TRIAGE_COMPLETION_REPORT_COMPLETE_130_OF_130_VISUALLY_REVIEWED_3_OF_7_CANDIDATES_UPGRADED_1_ADDED_NO_V1_CHANGES_NO_SCOPE_DECISION_READY_FOR_ADAM_COMMENT_ROUND`
+`V2_WAVE_A_FULL_TRIAGE_COMPLETION_REPORT_COMPLETE_130_OF_130_VISUALLY_REVIEWED_3_OF_7_CANDIDATES_UPGRADED_1_ADDED_ADAM_CONFIRMATION_ROUND_COMPLETE_METHODOLOGY_CORRECTED_SOURCE_HIERARCHY_ESTABLISHED`

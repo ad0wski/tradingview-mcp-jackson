@@ -21,3 +21,13 @@ Czego NIE widac / NEEDS_ADAM_CONFIRMATION (KLUCZOWE DLA EX-04):
 Ten przyklad moze pokrywac: EX-04(b) - ALE tylko po odpowiedzi Adama na
 pytanie o kierunek trendu H4 tego dnia. Bez tej odpowiedzi materiał jest
 PARTIAL, nie SUFFICIENT.
+
+AKTUALIZACJA PO RUNDZIE POTWIERDZENIA ADAMA:
+Odpowiedz Adama: "Tutaj ten trade, co opisujesz, byl wygrany." Wynik
+POTWIERDZONY jako wygrany, ale Adam NIE odpowiedzial na zadne z dwoch
+kluczowych pytan: kierunek trendu H4, ani ktory wpis Journal odpowiada
+screenowi. Klasyfikacja: MIXED / AMBIGUOUS. Zgodnie z instrukcja "nie
+zgaduj" - oba pola pozostaja UNKNOWN / NEEDS CLARIFICATION. Ten przyklad
+NADAL nie potwierdza rdzenia EX-04(b) (wejscie przeciw trendowi HTF) -
+bez znajomosci kierunku H4 nie da sie tego stwierdzic. Najslabiej
+potwierdzona pozycja calego Batch A1.

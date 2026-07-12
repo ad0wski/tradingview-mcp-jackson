@@ -1,3 +1,15 @@
+AKTUALIZACJA PO RUNDZIE POTWIERDZENIA ADAMA:
+Pytanie: "Czy TP1 i TP2 to swiadomie zaplanowana hierarchia celow, czy TP2
+pojawil sie dopiero w trakcie ruchu? Czy TP1 traktujesz jako pelnoprawny
+cel czy tylko punkt zarzadzania?" Odpowiedz Adama: "To dodatkowo zrobilem."
+Klasyfikacja: AMBIGUOUS / NEEDS CLARIFICATION. Odpowiedz zbyt krotka, by
+jednoznacznie rozstrzygnac czy "to" odnosi sie do TP2 jako dodatkowego
+rozszerzenia (co pasowaloby do wzorca z candidate_06), czy do czegos
+innego. Zgodnie z instrukcja Adama - znaczenie NIE zostalo wymyslone.
+Status pozostaje NEEDS CLARIFICATION dla obu pytan (glownego i EX-07).
+
+---
+
 AKTUALIZACJA PO PELNYM TRIAGE 130/130 SCREENSHOTOW:
 PRIMARY teraz: EX-06_PRIMARY_2026-05-06_TP2_BE_TP1_explicit.png
 Powod: zawiera WYRAZNE etykiety "TP2" i "BE + TP1" narysowane wprost przez
