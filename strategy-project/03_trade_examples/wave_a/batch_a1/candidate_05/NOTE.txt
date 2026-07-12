@@ -1,0 +1,21 @@
+KANDYDAT: EX-04(a) / EX-06 (podwojne pokrycie) - LOW-MEDIUM
+Data: 2026-03-13
+Plik: EX-04a_EX-06_2026-03-13_13.03.2026.png
+
+Dopasowanie Notion: WYSOKA (1 screen = 1 wpis tego dnia)
+Wpis Notion: Profit, RR=1.33, Confluence="1 min IFVG, 1h FVG"
+
+Co widac na screenie:
+Dwa poziome poziomy oznaczone "1h" (podwojny poziom HTF), cena spada do
+okolic dolnego poziomu 1h, odwraca sie, przechodzi przez BE, kontynuuje
+silnie w gore do strefy docelowej (rozowy prostokat po prawej, poza glownym
+ruchem odbicia - potencjalny dalszy target).
+
+Czego NIE widac / NEEDS_ADAM_CONFIRMATION:
+- kierunek trendu H1 tego dnia (dla EX-04a: czy trade byl zgodny z trendem)
+- czy rozowa strefa po prawej byla swiadomie wybranym, dalszym DoL, czy to
+  tylko kolejna strefa FVG bez szczegolnego znaczenia (dla EX-06)
+- dokladny stop/entry
+
+Ten przyklad moze pokrywac: EX-04(a) i/lub EX-06 - obie interpretacje
+wymagaja komentarza Adama, materiał sam w sobie tylko PARTIAL.

@@ -1,0 +1,25 @@
+KANDYDAT: EX-01 / EX-04 (podwojne pokrycie) - MEDIUM confidence
+Data: 2025-12-12
+Instrument: nieznany z samego screena
+Plik: EX-01_EX-04_2025-12-12_Reversal Model - High Time Frame FVG.png
+
+Dopasowanie Notion: wpis tego dnia to "Market Recap / Breakeven RR=0" - NIE
+jest to wpis typu "New Trade". Wynik transakcji widocznej na screenie NIE jest
+potwierdzony przez Trade Journal.
+
+Co widac na screenie:
+Nazwa pliku (nadana przez Adama) dословnie opisuje setup: "High Time Frame FVG -
+5min or 15min FVG OR High Sweept inside of it - IFVG - Entry". Widoczna szara
+strefa "1h" (kontekst HTF) u gory, etykieta "High inside 5min FVG" oznaczajaca
+zamiatany poziom, strefa "5min" FVG, mala strefa IFVG, nastepnie gwaltowny
+spadek do nowych minimow. Kierunek: SHORT.
+
+Czego NIE widac / NEEDS_ADAM_CONFIRMATION:
+- WYNIK tej transakcji (czy w ogole zostala zagrana - Journal sugeruje ze to
+  moglo byc tylko zaobserwowany setup, nie realny trade)
+- dokladny stop, dokladny target
+- czy kontekst "1h" faktycznie reprezentowal zgodny czy przeciwny trend HTF
+
+Ten przyklad moze pokrywac: EX-01 (jesli trade zostal zagrany) ORAZ EX-04
+(widoczny kontekst 1h) - ale TYLKO jesli Adam potwierdzi ze to byla realna
+transakcja, nie tylko obserwacja.

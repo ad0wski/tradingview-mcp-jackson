@@ -1,0 +1,23 @@
+KANDYDAT: EX-06 / EX-07 (podwojne pokrycie) - MEDIUM
+Data: 2026-02-23
+Plik: EX-06_EX-07_2026-02-23_23.02.2026.png
+
+Dopasowanie Notion: WYSOKA (1 screen = 1 wpis tego dnia)
+Wpis Notion: Profit, RR=1, Confluence="1 min IFVG, 4h FVG, 5 min FVG, 5 min IFVG"
+(4 rozne tagi FVG/IFVG na roznych TF - najbogatszy confluence-tag w calym zbiorze)
+
+Co widac na screenie:
+Co najmniej trzy odrebne, wyraznie narysowane strefy ("5min IFVG" u gory,
+"5min" posrodku, "IFVG" nizej), linia trendu "LRL", etykieta BE, oraz ikona
+pioruna przy dolnej krawedzi (mozliwy marker wejscia/alertu). Struktura
+wielopoziomowa, wielonogowa - cena reaguje krotko na pierwsza strefe FVG,
+po czym kontynuuje w dol przez kolejne strefy az do BE nizej.
+
+Czego NIE widac / NEEDS_ADAM_CONFIRMATION:
+- KTORY z widocznych poziomow byl swiadomie wybranym glownym DoL (dla EX-06)
+- czy pierwsza strefa FVG byla celem czy tylko przeszkoda/reaction zone
+  (dla EX-07), i czy BE = faktyczne zamkniecie pozycji na tym poziomie
+- dokladny entry/stop/kierunek (wyglada na short, prosze potwierdzic)
+
+Ten przyklad moze pokrywac: EX-06 i EX-07 jednoczesnie - JESLI Adam potwierdzi
+ktory poziom byl faktycznym celem a ktory tylko punktem zarzadzania.

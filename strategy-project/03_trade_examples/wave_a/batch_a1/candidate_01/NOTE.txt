@@ -1,0 +1,22 @@
+KANDYDAT: EX-01 (Reversal po sweepie) - kandydat #1, HIGH confidence
+Data: 2026-06-02
+Instrument: prawdopodobnie MNQ (niepotwierdzone na screenie samym)
+Plik: EX-01_2026-06-02_02.06.2026.png
+
+Dopasowanie Notion: WYSOKA pewnosc (1 screen = 1 wpis tego dnia)
+Wpis Notion: Profit, RR=3.19, Confluence="1h FVG, 30s IFVG, London Low"
+
+Co widac na screenie:
+Cena wybija knotem poziom wsparcia (prawdopodobnie "London Low" z confluence),
+wchodzi w strefe FVG a potem IFVG, ostre odwrocenie w gore przez etykiete BE
+do nowych maksimow. Pelny, czytelny cykl sweep -> FVG -> IFVG -> BE -> wynik.
+
+Czego NIE widac / NEEDS_ADAM_CONFIRMATION:
+- dokladna cena/czas entry
+- dokladne umiejscowienie stopa (brak osobnej linii stop na obrazie)
+- czy "London Low" to sesyjny dolek londynski
+- kierunek (long/short) - wyglada na long, ale prosze potwierdzic
+
+Ten przyklad moze pokrywac: EX-01 (glowne), mozliwie EX-07 (brak konkurencyjnej
+strefy FVG w kadrze - jedna strefa = potencjalnie prosty przypadek kontrastowy
+do EX-06/EX-07 kandydatow wielopoziomowych).

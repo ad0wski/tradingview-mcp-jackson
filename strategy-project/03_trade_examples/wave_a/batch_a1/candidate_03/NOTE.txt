@@ -1,0 +1,24 @@
+KANDYDAT: EX-02 (Reversal bez sweepu, FVG delivery) - MEDIUM confidence
+Data: 2026-04-22
+Plik: EX-02_2026-04-22_22.04.2026.png
+
+Dopasowanie Notion: NISKA/SREDNIA - ten dzien ma DWA wpisy w Trade Journal:
+  1) Loss, RR=2, Confluence="1 min IFVG, 5 min FVG"
+  2) Profit, RR=1.3, Confluence="5 min IFVG"
+Nie wiadomo ktory z dwoch odpowiada temu screenowi - hipoteza robocza: drugi
+(profitowy), bo jego tag nie zawiera zadnego sweep/BOS/EQ/sesyjnego tagu,
+co pasuje do braku widocznego sweepu na obrazie.
+
+Co widac na screenie:
+Cena juz w trendzie wzrostowym, plytkie cofniecie w oznaczona strefe "5min"
+(pokrywajaca sie z FVG), brak jakiejkolwiek narysowanej/oznaczonej zamiatanej
+linii poziomu, ostre odbicie w gore przez BE do nowych maksimow.
+
+Czego NIE widac / NEEDS_ADAM_CONFIRMATION:
+- KTORY z dwoch wpisow Journal tego dnia odpowiada temu screenowi
+- czy wczesniejszy ruch w gore (przed cofnieciem) byl osobnym reversalem czy
+  to jest raczej przyklad Continuation Model, nie czystego Reversal bez sweepu
+- dokladny stop/entry
+
+Ten przyklad moze pokrywac: EX-02 (glowne, ale niepewne dopasowanie do
+konkretnego wpisu Journal).

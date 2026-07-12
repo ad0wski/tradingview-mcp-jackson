@@ -12,3 +12,8 @@ discovery-log.json
 
 # Install-time symlink created by the one-shot setup
 AGENTS.md
+
+# Wave A private source material (full archives + full 130-image extraction)
+# Only hand-picked screenshots copied into batch_a1/ are ever committed.
+strategy-project/00_inbox/wave_a_source/*.zip
+strategy-project/03_trade_examples/wave_a/_source_extract/

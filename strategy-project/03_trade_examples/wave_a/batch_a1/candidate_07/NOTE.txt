@@ -1,0 +1,26 @@
+KANDYDAT: EX-06 / EX-07 (druga perspektywa, podwojne pokrycie) - MEDIUM
+Data: 2026-05-14
+Plik: EX-06_EX-07_2026-05-14_14.05.2026.png
+
+Dopasowanie Notion: NISKA/SREDNIA - ten dzien ma TRZY wpisy:
+  1) Loss, RR=1.68, Confluence="1 min IFVG, 4h FVG, 5 min FVG"
+  2) Breakeven, RR=2.84, Confluence="1 min IFVG, 5 min FVG"
+  3) Profit, RR=1.46, Confluence="3 min IFVG, 5 min FVG, CONTINUATION MODEL"
+   (trzeci wpis jawnie tagowany CONTINUATION MODEL - poza czystym zakresem
+   Batch A1, ale caly screen moze obejmowac wiecej niz jedna z tych transakcji)
+
+Co widac na screenie:
+Warstwowa struktura na caly poranek - "15min FVG" i "5min FVG" jako duze
+strefy u dolu (miejsce startu ruchu), srodkowa strefa "IFVG"/"5min FVG" z
+pierwszym BE, kolejna strefa wyzej z drugim BE, cena kontynuuje do nowych
+maksimow poza kadrem.
+
+Czego NIE widac / NEEDS_ADAM_CONFIRMATION:
+- czy to jedna ciagla pozycja zarzadzana przez wiele stref, czy to trzy
+  oddzielne transakcje tego dnia (Journal ma 3 wpisy)
+- ktora strefa byla swiadomie wybranym glownym celem (dla EX-06)
+- czy ktoras z posrednich stref byla deklarowanym targetem czy tylko punktem
+  BE po drodze do dalszego ruchu (dla EX-07)
+
+Ten przyklad moze pokrywac: EX-06 i EX-07 - ale wymaga najwiecej wyjasnienia
+ze wszystkich siedmiu kandydatow (trzy mozliwe transakcje w jednym kadrze).

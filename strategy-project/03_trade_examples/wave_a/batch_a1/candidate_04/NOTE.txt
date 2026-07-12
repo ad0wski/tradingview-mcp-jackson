@@ -1,0 +1,23 @@
+KANDYDAT: EX-04(b) (LTF przeciw trendowi, uzasadniony poziomem HTF) - LOW-MEDIUM
+Data: 2026-01-27
+Plik: EX-04b_2026-01-27_Reversal Model.png
+
+Dopasowanie Notion: NISKA/SREDNIA - ten dzien ma DWA wpisy:
+  1) Loss, RR=1, Confluence="4h FVG"
+  2) Profit, RR=1.24, Confluence="4h FVG, 5 min IFVG"
+Nie wiadomo, ktory odpowiada temu screenowi.
+
+Co widac na screenie:
+Czerwona pozioma linia oznaczona "4h", cena spada wyraznie ponizej tego
+poziomu, tworzy strefe IFVG, odwraca sie gwaltownie w gore przez BE do
+nowych maksimow.
+
+Czego NIE widac / NEEDS_ADAM_CONFIRMATION (KLUCZOWE DLA EX-04):
+- KIERUNEK TRENDU H4 tego dnia (rosnacy czy malejacy) - bez tego nie da sie
+  potwierdzic, czy ten trade byl "zgodny" czy "przeciwny" wzgledem HTF
+- ktory z dwoch wpisow Journal odpowiada temu screenowi
+- dokladny powod, dla ktorego poziom 4h uzasadnial wejscie
+
+Ten przyklad moze pokrywac: EX-04(b) - ALE tylko po odpowiedzi Adama na
+pytanie o kierunek trendu H4 tego dnia. Bez tej odpowiedzi materiał jest
+PARTIAL, nie SUFFICIENT.
