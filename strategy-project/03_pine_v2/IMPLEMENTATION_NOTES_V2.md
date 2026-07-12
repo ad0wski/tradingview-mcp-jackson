@@ -52,6 +52,21 @@ Companion notes for `MNQ_iFVG_V2_Core.pine`. Analogous in purpose to `strategy-p
 5. Confirm the chart shows a diagnostics table (top-right) with the version/state/disclosure rows described in §1, and no strategy trades are ever opened (Strategy Tester "List of Trades" should show zero rows on any dataset).
 6. If any compile error appears, it should be reported back with the exact Pine error text before any further V2 work proceeds — do not silently patch around an error without recording it.
 
+## 5. Manual TradingView verification by Adam (post-FAZA-1)
+
+Claude could not launch/connect to TradingView Desktop in-session (not installed on this machine — see §4). Adam performed the manual compilation/load steps from §4 himself in his own TradingView environment and reported back the following observations, recorded here verbatim as **Adam's report**, not independently re-verified by Claude:
+
+- Loaded on `MNQ1!`, 1m chart.
+- `MNQ_iFVG_V2_Core` loaded successfully — no Pine compilation error visible.
+- Diagnostics table rendered correctly, showing `CORE SKELETON v0.1`.
+- `State: IDLE`, `Reaction Source: NONE`, `Context TF: 60`, `Execution TF: 1`, `Stop Model: iFVG_FAR_EDGE` — all match the skeleton's `var` defaults and confirm `contextTimeframeInput`/`stopModelInput` render as expected.
+- `EXPERIMENTAL / NOT VALIDATED`, `FVG DELIVERY SHADOW — NON-EXECUTING`, and the mechanical-DoL-proxy disclosure string all visible as designed.
+- Strategy Tester: "This report requires trade data" — **expected and correct**, since FAZA 1 contains zero `strategy.entry/exit/close` calls (confirmed by grep in §3); this message is the correct absence-of-trades signal, not an error.
+- Script execution left at default "On bar close" (unchanged from TradingView default — not a setting this script overrides).
+- The old V1 diagnostics table (`MNQ iFVG V1`) is also still visible on the same chart — this is a **chart-level UI fact** (both scripts happen to be added to the same chart in Adam's TradingView session), not a code-level or file-level interaction. `MNQ_iFVG_V2_Core.pine` and `MNQ_iFVG_Reversal_Strategy_V1.pine` remain two fully separate files with no shared code, confirmed unchanged by `git diff --stat` on the V1 file (§3). Two indicators/strategies coexisting on one chart is normal TradingView behavior and does not imply any code coupling.
+
+**Classification:** `PINE COMPILATION VERIFIED FOR PHASE 1 — BY ADAM, MANUAL, NOT RE-EXECUTED BY CLAUDE`. This supersedes the `PINE COMPILATION NOT YET VERIFIED IN TRADINGVIEW` line in §4 for the purposes of closing FAZA 1; §4's underlying fact (TradingView Desktop not installed on Claude's machine, so Claude cannot independently re-run this compilation) remains true and unchanged.
+
 ## Status
 
-`V2_FAZA1_SKELETON_COMPLETE_NO_TRADING_LOGIC_ALL_LOCAL_CHECKS_PASS_PINE_COMPILATION_NOT_YET_VERIFIED_IN_TRADINGVIEW`
+`V2_FAZA1_SKELETON_COMPLETE_NO_TRADING_LOGIC_ALL_LOCAL_CHECKS_PASS_PINE_COMPILATION_VERIFIED_BY_ADAM_MANUALLY_FAZA1_FORMALLY_COMPLETE_FAZA2_NOT_STARTED_NOT_AUTHORIZED`
