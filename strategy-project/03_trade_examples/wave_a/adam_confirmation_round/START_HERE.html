@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wave A — runda potwierdzenia</title>
+<style>
+  :root {
+    --bg: #16181d;
+    --bg-raised: #1e2128;
+    --bg-card: #1b1e24;
+    --line: #2c3038;
+    --line-soft: #24272e;
+    --text: #ece9e2;
+    --text-dim: #a6a29a;
+    --text-faint: #6f6c66;
+    --accent: #d9a441;
+    --accent-soft: #d9a44122;
+    --accent-line: #d9a44155;
+    --answer-bg: #101216;
+    --tag-ex01: #6fa8dc;
+    --tag-ex02: #93c47d;
+    --tag-ex04: #e06666;
+    --tag-ex06: #d9a441;
+    --tag-ex07: #b18de0;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", "Segoe UI Variable", system-ui, sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .shell {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 0 24px 96px;
+  }
+
+  /* ---- Header ---- */
+
+  header.top {
+    padding: 56px 0 40px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 40px;
+  }
+
+  .eyebrow {
+    font-family: "Cascadia Mono", "Consolas", ui-monospace, monospace;
+    font-size: 12.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 14px;
+  }
+
+  h1 {
+    font-size: clamp(28px, 4vw, 38px);
+    line-height: 1.15;
+    margin: 0 0 16px;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    font-weight: 650;
+  }
+
+  .lede {
+    font-size: 16.5px;
+    color: var(--text-dim);
+    max-width: 62ch;
+    margin: 0 0 24px;
+  }
+
+  .howto {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 20px;
+    font-size: 15px;
+    color: var(--text-dim);
+  }
+  .howto strong { color: var(--text); }
+  .howto ol { margin: 8px 0 0; padding-left: 20px; }
+  .howto li { margin-bottom: 4px; }
+
+  /* ---- Progress rail ---- */
+
+  nav.rail {
+    position: sticky;
+    top: 0;
+    background: rgba(22,24,29,0.92);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 0;
+    margin: 0 0 8px;
+    z-index: 10;
+    overflow-x: auto;
+  }
+  nav.rail .shell-inner {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 0 24px;
+    display: flex;
+    gap: 8px;
+  }
+  nav.rail a {
+    flex: none;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 12px;
+    letter-spacing: 0.03em;
+    color: var(--text-faint);
+    text-decoration: none;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 5px 11px;
+    transition: color .15s, border-color .15s;
+  }
+  nav.rail a:hover, nav.rail a:focus-visible {
+    color: var(--accent);
+    border-color: var(--accent-line);
+    outline: none;
+  }
+
+  /* ---- Example cards ---- */
+
+  section.example {
+    padding: 48px 0;
+    border-bottom: 1px solid var(--line-soft);
+    scroll-margin-top: 64px;
+  }
+  section.example:last-of-type { border-bottom: none; }
+
+  .exhead {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+
+  .idx {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 13px;
+    color: var(--text-faint);
+  }
+
+  .tag {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    padding: 3px 9px;
+    border-radius: 5px;
+    border: 1px solid;
+  }
+  .tag-ex01 { color: var(--tag-ex01); border-color: color-mix(in srgb, var(--tag-ex01) 45%, transparent); background: color-mix(in srgb, var(--tag-ex01) 12%, transparent); }
+  .tag-ex02 { color: var(--tag-ex02); border-color: color-mix(in srgb, var(--tag-ex02) 45%, transparent); background: color-mix(in srgb, var(--tag-ex02) 12%, transparent); }
+  .tag-ex04 { color: var(--tag-ex04); border-color: color-mix(in srgb, var(--tag-ex04) 45%, transparent); background: color-mix(in srgb, var(--tag-ex04) 12%, transparent); }
+  .tag-ex06 { color: var(--tag-ex06); border-color: color-mix(in srgb, var(--tag-ex06) 45%, transparent); background: color-mix(in srgb, var(--tag-ex06) 12%, transparent); }
+  .tag-ex07 { color: var(--tag-ex07); border-color: color-mix(in srgb, var(--tag-ex07) 45%, transparent); background: color-mix(in srgb, var(--tag-ex07) 12%, transparent); }
+
+  h2.exname {
+    font-size: 22px;
+    font-weight: 620;
+    margin: 4px 0 20px;
+    letter-spacing: -0.005em;
+    text-wrap: balance;
+  }
+
+  figure.shot {
+    margin: 0 0 20px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--bg-card);
+  }
+  figure.shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  figure.shot figcaption {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 11.5px;
+    color: var(--text-faint);
+    padding: 8px 12px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .interp {
+    background: var(--bg-raised);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    font-size: 15.5px;
+    color: var(--text);
+  }
+  .interp .label {
+    display: block;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  .qblock {
+    margin-bottom: 14px;
+  }
+  .qblock .qmain {
+    font-size: 16.5px;
+    font-weight: 600;
+    margin: 0 0 4px;
+  }
+  .qblock .qextra {
+    font-size: 15px;
+    color: var(--text-dim);
+    margin: 6px 0 0;
+    padding-left: 16px;
+    border-left: 2px solid var(--line);
+  }
+
+  .answer {
+    margin-top: 16px;
+  }
+  .answer .label {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    display: block;
+    margin-bottom: 6px;
+  }
+  .answer textarea {
+    width: 100%;
+    min-height: 74px;
+    resize: vertical;
+    background: var(--answer-bg);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-size: 15px;
+    padding: 12px 14px;
+  }
+  .answer textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    border-style: solid;
+  }
+  .answer textarea::placeholder { color: var(--text-faint); }
+
+  /* ---- Global questions ---- */
+
+  section.global {
+    padding: 48px 0 0;
+  }
+  section.global h2 {
+    font-size: 20px;
+    margin: 0 0 6px;
+  }
+  section.global .sub {
+    color: var(--text-dim);
+    font-size: 14.5px;
+    margin: 0 0 24px;
+  }
+  .gq {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+  }
+  .gq .qmain { font-size: 16px; font-weight: 600; margin: 0 0 8px; }
+
+  footer.end {
+    margin-top: 56px;
+    padding-top: 28px;
+    border-top: 1px solid var(--line);
+    color: var(--text-faint);
+    font-size: 13.5px;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f7f5f1;
+      --bg-raised: #efece5;
+      --bg-card: #ffffff;
+      --line: #ddd8cd;
+      --line-soft: #e6e2d8;
+      --text: #262319;
+      --text-dim: #5c5748;
+      --text-faint: #938d7c;
+      --accent: #a8752a;
+      --accent-soft: #a8752a1a;
+      --accent-line: #a8752a55;
+      --answer-bg: #fdfcf9;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16181d; --bg-raised: #1e2128; --bg-card: #1b1e24;
+    --line: #2c3038; --line-soft: #24272e; --text: #ece9e2;
+    --text-dim: #a6a29a; --text-faint: #6f6c66; --accent: #d9a441;
+    --answer-bg: #101216;
+  }
+  :root[data-theme="light"] {
+    --bg: #f7f5f1; --bg-raised: #efece5; --bg-card: #ffffff;
+    --line: #ddd8cd; --line-soft: #e6e2d8; --text: #262319;
+    --text-dim: #5c5748; --text-faint: #938d7c; --accent: #a8752a;
+    --answer-bg: #fdfcf9;
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="shell">
+    <div class="eyebrow">MNQ iFVG · Wave A · Runda potwierdzenia</div>
+    <h1>Siedem screenów. Piętnaście pytań.<br>Twoje słowo rozstrzyga.</h1>
+    <p class="lede">Claude przejrzał wszystkie 130 Twoich screenów i wybrał najlepiej udokumentowane przykłady dla pięciu mechanizmów (EX-01, EX-02, EX-04, EX-06, EX-07). Nic więcej nie trzeba szukać — tylko potwierdzić lub poprawić interpretację pod każdym wykresem.</p>
+    <div class="howto">
+      <strong>Jak to zrobić:</strong>
+      <ol>
+        <li>Przewiń w dół, przeczytaj interpretację pod każdym screenem.</li>
+        <li>Odpowiedz krótko — jedno zdanie zwykle wystarczy ("Tak, dokładnie." / "Nie — ...").</li>
+        <li>Pola tekstowe na tej stronie nie zapisują się same — przepisz odpowiedzi do <code>38_V2_WAVE_A_ADAM_CONFIRMATION_PACKET.md</code> albo napisz je wprost w rozmowie z Claude.</li>
+        <li>Na końcu wróć do Claude i napisz <strong>GOTOWE</strong>.</li>
+      </ol>
+    </div>
+  </div>
+</header>
+
+<nav class="rail">
+  <div class="shell-inner">
+    <a href="#ex01a">EX-01a</a>
+    <a href="#ex01b">EX-01b</a>
+    <a href="#ex02">EX-02</a>
+    <a href="#ex04a">EX-04a</a>
+    <a href="#ex04b">EX-04b</a>
+    <a href="#ex06a">EX-06/07a</a>
+    <a href="#ex06b">EX-06/07b</a>
+    <a href="#global">Globalne</a>
+  </div>
+</nav>
+
+<div class="shell">
+
+  <section class="example" id="ex01a">
+    <div class="exhead">
+      <span class="idx">01 / 07</span>
+      <span class="tag tag-ex01">EX-01</span>
+    </div>
+    <h2 class="exname">Reversal po sweepie — przykład z jawną etykietą "BOS"</h2>
+    <figure class="shot">
+      <img src="01_EX-01_REVERSAL_AFTER_SWEEP.png" alt="Reversal po sweepie z etykietą BOS, 22.01.2026">
+      <figcaption>22.01.2026 · Notion: Profit, RR=1, Confluence "BOS, FVG, London Low"</figcaption>
+    </figure>
+    <div class="interp">
+      <span class="label">Claude obecnie interpretuje ten trade tak</span>
+      Wyraźnie oznaczyłeś "BOS" nad zamiecionym poziomem (prawdopodobnie London Low). Cena wchodzi w strefę FVG, potem IFVG, przesuwasz stop na BE, cena kontynuuje w górę do nowych maksimów. Kierunek long, zgodny z wpisem w Notion.
+    </div>
+    <div class="qblock">
+      <p class="qmain">Czy ta interpretacja jest poprawna?</p>
+    </div>
+    <div class="answer">
+      <span class="label">Odpowiedź Adama</span>
+      <textarea placeholder="np. Tak, dokładnie."></textarea>
+    </div>
+  </section>
+
+  <section class="example" id="ex01b">
+    <div class="exhead">
+      <span class="idx">02 / 07</span>
+      <span class="tag tag-ex01">EX-01</span>
+    </div>
+    <h2 class="exname">Reversal po sweepie — drugi, niezależny przykład</h2>
+    <figure class="shot">
+      <img src="02_EX-01_SECOND_EXAMPLE.png" alt="Drugi przykład reversal po sweepie, 02.06.2026">
+      <figcaption>02.06.2026 · Notion: Profit, RR=3.19, Confluence "1h FVG, 30s IFVG, London Low"</figcaption>
+    </figure>
+    <div class="interp">
+      <span class="label">Claude obecnie interpretuje ten trade tak</span>
+      Ten sam mechanizm co wyżej, inny dzień: cena zamiata poziom wsparcia (London Low), wchodzi w FVG/IFVG, BE, ostre odwrócenie w górę. Brak jawnej etykiety "BOS" na tym obrazie, ale tag Notion wskazuje ten sam poziom.
+    </div>
+    <div class="qblock">
+      <p class="qmain">Czy ta interpretacja jest poprawna?</p>
+      <p class="qextra">Kierunek: long?</p>
+    </div>
+    <div class="answer">
+      <span class="label">Odpowiedź Adama</span>
+      <textarea placeholder="np. Tak, long."></textarea>
+    </div>
+  </section>
+
+  <section class="example" id="ex02">
+    <div class="exhead">
+      <span class="idx">03 / 07</span>
+      <span class="tag tag-ex02">EX-02</span>
+    </div>
+    <h2 class="exname">Reversal bez sweepu — reakcja z FVG</h2>
+    <figure class="shot">
+      <img src="03_EX-02_FVG_DELIVERY_WITHOUT_SWEEP.png" alt="Reversal bez sweepu, reakcja z FVG, 22.04.2026">
+      <figcaption>22.04.2026 · dwa wpisy Notion tego dnia — patrz pytanie</figcaption>
+    </figure>
+    <div class="interp">
+      <span class="label">Claude obecnie interpretuje ten trade tak</span>
+      Cena już w trendzie wzrostowym, płytkie cofnięcie dokładnie w strefę FVG (bez widocznego zamiecionego poziomu), ostre odbicie w górę przez BE. To najlepszy dostępny przykład reversalu bez klasycznego sweepu w całym zbiorze 130 screenów.
+    </div>
+    <div class="qblock">
+      <p class="qmain">Ten dzień ma dwa wpisy w Notion (Loss RR=2 "1 min IFVG, 5 min FVG" oraz Profit RR=1.3 "5 min IFVG"). Który z nich odpowiada temu screenowi?</p>
+      <p class="qextra">Czy to rzeczywiście reversal bez sweepu, czy raczej kontynuacja wcześniejszego trendu?</p>
+    </div>
+    <div class="answer">
+      <span class="label">Odpowiedź Adama</span>
+      <textarea placeholder="np. Profit RR=1.3 — to była kontynuacja, nie reversal."></textarea>
+    </div>
+  </section>
+
+  <section class="example" id="ex04a">
+    <div class="exhead">
+      <span class="idx">04 / 07</span>
+      <span class="tag tag-ex04">EX-04(a)</span>
+    </div>
+    <h2 class="exname">LTF zgodny z HTF — Twój własny opis trendu na wykresie</h2>
+    <figure class="shot">
+      <img src="04_EX-04a_ALIGNED_WITH_HTF_TREND.png" alt="Setup z opisem trendu HTF, 14.01.2026">
+      <figcaption>14.01.2026 · Notion: tylko Market Recap (brak wpisu New Trade)</figcaption>
+    </figure>
+    <div class="interp">
+      <span class="label">Claude obecnie interpretuje ten trade tak</span>
+      Napisałeś wprost na wykresie: "Bearish trend on 1h and 4h + we are inside of a 1h FVG. Sweep of a 5min IMG. 3min IFVG. ENTRY." To jedyny obraz w całym zbiorze z pisemnym potwierdzeniem kierunku trendu HTF — dokładnie ten mechanizm, o który pyta EX-04(a): LTF short zgodny z bearish trendem na 1h i 4h.
+    </div>
+    <div class="qblock">
+      <p class="qmain">Czy ten setup został faktycznie zagrany? Jeśli tak — jaki był wynik?</p>
+    </div>
+    <div class="answer">
+      <span class="label">Odpowiedź Adama</span>
+      <textarea placeholder="np. Tak, zagrany, wynik: ..."></textarea>
+    </div>
+  </section>
+
+  <section class="example" id="ex04b">
+    <div class="exhead">
+      <span class="idx">05 / 07</span>
+      <span class="tag tag-ex04">EX-04(b)</span>
+    </div>
+    <h2 class="exname">LTF przeciw ogólnemu trendowi, uzasadniony poziomem HTF</h2>
+    <figure class="shot">
+      <img src="05_EX-04b_AGAINST_HTF_TREND.png" alt="Setup z poziomem 4h, 27.01.2026">
+      <figcaption>27.01.2026 · dwa wpisy Notion tego dnia — patrz pytanie</figcaption>
+    </figure>
+    <div class="interp">
+      <span class="label">Claude obecnie interpretuje ten trade tak</span>
+      Poziom "4h" jest jawnie oznaczony na wykresie jako punkt odniesienia decyzji. Cena spada poniżej niego, tworzy IFVG, odwraca się gwałtownie w górę przez BE. To jedyny kandydat na "wejście pod prąd, uzasadnione konkretnym poziomem HTF" — ale bez znajomości kierunku trendu 4h tego dnia nie da się potwierdzić, że to faktycznie było wejście "pod prąd".
+    </div>
+    <div class="qblock">
+      <p class="qmain">Jaki był kierunek trendu na H4 tego dnia — zgodny czy przeciwny do tego longa?</p>
+      <p class="qextra">Ten dzień ma dwa wpisy Notion (Loss RR=1 i Profit RR=1.24, oba "4h FVG") — który odpowiada temu screenowi?</p>
+    </div>
+    <div class="answer">
+      <span class="label">Odpowiedź Adama</span>
+      <textarea placeholder="np. H4 był bearish, więc to było wejście pod prąd, bo..."></textarea>
+    </div>
+  </section>
+
+  <section class="example" id="ex06a">
+    <div class="exhead">
+      <span class="idx">06 / 07</span>
+      <span class="tag tag-ex06">EX-06</span>
+      <span class="tag tag-ex07">EX-07</span>
+    </div>
+    <h2 class="exname">Wybór celu — trzypoziomowa hierarchia TP2 / TP3</h2>
+    <figure class="shot">
+      <img src="06_EX-06_TARGET_HIERARCHY_TP2_TP3.jpg" alt="Hierarchia celów TP2 TP3, 18.09.2025">
+      <figcaption>18.09.2025 · Notion: Profit, RR=2.15, Confluence "EQ, FVG"</figcaption>
+    </figure>
+    <div class="interp">
+      <span class="label">Claude obecnie interpretuje ten trade tak</span>
+      Oznaczyłeś wprost "TP2" i "TP3" jako kolejne poziomy celu, plus "BE" i poziom "EQ". To jedyny obraz w zbiorze z jawną, wielopoziomową hierarchią celów — dokładnie ten mechanizm, o który pyta EX-06 (dalszy cel wybrany zamiast bliższego).
+    </div>
+    <div class="qblock">
+      <p class="qmain">Czy TP2 i TP3 były zaplanowane od początku (świadomy wybór dalszego celu), czy TP3 pojawił się dopiero w trakcie zarządzania pozycją?</p>
+    </div>
+    <div class="answer">
+      <span class="label">Odpowiedź Adama</span>
+      <textarea placeholder="np. TP3 był planem od początku, TP2 to tylko częściowy zysk po drodze."></textarea>
+    </div>
+  </section>
+
+  <section class="example" id="ex06b">
+    <div class="exhead">
+      <span class="idx">07 / 07</span>
+      <span class="tag tag-ex06">EX-06</span>
+      <span class="tag tag-ex07">EX-07</span>
+    </div>
+    <h2 class="exname">Wybór celu — druga hierarchia, TP1 / TP2, oraz rola FVG</h2>
+    <figure class="shot">
+      <img src="07_EX-06_EX-07_TARGET_HIERARCHY_TP1_TP2.png" alt="Hierarchia celów TP1 TP2, 06.05.2026">
+      <figcaption>06.05.2026 · Notion: Profit, RR=2.16, Confluence "15min FVG, 1h FVG, 30s IFVG, FVG"</figcaption>
+    </figure>
+    <div class="interp">
+      <span class="label">Claude obecnie interpretuje ten trade tak</span>
+      Drugi, niezależny przykład tego samego mechanizmu, inny dzień: "BE + TP1" i "TP2" oznaczone wprost. Ten sam obraz służy też EX-07 (rola FVG) — jeśli TP1 był tylko przystankiem, a nie deklarowanym celem, to FVG przy TP1 pełniło rolę przeszkody/punktu zarządzania, nie ostatecznego targetu.
+    </div>
+    <div class="qblock">
+      <p class="qmain">Czy TP1 i TP2 to świadomie zaplanowana hierarchia celów, czy TP2 pojawił się dopiero w trakcie ruchu?</p>
+      <p class="qextra">Czy TP1 traktujesz jako pełnoprawny cel (mógłbyś tam zamknąć całość), czy tylko jako punkt zarządzania po drodze do TP2?</p>
+    </div>
+    <div class="answer">
+      <span class="label">Odpowiedź Adama</span>
+      <textarea placeholder="np. TP1 to częściowy target, prawdziwy cel to zawsze TP2/dalej."></textarea>
+    </div>
+  </section>
+
+  <section class="global" id="global">
+    <h2>Pytania globalne</h2>
+    <p class="sub">Dotyczą całego zbioru Wave A, nie jednego screena — maksymalnie trzy.</p>
+
+    <div class="gq">
+      <p class="qmain">1. Część screenów w Twoim archiwum pokazuje ticker "NASDAQ 100 E-mini Futures" (NQ) albo CFD "US100" przez Capital.com, nie tylko CME Micro MNQ. Czy to ta sama analiza/zasady, które stosujesz też na MNQ, czy powinniśmy pominąć te przykłady jako niereprezentatywne dla V2 na MNQ?</p>
+      <div class="answer"><textarea placeholder="np. Te same zasady, instrument nie ma znaczenia dla logiki setupu."></textarea></div>
+    </div>
+
+    <div class="gq">
+      <p class="qmain">2. Wpis w Notion z 22.06.2026 jest oznaczony "Market Recap", ale ma wypełnione RR i Confluence jak zwykły trade — czy to pomyłka przy wprowadzaniu danych?</p>
+      <div class="answer"><textarea placeholder="np. Tak, pomyłka — to był normalny trade."></textarea></div>
+    </div>
+
+    <div class="gq">
+      <p class="qmain">3. Plik "02.02.2025 BreakEven.png" ma datę wyraźnie wcześniejszą niż reszta archiwum (zaczynającego się sierpień 2025) — czy to literówka w nazwie pliku (miało być 2026)?</p>
+      <div class="answer"><textarea placeholder="np. Tak, literówka, powinno być 2026."></textarea></div>
+    </div>
+  </section>
+
+  <footer class="end">
+    Wygenerowano z Batch A1 (8 finalnych kandydatów) po pełnym wizualnym przeglądzie 130/130 screenów. Pełne dane w <code>34</code>–<code>37_V2_WAVE_A_*.md</code>. Odpowiedzi zapisz w <code>38_V2_WAVE_A_ADAM_CONFIRMATION_PACKET.md</code> lub napisz wprost do Claude.
+  </footer>
+
+</div>
+
+</body>
+</html>
