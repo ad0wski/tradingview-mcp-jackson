@@ -1,0 +1,37 @@
+KANDYDAT: EX-10 (Continuation wygladajacy poprawnie, ale odrzucony jako
+"za pozny") - TENTATIVE, NIE PEWNY KANDYDAT
+
+Plik: EX-10_TENTATIVE_2026-05-01_failed_continuation.png
+Data: 2026-05-01
+Dopasowanie Notion: WYSOKA (1:1) - Loss, RR=1.5, Confluence="1 min IFVG"
+
+Co widac na wykresie: rajd w gore do poziomu oznaczonego "$$$", cena
+wchodzi w polaczona strefe "15min FVG"/"5min FVG", proba odbicia w gornej
+czesci strefy, po czym GWALTOWNY SPADEK przebijajacy obie strefy w dol do
+nowych minimow przed pionowa przerywana linia (granica sesji).
+
+WAZNE ZASTRZEZENIE METODOLOGICZNE:
+To byla transakcja ZAGRANA I PRZEGRANA (Loss, RR=1.5) wedlug Notion - NIE
+jest to udokumentowany przypadek, w ktorym Adam SWIADOMIE ODPUSCIL setup
+z powodu "za pozno". Definicja EX-10 z Dokumentu 32 wymaga sytuacji, ktora
+"wygladala jak dobry Continuation, ale swiadomie ja odpusciles" - to zaklada
+BRAK wejscia albo jawny komentarz o rezygnacji. Ten przyklad pokazuje
+PRZECIWienstwo: wejscie zostalo zrealizowane i zakonczylo sie strata.
+
+Mozliwe interpretacje (Claude NIE rozstrzyga, ktora jest prawdziwa):
+1. To byl blad wykonania (wejscie mimo ze warunki "za pozno" juz wystapily)
+   - wtedy pasowalby do NEGATIVE/MISTAKE, nie do czystego EX-10.
+2. To byla uzasadniona probna transakcja, ktora po prostu nie wyszla - strata
+   nie oznacza bledu procesu (zgodnie z zasada Adama).
+3. To nie ma zwiazku z granica "za pozno" w ogole - zwykla, nieudana
+   kontynuacja.
+
+Zaden z 130 przejrzanych wizualnie screenow NIE zawiera jawnego zrzutu
+"przed" bez wejscia z komentarzem "odpuscilem, bo za pozno" - taki
+materiał nie zostal znaleziony w calym archiwum Wave A.
+
+KLASYFIKACJA: AMBIGUOUS / NEEDS CLARIFICATION. Ten przyklad NIE jest uczciwym,
+pewnym dowodem EX-10 - jest najlepszym dostepnym przyblizeniem, ale wymaga
+wprost zadanego pytania Adamowi: czy pamieta trade lub sytuacje, ktora
+swiadomie odpuscil jako "za pozna" kontynuacje, i czy ten konkretny
+5.05.2026 (1.05.2026) trade byl czyms takim, czy zwykla strata.

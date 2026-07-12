@@ -18,7 +18,9 @@ AGENTS.md
 strategy-project/00_inbox/wave_a_source/*.zip
 strategy-project/03_trade_examples/wave_a/_source_extract/
 
-# Adam confirmation round: images are copies of already-committed batch_a1
+# Adam confirmation round: images are copies of already-committed batch_a1/a2
 # screenshots, kept out of git to avoid duplicating binaries in history.
 strategy-project/03_trade_examples/wave_a/adam_confirmation_round/*.png
 strategy-project/03_trade_examples/wave_a/adam_confirmation_round/*.jpg
+strategy-project/03_trade_examples/wave_a/adam_confirmation_round_a2/*.png
+strategy-project/03_trade_examples/wave_a/adam_confirmation_round_a2/*.jpg

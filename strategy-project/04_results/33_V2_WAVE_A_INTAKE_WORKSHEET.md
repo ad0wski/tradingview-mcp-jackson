@@ -162,73 +162,64 @@ Poprzedni kandydat (`13.03.2026.png`, `candidate_05`) pozostaje w materiale jako
 
 ## EX-08 — Porównanie modeli stopa + setup odrzucony przez zbyt szeroki stop (BATCH A2)
 
+> **AKTUALIZACJA:** przeszukano pełną tabelę 130 obrazów (Dokument 34) i ponownie otwarto kandydatów z widocznymi liniami poziomymi pod ceną wejścia. **Żaden z 130 screenshotów nie zawiera jawnie oznaczonego modelu stopa** (etykiety typu "stop"/"SL"/"Fail Stop"/"Swing Stop"/"Narrow Stop") ani dwóch trade'ów porównujących różne modele na podobnym układzie. Status: `BRAK MATERIAŁU — POTWIERDZONY BRAK PO PEŁNYM PRZEGLĄDZIE`, nie tylko niewyszukane. Zgodnie z zasadą "nie wymuszaj pokrycia EX-ID, jeżeli nie ma uczciwego przykładu" — pozostaje puste, wymaga bezpośredniego wskazania od Adama (patrz pakiet potwierdzenia Batch A2).
+>
+> Zasada Adama zanotowana w tym etapie (bezpośrednia wypowiedź, `CONFIRMED_ADAM_RULE`): *"Stop ma znajdować się w miejscu rzeczywistej negacji idei trade'u, a nie w miejscu wybranym tylko po to, aby sztucznie poprawić RR."* — zapisana jako zasada ogólna, nie jako wybór konkretnego modelu.
+
 **Trade 1 — model stopa A:**
-- Status: **BRAK MATERIAŁU — DO UZUPEŁNIENIA**
-- Data:
-- Instrument:
-- Screenshot przed/po:
-- Model stopa użyty (knot / ciało-struktura / far edge iFVG):
-- Dlaczego akurat ten model:
+- Status: **BRAK MATERIAŁU — POTWIERDZONY BRAK PO PEŁNYM PRZEGLĄDZIE 130/130**
+- Data: `NEEDS_ADAM_CONFIRMATION` (Adam musi wskazać konkretny przykład)
 
 **Trade 2 — model stopa B (kontrast):**
-- Status: **BRAK MATERIAŁU — DO UZUPEŁNIENIA**
-- Data:
-- Instrument:
-- Screenshot przed/po:
-- Model stopa użyty:
-- Dlaczego akurat ten model:
+- Status: **BRAK MATERIAŁU — POTWIERDZONY BRAK PO PEŁNYM PRZEGLĄDZIE 130/130**
+- Data: `NEEDS_ADAM_CONFIRMATION`
 
 **Sytuacja odrzucona — stop za szeroki:**
-- Status: **BRAK MATERIAŁU — DO UZUPEŁNIENIA**
-- Data:
-- Instrument:
-- Screenshot (tylko "przed", bo brak wejścia):
-- Jedyny logiczny stop i dlaczego był za szeroki:
-- Szacowany RR:
+- Status: **BRAK MATERIAŁU — POTWIERDZONY BRAK PO PEŁNYM PRZEGLĄDZIE 130/130**
+- Data: `NEEDS_ADAM_CONFIRMATION`
 - Dlaczego przykład jest ważny: kluczowy przykład dla decyzji, czy dynamiczny wybór stopa wchodzi do V2 (R5P4)
-- Krótki komentarz Adama:
-- Które inne EX-ID pokrywa ten sam trade (np. EX-01):
+- Które inne EX-ID pokrywa ten sam trade: brak — nie znaleziono żadnego kandydata
 
 ---
 
 ## EX-09 — Continuation Model — poprawny przykład (BATCH A2)
 
-- Status: **BRAK MATERIAŁU — DO UZUPEŁNIENIA**
-- Data:
-- Instrument:
-- Typ setupu: Continuation
-- Context timeframe:
-- Execution timeframe:
-- Screenshot przed (cała sekwencja: pierwszy ruch + cofnięcie + nowe FVG):
-- Screenshot po:
-- Kierunek:
-- Wcześniejszy reversal/displacement (zagrany przez Adama czy tylko zaobserwowany):
-- Cofnięcie — dlaczego wyglądało "zdrowo":
-- Nowe FVG i inwersja:
-- Entry:
-- DoL:
-- Wynik:
+> **AKTUALIZACJA:** dwa kandydaci wybrani z istniejącego przeglądu 130 obrazów, patrz `39_V2_BATCH_A2_CANDIDATE_RANKING.md`.
+
+**PRIMARY — `candidate_09/EX-09_PRIMARY_2026-01-26_full_sequence.png`:**
+- Status: `POSITIVE / REPRESENTATIVE` (ocena Claude wg zgodności z mentor spec, **niepotwierdzona wprost przez Adama**)
+- Data: 2026-01-26
+- Instrument: `NEEDS_ADAM_CONFIRMATION`
+- Typ setupu: Continuation — hipoteza z nazwy pliku źródłowego + zgodność wizualna ze specyfikacją mentora (`04_GLOSSARY.md` §Continuation Model)
+- Screenshot: zawiera całą sekwencję w jednym kadrze — zamieciony poziom "15min", displacement, cofnięcie do strefy "5min"/"15min" FVG, nowa strefa IFVG, BE, kontynuacja do nowych maksimów
+- Kierunek: LONG (widoczne z kształtu ruchu)
+- Wcześniejszy reversal/displacement: widoczny na wykresie (sweep + pionowa świeca) — czy to była własna transakcja Adama czy tylko obserwacja, `NEEDS_ADAM_CONFIRMATION`
+- Wynik: 🟢 Profit, RR=1.38 (Notion 1:1) — **nietraktowany jako dowód poprawności procesu**
+- Które inne EX-ID pokrywa ten sam trade: brak
+
+**SECONDARY — `candidate_09/EX-09_SECONDARY_2026-02-18_journal_tagged.png`:**
+- Status: `POSITIVE / REPRESENTATIVE`
+- Data: 2026-02-18
+- Wynik: 🟢 Profit, RR=1, Confluence Notion = "15min FVG, 3min IFVG, **CONTINUATION MODEL**" — **jedyny w całym zbiorze 130 obrazów z jawnym tagiem CONTINUATION MODEL w Notion**, nie tylko w nazwie pliku
+- Sekwencja mniej kompletna wizualnie niż PRIMARY (brak widocznego początkowego sweepu w kadrze)
+
 - Dlaczego przykład jest ważny: rozstrzyga, czy Continuation wchodzi do V2 w jakiejkolwiek formie (R1P3, Runda 2)
-- Krótki komentarz Adama:
-- Które inne EX-ID pokrywa ten sam trade:
+- Krótki komentarz Adama: *(do uzupełnienia — czy oba przykłady faktycznie są Continuation Model w Twoim rozumieniu)*
 
 ---
 
 ## EX-10 — Continuation wyglądający poprawnie, ale odrzucony jako "za późny" (BATCH A2)
 
-- Status: **BRAK MATERIAŁU — DO UZUPEŁNIENIA**
-- Data:
-- Instrument:
-- Typ setupu: Continuation (odrzucony)
-- Context timeframe:
-- Execution timeframe:
-- Screenshot (tylko "przed" — moment odrzucenia):
-- Kierunek (potencjalny):
-- Struktura, która wyglądała jak setup:
-- Dokładny powód odrzucenia (jedno-dwa słowa: za blisko celu / słabe momentum / za dużo nóg / chop):
-- Dlaczego przykład jest ważny: pokazuje granicę "za późno" dla Continuation (R2P4, Runda 3)
-- Krótki komentarz Adama:
-- Które inne EX-ID pokrywa ten sam trade:
+> **AKTUALIZACJA:** jeden, niepewny kandydat TENTATIVE — patrz `39_V2_BATCH_A2_CANDIDATE_RANKING.md`. **Żaden z 130 obrazów nie pokazuje jawnie udokumentowanej rezygnacji z setupu** (screenshot "przed" bez wejścia + komentarz "odpuściłem, bo za późno") — taki materiał nie istnieje w Wave A w rozpoznawalnej formie.
+
+- Status: `AMBIGUOUS / NEEDS CLARIFICATION`
+- Data: 2026-05-01 (`candidate_10/EX-10_TENTATIVE_2026-05-01_failed_continuation.png`)
+- Typ setupu: **NIEPEWNY** — to była transakcja **zagrana i przegrana** (Loss, RR=1.5, Notion 1:1), nie udokumentowany przypadek świadomej rezygnacji. Nie spełnia ściśle definicji EX-10 z Dokumentu 32.
+- Struktura, która wyglądała jak setup: rajd do poziomu "$$$", wejście w strefę "15min FVG"/"5min FVG", próba odbicia, po czym gwałtowny spadek przez obie strefy do nowych minimów
+- Dokładny powód niepowodzenia: `NEEDS_ADAM_CONFIRMATION` — mogło to być (a) błąd wykonania mimo sygnałów "za późno", (b) uzasadniona próba, która po prostu przegrała, (c) niezwiązane z granicą "za późno" w ogóle
+- Dlaczego przykład jest ważny: pokazuje granicę "za późno" dla Continuation (R2P4, Runda 3) — *o ile w ogóle taki jest*
+- Krótki komentarz Adama: *(do uzupełnienia — kluczowe pytanie: czy pamiętasz trade lub sytuację, którą świadomie odpuściłeś jako "za późną" kontynuację? Czy ten konkretny trade z 1.05.2026 był czymś takim, czy zwykłą stratą?)*
+- Które inne EX-ID pokrywa ten sam trade: brak
 
 ---
 
@@ -242,10 +233,10 @@ Poprzedni kandydat (`13.03.2026.png`, `candidate_05`) pozostaje w materiale jako
 | EX-04(b) | `MIXED / AMBIGUOUS` — wynik potwierdzony (wygrany), ale kierunek H4 i dopasowanie Journal nadal `UNKNOWN` |
 | EX-06 | `POSITIVE / REPRESENTATIVE` — TP3 potwierdzony jako rozszerzenie "w trakcie", krzyżowo zweryfikowany z `12_TARGET_DOL_SPEC_v0.1.md` |
 | EX-07 | `AMBIGUOUS / NEEDS CLARIFICATION` — odpowiedź "to dodatkowo zrobiłem" zbyt krótka |
-| EX-08 | BRAK MATERIAŁU — poza zakresem tego etapu (Batch A2) |
-| EX-09 | BRAK MATERIAŁU — poza zakresem tego etapu (Batch A2) |
-| EX-10 | BRAK MATERIAŁU — poza zakresem tego etapu (Batch A2) |
+| EX-08 | `NO_MATERIAL_FOUND` — potwierdzony brak po pełnym przeglądzie 130/130, wymaga bezpośredniego wskazania od Adama |
+| EX-09 | `POSITIVE / REPRESENTATIVE` (2 kandydaci, niepotwierdzone wprost przez Adama) |
+| EX-10 | `AMBIGUOUS / NEEDS CLARIFICATION` — jedyny kandydat to zagrana i przegrana transakcja, nie udokumentowana rezygnacja |
 
 ## Status
 
-`V2_WAVE_A_INTAKE_WORKSHEET_BATCH_A1_PROCESSED_THROUGH_ADAM_CONFIRMATION_ROUND_3_POSITIVE_1_OLD_DEPRECATED_3_AMBIGUOUS_MIXED_BATCH_A2_STILL_EMPTY_REMAINING_GAPS_MARKED_NEEDS_CLARIFICATION`
+`V2_WAVE_A_INTAKE_WORKSHEET_BATCH_A1_AND_A2_CANDIDATES_SELECTED_AND_CLASSIFIED_EX08_NO_MATERIAL_EX09_POSITIVE_EX10_AMBIGUOUS_AWAITING_ADAM_CONFIRMATION_ROUND_2`

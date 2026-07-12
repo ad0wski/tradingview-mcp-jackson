@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Batch A2 — runda potwierdzenia</title>
+<style>
+  :root {
+    --bg: #16181d; --bg-raised: #1e2128; --bg-card: #1b1e24;
+    --line: #2c3038; --line-soft: #24272e; --text: #ece9e2;
+    --text-dim: #a6a29a; --text-faint: #6f6c66; --accent: #d9a441;
+    --answer-bg: #101216;
+    --tag-ex09: #93c47d; --tag-ex10: #e06666; --tag-ex08: #6fa8dc;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, "Segoe UI", "Segoe UI Variable", system-ui, sans-serif;
+    line-height: 1.55; -webkit-font-smoothing: antialiased;
+  }
+  .shell { max-width: 880px; margin: 0 auto; padding: 0 24px 96px; }
+  header.top { padding: 56px 0 40px; border-bottom: 1px solid var(--line); margin-bottom: 40px; }
+  .eyebrow {
+    font-family: "Cascadia Mono", "Consolas", ui-monospace, monospace;
+    font-size: 12.5px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 14px;
+  }
+  h1 { font-size: clamp(26px, 4vw, 36px); line-height: 1.15; margin: 0 0 16px; letter-spacing: -0.01em; text-wrap: balance; font-weight: 650; }
+  .lede { font-size: 16.5px; color: var(--text-dim); max-width: 62ch; margin: 0 0 24px; }
+  .howto {
+    background: var(--bg-raised); border: 1px solid var(--line); border-radius: 10px;
+    padding: 18px 20px; font-size: 15px; color: var(--text-dim);
+  }
+  .howto strong { color: var(--text); }
+  .howto ol { margin: 8px 0 0; padding-left: 20px; }
+  .howto li { margin-bottom: 4px; }
+
+  section.example { padding: 48px 0; border-bottom: 1px solid var(--line-soft); scroll-margin-top: 24px; }
+  section.example:last-of-type { border-bottom: none; }
+  .exhead { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+  .idx { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; color: var(--text-faint); }
+  .tag {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12.5px; font-weight: 600;
+    letter-spacing: 0.03em; padding: 3px 9px; border-radius: 5px; border: 1px solid;
+  }
+  .tag-ex09 { color: var(--tag-ex09); border-color: color-mix(in srgb, var(--tag-ex09) 45%, transparent); background: color-mix(in srgb, var(--tag-ex09) 12%, transparent); }
+  .tag-ex10 { color: var(--tag-ex10); border-color: color-mix(in srgb, var(--tag-ex10) 45%, transparent); background: color-mix(in srgb, var(--tag-ex10) 12%, transparent); }
+  .tag-ex08 { color: var(--tag-ex08); border-color: color-mix(in srgb, var(--tag-ex08) 45%, transparent); background: color-mix(in srgb, var(--tag-ex08) 12%, transparent); }
+
+  h2.exname { font-size: 22px; font-weight: 620; margin: 4px 0 20px; letter-spacing: -0.005em; text-wrap: balance; }
+  figure.shot { margin: 0 0 20px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg-card); }
+  figure.shot img { display: block; width: 100%; height: auto; }
+  figure.shot figcaption { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 11.5px; color: var(--text-faint); padding: 8px 12px; border-top: 1px solid var(--line-soft); }
+
+  .interp {
+    background: var(--bg-raised); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0;
+    padding: 14px 18px; margin-bottom: 20px; font-size: 15.5px; color: var(--text);
+  }
+  .interp .label { display: block; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+
+  .qblock { margin-bottom: 14px; }
+  .qblock .qmain { font-size: 16.5px; font-weight: 600; margin: 0 0 4px; }
+  .qblock .qextra { font-size: 15px; color: var(--text-dim); margin: 6px 0 0; padding-left: 16px; border-left: 2px solid var(--line); }
+
+  .answer { margin-top: 16px; }
+  .answer .label { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); display: block; margin-bottom: 6px; }
+  .answer textarea {
+    width: 100%; min-height: 74px; resize: vertical; background: var(--answer-bg);
+    border: 1px dashed var(--line); border-radius: 8px; color: var(--text);
+    font-family: -apple-system, "Segoe UI", system-ui, sans-serif; font-size: 15px; padding: 12px 14px;
+  }
+  .answer textarea:focus { outline: none; border-color: var(--accent); border-style: solid; }
+  .answer textarea::placeholder { color: var(--text-faint); }
+
+  section.noshow {
+    background: var(--bg-card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 20px 22px; margin: 48px 0;
+  }
+  section.noshow h2 { font-size: 20px; margin: 0 0 10px; }
+  section.noshow p { color: var(--text-dim); font-size: 15px; }
+
+  footer.end { margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--line); color: var(--text-faint); font-size: 13.5px; }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f7f5f1; --bg-raised: #efece5; --bg-card: #ffffff;
+      --line: #ddd8cd; --line-soft: #e6e2d8; --text: #262319;
+      --text-dim: #5c5748; --text-faint: #938d7c; --accent: #a8752a;
+      --answer-bg: #fdfcf9;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16181d; --bg-raised: #1e2128; --bg-card: #1b1e24;
+    --line: #2c3038; --line-soft: #24272e; --text: #ece9e2;
+    --text-dim: #a6a29a; --text-faint: #6f6c66; --accent: #d9a441; --answer-bg: #101216;
+  }
+  :root[data-theme="light"] {
+    --bg: #f7f5f1; --bg-raised: #efece5; --bg-card: #ffffff;
+    --line: #ddd8cd; --line-soft: #e6e2d8; --text: #262319;
+    --text-dim: #5c5748; --text-faint: #938d7c; --accent: #a8752a; --answer-bg: #fdfcf9;
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="shell">
+    <div class="eyebrow">MNQ iFVG · Batch A2 · Runda potwierdzenia</div>
+    <h1>Trzy screeny. Cztery pytania.</h1>
+    <p class="lede">Claude wykorzystał pełny przegląd 130 screenów z Wave A (nie szukał nowych) i znalazł dwa obiecujące przykłady Continuation Model oraz jeden niepewny przykład dla "za późnej" kontynuacji. Dla porównania modeli stopa (EX-08) nie znaleziono żadnego materiału — patrz pytanie na dole strony, bez obrazka.</p>
+    <div class="howto">
+      <strong>Jak to zrobić:</strong>
+      <ol>
+        <li>Przewiń w dół, przeczytaj interpretację pod każdym screenem.</li>
+        <li>Odpowiedz krótko — jedno zdanie zwykle wystarczy.</li>
+        <li>Pola tekstowe nie zapisują się same — przepisz odpowiedzi do <code>40_V2_BATCH_A2_ADAM_CONFIRMATION_PACKET.md</code> albo napisz je wprost w rozmowie z Claude.</li>
+        <li>Na końcu wróć do Claude i napisz <strong>GOTOWE</strong>.</li>
+      </ol>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+
+  <section class="example" id="ex09a">
+    <div class="exhead">
+      <span class="idx">01 / 03</span>
+      <span class="tag tag-ex09">EX-09</span>
+    </div>
+    <h2 class="exname">Continuation Model — kandydat z pełną sekwencją</h2>
+    <figure class="shot">
+      <img src="01_EX-09_CONTINUATION_PRIMARY.png" alt="Continuation Model, pelna sekwencja, 26.01.2026">
+      <figcaption>26.01.2026 · Notion: Profit, RR=1.38, Confluence "15min FVG, 5min FVG" (bez jawnego tagu Continuation Model)</figcaption>
+    </figure>
+    <div class="interp">
+      <span class="label">Claude interpretuje ten wykres tak</span>
+      Widoczna cała sekwencja: zamieciony poziom na starcie + gwałtowna świeca (sweep + displacement), pierwsza noga w górę, cofnięcie do strefy FVG, nowa strefa IFVG (BE), kontynuacja do nowych maksimów. To pasuje strukturalnie do definicji Continuation Model z materiałów mentora.
+    </div>
+    <div class="qblock">
+      <p class="qmain">Czy to rzeczywiście przykład Continuation Model w Twoim rozumieniu?</p>
+      <p class="qextra">Czy początkowy ruch (sweep + displacement na starcie wykresu) był Twoją własną transakcją, czy tylko obserwowanym ruchem rynku?</p>
+    </div>
+    <div class="answer">
+      <span class="label">Odpowiedź Adama</span>
+      <textarea placeholder="np. Tak, dokładnie to."></textarea>
+    </div>
+  </section>
+
+  <section class="example" id="ex09b">
+    <div class="exhead">
+      <span class="idx">02 / 03</span>
+      <span class="tag tag-ex09">EX-09</span>
+    </div>
+    <h2 class="exname">Continuation Model — kandydat z jawnym tagiem Notion</h2>
+    <figure class="shot">
+      <img src="02_EX-09_CONTINUATION_SECONDARY.png" alt="Continuation Model, jawny tag Notion, 18.02.2026">
+      <figcaption>18.02.2026 · Notion: Profit, RR=1, Confluence "15min FVG, 3min IFVG, CONTINUATION MODEL"</figcaption>
+    </figure>
+    <div class="interp">
+      <span class="label">Claude interpretuje ten wykres tak</span>
+      Ten dzień ma jawny tag "CONTINUATION MODEL" wprost w Notion — jedyny taki w całym zbiorze 130 screenów. Wizualnie: strefa IFVG, poziom 15min, BE, czysta kontynuacja trendu. Sekwencja mniej kompletna niż powyższy przykład (nie widać wyraźnie początku ruchu w kadrze).
+    </div>
+    <div class="qblock">
+      <p class="qmain">Czy ten przykład, tagowany przez Ciebie jako Continuation Model, jest reprezentatywny dla tego setupu?</p>
+    </div>
+    <div class="answer">
+      <span class="label">Odpowiedź Adama</span>
+      <textarea placeholder="np. Tak / Nie, bo..."></textarea>
+    </div>
+  </section>
+
+  <section class="example" id="ex10">
+    <div class="exhead">
+      <span class="idx">03 / 03</span>
+      <span class="tag tag-ex10">EX-10</span>
+    </div>
+    <h2 class="exname">"Za późna" kontynuacja — niepewny kandydat</h2>
+    <figure class="shot">
+      <img src="03_EX-10_TENTATIVE_CANDIDATE.png" alt="Niepewny kandydat EX-10, 01.05.2026">
+      <figcaption>01.05.2026 · Notion: Loss, RR=1.5, Confluence "1 min IFVG"</figcaption>
+    </figure>
+    <div class="interp">
+      <span class="label">Claude interpretuje ten wykres tak</span>
+      Rajd do poziomu "$$$", wejście w strefę FVG, próba odbicia, potem gwałtowny spadek przez tę strefę do nowych minimów. <strong>Ważne zastrzeżenie:</strong> to była transakcja zagrana i przegrana — NIE jest to udokumentowany przypadek, w którym świadomie odpuściłeś setup jako "za późny". Żaden z 130 screenów nie pokazuje jawnie takiej rezygnacji (zrzut "przed" bez wejścia, z komentarzem).
+    </div>
+    <div class="qblock">
+      <p class="qmain">Czy pamiętasz konkretny trade lub sytuację, którą świadomie odpuściłeś, bo wyglądała na "za późną" kontynuację?</p>
+      <p class="qextra">Czy ten konkretny trade z 01.05.2026 miał z tym coś wspólnego, czy to po prostu zwykła strata?</p>
+    </div>
+    <div class="answer">
+      <span class="label">Odpowiedź Adama</span>
+      <textarea placeholder="np. Nie pamiętam konkretnego / Tak, to było..."></textarea>
+    </div>
+  </section>
+
+  <section class="noshow">
+    <h2>EX-08 — Porównanie modeli stopa (bez obrazka)</h2>
+    <p>Przeszukano pełny zbiór 130 screenshotów — żaden nie zawiera jawnie oznaczonego modelu stopa ani dwóch trade'ów porównujących różne modele. Materiały mentora opisują trzy modele koncepcyjnie (Fail Stop, Swing Stop, Narrow Stop), ale to nie są Twoje własne, udokumentowane przykłady.</p>
+    <p class="qmain" style="font-size:16px; font-weight:600; margin-top:16px;">Czy pamiętasz dwa konkretne trade'y, gdzie świadomie użyłeś innego modelu stopa niż zwykle — i/lub sytuację, którą odpuściłeś, bo jedyny logiczny stop był za szeroki? Jeśli tak, podaj w przybliżeniu datę lub opisz sytuację — Claude znajdzie odpowiedni screen.</p>
+    <div class="answer">
+      <span class="label">Odpowiedź Adama</span>
+      <textarea placeholder="np. Nie mam takiego przykładu w tym zbiorze / Szukaj daty..."></textarea>
+    </div>
+  </section>
+
+  <footer class="end">
+    Wygenerowano z Batch A2 (materiał wybrany z istniejącego przeglądu 130/130 screenów Wave A, nie z nowych screenów). Pełne dane w <code>39_V2_BATCH_A2_CANDIDATE_RANKING.md</code>. Odpowiedzi zapisz w <code>40_V2_BATCH_A2_ADAM_CONFIRMATION_PACKET.md</code> lub napisz wprost do Claude.
+  </footer>
+
+</div>
+
+</body>
+</html>

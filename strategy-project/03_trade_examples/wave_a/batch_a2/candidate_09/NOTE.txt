@@ -1,0 +1,56 @@
+KANDYDAT: EX-09 (Continuation Model - poprawny przyklad) - PRIMARY
+
+=== PRIMARY: EX-09_PRIMARY_2026-01-26_full_sequence.png ===
+Data: 2026-01-26
+Dopasowanie Notion: WYSOKA (1 screen = 1 wpis tego dnia)
+Wpis Notion: Profit, RR=1.38, Confluence="15min FVG, 5min FVG"
+(Nazwa pliku zrodlowego "26.01.2026 Continuation Model.png" - hipoteza
+robocza z nazwy pliku, NIE potwierdzona jawnym tagiem CONTINUATION MODEL
+w Confluence.)
+
+CO NAPRAWDE WIDAC NA WYKRESIE (obserwacja Claude, nie wypowiedz Adama):
+1. Poczatek: wyraznie zamieciety niski poziom "15min" (ok. 09:20), zaraz
+   potem gwaltowna, pionowa swieca w gore - to wyglada jak sweep +
+   displacement, poczatkowa noga ruchu.
+2. Kontynuacja w gore do lokalnego szczytu.
+3. Cofniecie (retracement) w strefe oznaczona "5min"/"15min" (poziomy FVG),
+   ceny konsoliduja sie w tej strefie.
+4. Nowa strefa "IFVG" tworzy sie na tym cofnieciu, oznaczona etykieta "BE".
+5. Kontynuacja w gore do nowych maksimow po wyjsciu z IFVG.
+
+Zestawienie z definicja mentora (04_GLOSSARY.md, 01_STRATEGY_MAP_v0.1.md #8):
+"Po zakonczonym Reversal Model, jesli cena dalej sie przemieszcza (displace),
+nastepuje retracement do equilibrium (50%) i/lub FVG, nowy FVG na tej nodze
+zostaje odwrocony (iFVG), celujac w kolejna plynnosc." Ten screen pasuje
+STRUKTURALNIE do wszystkich piec elementow sekwencji: wczesniejszy
+reversal/displacement -> pierwsza noga -> cofniecie do FVG -> nowe IFVG ->
+kolejna okazja do wejscia. To NAJPELNIEJSZA sekwencja Continuation Model
+znaleziona w calym zbiorze 130 screenow.
+
+KLASYFIKACJA: POSITIVE / REPRESENTATIVE (wg oceny Claude na podstawie
+zgodnosci ze specyfikacja mentora) - ALE NIEPOTWIERDZONA WPROST PRZEZ ADAMA.
+Wynik Profit RR=1.38 zanotowany, ale NIE jest traktowany jako dowod
+poprawnosci procesu (zgodnie z zasada Adama).
+
+CZEGO NIE WIEMY:
+- czy Adam faktycznie mysla o tym jako o Continuation Model w momencie
+  wejscia, czy to tylko wizualne podobienstwo zauwazone przez Claude
+- czy poczatkowa noga (sweep+displacement) byla WLASNA transakcja Adama,
+  czy tylko zaobserwowanym ruchem (zgodnie z definicja EX-09 z Dokumentu 32,
+  "niekoniecznie zagrany przez Adama" jest dopuszczalne)
+- dokladny entry/stop/target
+
+=== SECONDARY: EX-09_SECONDARY_2026-02-18_journal_tagged.png ===
+Data: 2026-02-18
+Dopasowanie Notion: WYSOKA (1:1) - Profit, RR=1, Confluence="15min FVG,
+3min IFVG, CONTINUATION MODEL" - JEDYNY z dwoch kandydatow z JAWNYM tagiem
+"CONTINUATION MODEL" wprost w Notion (nie tylko w nazwie pliku).
+
+Co widac: IFVG zone, poziom "15min", etykieta BE, czysta kontynuacja
+trendu wzrostowego do nowych maksimow. Mniej kompletna sekwencja niz
+PRIMARY (nie widac wyraznie poczatkowego sweepu/reversalu na lewej
+krawedzi kadru - wykres zaczyna sie juz w trakcie ruchu w gore).
+
+KLASYFIKACJA: POSITIVE / REPRESENTATIVE - silniejsze dopasowanie do Notion
+(jawny tag CONTINUATION MODEL), slabsze pokazanie pelnej sekwencji niz
+PRIMARY. Dwa niezalezne, wzajemnie uzupelniajace sie przyklady.
