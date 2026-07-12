@@ -44,7 +44,7 @@ Techniczny plan budowy CORE V2 (Dokument 43), podzielony na duże, logiczne fazy
 
 **Działania:**
 - Zdefiniować typy/UDT dla: FVG (bull/bear, ze stanem mitygacji), setup candidate (stan maszyny M1, `reactionSource`), trade record (agregacja tagów M1–M6).
-- Zdefiniować enumy: `ReactionSource` (`SWEEP`/`FVG_DELIVERY`), `StopMode` (3 wartości, jak V1), `TargetMode` (`NEAREST_LIQUIDITY_INCL_FVG`/`FIXED_R`), `HtfContextTag` (4 wartości).
+- Zdefiniować enumy: `ReactionSource` (`SWEEP`/`FVG_DELIVERY_SHADOW`, zgodnie z Dokumentem 42 Korekta 1 — nazwa jawnie zawiera `SHADOW`, ponieważ ta wartość nigdy nie generuje realnego wejścia w CORE), `StopMode` (3 wartości, jak V1), `TargetMode` (`NEAREST_LIQUIDITY_INCL_FVG`/`FIXED_R`), `TargetRole` (`PRIMARY_TARGET`/`INTERMEDIATE_TARGET`/`REACTION_ZONE`/`OBSTACLE`, Korekta 2), `HtfContextTag` (4 wartości), `ContextMode` (`INFORMATIONAL_CONTEXT_ONLY`, Korekta 4).
 - Zaszkicować maszynę stanów M1 (§7–8 Dokumentu 43) jako pustą strukturę stanów bez warunków przejścia (warunki — FAZA 2).
 - Zbudować szkielet debug table (M7) z pustymi/placeholder polami.
 - Wbudować `contextTimeframe` input i szkielet `request.security()` wywołania (bez logiki proxy — FAZA 2).
@@ -78,7 +78,7 @@ Techniczny plan budowy CORE V2 (Dokument 43), podzielony na duże, logiczne fazy
 
 **Co można wykonać razem (w jednej większej sesji/commit):** M1 Ścieżka A (czysta regresja do V1) + M2 + M3 + M4 + M5 mogą być zbudowane razem jako "rdzeń zgodny z V1", ponieważ to w praktyce przeniesienie już zwalidowanej logiki V1 do nowego szkieletu — niskie ryzyko, wysoka pewność.
 
-**Co wymaga osobnej, izolowanej kontroli:** M1 Ścieżka B (`FVG_DELIVERY`) — to jedyna **nowa** logika decyzyjna niepotwierdzona regresją do V1. Musi być zbudowana i przetestowana **osobno**, z osobnym raportem porównawczym (ile dodatkowych sygnałów, jakie ich cechy) przed połączeniem z resztą. M6 (HTF tag) — osobna kontrola tylko po to, by potwierdzić kryterium akceptacji "usunięcie M6 nie zmienia wyników tradingowych" (Dokument 43, M6 pkt 29).
+**Co wymaga osobnej, izolowanej kontroli:** M1 Ścieżka B (`FVG_DELIVERY_SHADOW`, Dokument 42 Korekta 1) — to jedyna **nowa** logika detekcyjna niepotwierdzona regresją do V1, i **z definicji nigdy nie wywołuje `strategy.entry()`** w tej fazie ani w żadnej kolejnej fazie tego dokumentu (FAZA 2–6). Musi być zbudowana i przetestowana **osobno**, z osobnym raportem porównawczym (ile dodatkowych zdarzeń diagnostycznych, jakie ich cechy) przed połączeniem z resztą. Promocja Ścieżki B do ścieżki generującej realne wejścia **nie jest częścią żadnej fazy w tym dokumencie** — wymaga osobnej, przyszłej prerejestracji i testu, poza zakresem FAZ 0–6. M6 (HTF tag) — osobna kontrola tylko po to, by potwierdzić kryterium akceptacji "usunięcie M6 nie zmienia wyników tradingowych" (Dokument 43, M6 pkt 29).
 
 **Pliki:** `strategy-project/03_pine_v2/MNQ_iFVG_V2_Core.pine` (rozbudowywany), `IMPLEMENTATION_NOTES_V2.md` (log per moduł).
 
@@ -122,10 +122,11 @@ Techniczny plan budowy CORE V2 (Dokument 43), podzielony na duże, logiczne fazy
 
 **Działania:**
 - **Przed uruchomieniem:** zapisać z góry ustalone okno (np. to samo Jun 8 – Jul 10 2026, 3m, sample już użyty jako `PRIMARY FROZEN RESEARCH CONTROL` w badaniach BE V1, Dokument 14) — **zamrożone przed odczytem wyniku**.
-- Uruchomić pełny CORE V2 (obie ścieżki M1, wszystkie moduły) na tym oknie.
-- Raportować **wszystkie metryki** (Net PnL, PF, win rate, drawdown, liczba trade'ów per `reactionSource`, exit-reason breakdown) — **nie tylko PnL**.
-- Analiza mechanizmów: ile sygnałów z Ścieżki B (FVG delivery) w porównaniu do Ścieżki A; czy `htfContextTag` koreluje z wynikiem (tylko obserwacja, **nie** podstawa do dodania filtra teraz); rozkład `primaryDolType` (HIGH_LOW vs. FVG_ZONE).
-- **Zakaz:** żadna zmiana parametrów po zobaczeniu wyniku tej fazy bez nowego, osobnego, oznaczonego etapu.
+- Uruchomić pełny CORE V2 na tym oknie **osobno dla każdego z trzech modeli stopa** (`STOP_MODE_IFVG_FAR_EDGE`, `STOP_MODE_INVERSION_CANDLE_WICK`, `STOP_MODE_STRUCTURE_BODY`) jako trzy niezależne, wcześniej ustalone kohorty (Dokument 42 Korekta 3, Dokument 43 M2) — **zabronione** jest uruchomienie wszystkich trzech i wybranie "najlepszego" po zobaczeniu wyników; wszystkie trzy raportowane w tym samym dokumencie.
+- Ścieżka B (`FVG_DELIVERY_SHADOW`) uczestniczy w przebiegu wyłącznie jako logowanie diagnostyczne — **nie generuje trade'ów** w żadnej z trzech kohort (Dokument 42 Korekta 1).
+- Raportować **wszystkie metryki** (Net PnL, PF, win rate, drawdown, liczba trade'ów per `reactionSource`, exit-reason breakdown) — **nie tylko PnL** — osobno dla każdej kohorty stopa.
+- Analiza mechanizmów: liczba zdarzeń diagnostycznych Ścieżki B (FVG delivery shadow) w porównaniu do liczby realnych trade'ów Ścieżki A; czy `htfContextTag` koreluje z wynikiem (tylko obserwacja, **nie** podstawa do dodania filtra teraz); rozkład `primaryDolType` (HIGH_LOW vs. FVG_ZONE), z jawnym przypomnieniem `MECHANICAL_PROXY_DOL != ADAM_NARRATIVE_DOL` (Dokument 42 Korekta 2) w treści raportu.
+- **Zakaz:** żadna zmiana parametrów po zobaczeniu wyniku tej fazy bez nowego, osobnego, oznaczonego etapu; zakaz wyboru "zwycięskiego" modelu stopa post-hoc.
 
 **Pliki:** nowy `strategy-project/04_results/47_V2_DEVELOPMENT_BACKTEST_REPORT.md` (numer do potwierdzenia).
 
@@ -193,4 +194,4 @@ Techniczny plan budowy CORE V2 (Dokument 43), podzielony na duże, logiczne fazy
 
 ## Status
 
-`V2_IMPLEMENTATION_AND_VALIDATION_PLAN_COMPLETE_7_PHASES_0_TO_6_NO_CODE_WRITTEN_ANTI_OVERFITTING_RULES_EXPLICIT`
+`V2_IMPLEMENTATION_AND_VALIDATION_PLAN_CORRECTED_AFTER_6_ADAM_CORRECTIONS_7_PHASES_0_TO_6_NO_CODE_WRITTEN_ANTI_OVERFITTING_RULES_EXPLICIT_STOP_COHORTS_SEPARATE_FVG_DELIVERY_SHADOW_NEVER_TRADES`

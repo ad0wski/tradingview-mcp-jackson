@@ -14,6 +14,33 @@ Wygrany trade nie jest dowodem poprawności. Przegrany trade nie jest dowodem b�
 
 ---
 
+## ADAM ACCEPTANCE AND IMPLEMENTATION GATE
+
+**Status: WARUNKOWO ZAAKCEPTOWANE, BRAMKA OTWARTA PO WŁĄCZENIU SZEŚCIU KOREKT.**
+
+Adam zaakceptował ogólny podział CORE/OPTIONAL/LATER RESEARCH/OUT OF SCOPE z tego dokumentu, **wyłącznie łącznie** z sześcioma korektami technicznymi opisanymi niżej (Sekcja 0.1). Akceptacja bez korekt nie obowiązuje — korekty nie są kosmetyczne, zmieniają realny status operacyjny dwóch elementów CORE (ścieżka FVG delivery, mechaniczny DoL).
+
+**Zakres zaakceptowany warunkowo (podsumowanie Adama, zgodny z tym dokumentem po korektach):**
+- CORE: rdzeń iFVG/Reversal (body close required, wick insufficient); dwie koncepcyjnie poprawne ścieżki źródła reakcji (sweep AKTYWNA, FVG delivery SHADOW — patrz Korekta 1); rozdzielenie context/execution timeframe; minimalny HTF context (informacyjny); mechaniczny, jawnie uproszczony proxy DoL (patrz Korekta 2); FVG jako możliwy element katalogu targetów; trzy modele stopa mentora bez automatycznego selektora, wybierane na poziomie konfiguracji (patrz Korekta 3); bazowy Break-Even ~1R na entry price; primary new-entry window 09:30–11:00 NY; zarządzanie już otwartą pozycją po 11:00 dozwolone.
+- OPTIONAL: Continuation Model jako późniejszy moduł V2.x; kontekstowe triggery BE; partiale; miękkie liczniki/cooldown; ręczna informacja o newsach.
+- LATER RESEARCH: automatyczny selektor modelu stopa; granica "za późno" dla Continuation; zaawansowany narracyjny DoL; momentum/chop jako operacyjne filtry.
+- OUT OF SCOPE: automatyczne rozpoznawanie revenge trade; modelowanie emocji; pełny automatyczny kalendarz newsów; zaawansowana dyskrecja/market experience.
+
+**Wszystkie sześć korekt zostało włączonych do Dokumentów 42–45 (ten etap). Po ich włączeniu bramka implementacji zostaje otwarta dla FAZY 0 i FAZY 1 (ochrona V1 + szkielet), ale NIE dla FAZY 2 (pełne moduły CORE) — ta wymaga osobnego, jawnego potwierdzenia po przejrzeniu szkieletu.**
+
+### 0.1 Sześć korekt technicznych Adama — zastosowane w tym etapie
+
+| # | Korekta | Zastosowana w | Skrót |
+|---|---|---|---|
+| 1 | FVG delivery nie może oznaczać dowolnego FVG | Sekcja 1 (ten dokument), Dokument 43 M1, Dokument 45 Hipoteza 1 | Ścieżka B = `SHADOW / DIAGNOSTIC PATH`, nie aktywny trigger — brak kodowalnej definicji "ważnego" FVG w materiałach mentora, potwierdzone ponownym przeszukaniem |
+| 2 | Mechaniczny DoL nie jest DoL Adama | Sekcja 2.6 (ten dokument), Dokument 43 M3 | `MECHANICAL_PROXY_DOL != ADAM_NARRATIVE_DOL`, jawna deklaracja w każdym raporcie; role `PRIMARY_TARGET`/`INTERMEDIATE_TARGET`/`REACTION_ZONE`/`OBSTACLE` rozdzielone |
+| 3 | Manualny model stopa a ograniczenia backtestu | Sekcja 2.8 (ten dokument), Dokument 43 M2 | `CONFIGURATION-LEVEL SELECTION`, nie per-trade historical manual selection; każdy model = osobna kohorta |
+| 4 | Context timeframe vs. execution timeframe | Sekcja 2.4/2.5 (ten dokument), Dokument 43 M6 | `ContextMode = INFORMATIONAL_CONTEXT_ONLY`, jawna nazwa, brak twierdzenia o pełnej logice MTF |
+| 5 | Continuation Model | Sekcja 2.3 (ten dokument) | Bez zmian — potwierdzone: `OPTIONAL / V2.x`, nie w pierwszym prototypie, bez filtra "za późno" |
+| 6 | Break-Even | Sekcja 2.9 (ten dokument) | Bez zmian — jeden deterministyczny model bazowy (~1R, entry price, brak domyślnego offsetu), kontekstowe triggery pozostają OPTIONAL |
+
+---
+
 ## 1. KONTROLA NIESPÓJNOŚCI: "Reversal + sweep" → poprawka nazewnictwa
 
 **Ustalenie:** sformułowanie "rdzeń Reversal+sweep" z poprzedniego podsumowania (po Dokumencie 41) było **skrótem językowym, nie świadomą decyzją architektoniczną** — i było nieprecyzyjne. Zostaje niniejszym poprawione.
@@ -30,9 +57,20 @@ Wygrany trade nie jest dowodem poprawności. Przegrany trade nie jest dowodem b�
 
 **Jak zrobić to minimalnie, bez nadmiernej rozbudowy:** obie ścieżki **konwergują do tego samego mechanizmu iFVG/entry** (M1 w Dokumencie 43) — różni je tylko **warunek wejścia do stanu "FVG zablokowany"**: Ścieżka A wymaga uprzedniego potwierdzonego sweepu; Ścieżka B pozwala wejść do tego stanu bezpośrednio, gdy tworzy się FVG i następuje reakcja ceny od niego, **bez** wymogu sweepu. To jedna dodatkowa gałąź warunku wejścia do istniejącego stanu, nie nowa maszyna stanów.
 
-**Uczciwe zastrzeżenie:** mentor i Adam nie zdefiniowali mechanicznie, co czyni FVG "ważnym" dla Ścieżki B (`UNRESOLVED_MECHANICAL_DEFINITION`, potwierdzone w `09_FVG_IFVG_SWEEP_SPEC_v0.1.md`). Zamiast wymyślać próg "ważności", **Ścieżka B w CORE nie filtruje FVG po ważności** — każdy FVG, który otrzyma potwierdzoną inwersję (body close), jest kwalifikowalny. To świadomie ujawniona uproszczenie: V2 CORE będzie **szerszy** (więcej sygnałów) niż selektywna praktyka Adama, ponieważ brak danych do zbudowania filtra "ważności" bez zgadywania. Timeframe FVG dostarczającego (30s/1min/5min/15min/1h/4h) jest rejestrowany jako **tag informacyjny**, nie filtr — pozwala to na przyszłą analizę bez ukrytego progu.
+### KOREKTA 1 (zastosowana): Ścieżka B = SHADOW / DIAGNOSTIC PATH, nie ACTIVE
 
-**Status: `CORE`, obie ścieżki, jawnie równoważne.** Żadna nie jest domyślna/preferowana w kodzie — obie generują sygnał niezależnie, oznaczone osobnym tagiem `reactionSource`.
+**Ponowne sprawdzenie materiałów mentora** (`09_FVG_IFVG_SWEEP_SPEC_v0.1.md` całość, `01_STRATEGY_MAP_v0.1.md` §17/§23/§24, `04_GLOSSARY.md` §Obvious, §Entry Checklist Points, §Setup Grade, `07_ADAM_DECISIONS_v0.1.md` linia 813) — wynik: "FVG delivery" pojawia się w materiałach mentora **wyłącznie jako jeden z sześciu binarnych czynników checklisty** (obecne/nieobecne, bez geometrii) w dwóch niezależnych, nie łączonych systemach oceny (Entry Checklist Points, Setup Grade). **Żadna sekcja nie podaje mechanicznej, kodowalnej definicji**, co czyni FVG "ważnym" jako samodzielny trigger wejścia (brak minimalnego rozmiaru, brak wymogu liczby świec, brak progu reakcji cenowej) — termin "obvious" towarzyszący pojęciu FVG jest jawnie oznaczony przez mentora jako `UNRESOLVED` przy **każdym** wystąpieniu (`04_GLOSSARY.md` §Obvious: "no measurable definition... must not be converted into an arbitrary number").
+
+**Wniosek: materiały mentora NIE zawierają wystarczającej definicji do aktywnego zakodowania.** Zgodnie z instrukcją Adama, Ścieżka B **zostaje w architekturze**, ale jako:
+
+- **`REACTION_SOURCE_FVG_DELIVERY_SHADOW`** — stan `SetupState` przechodzi przez tę samą maszynę (`GAP_LOCKED → INVERSION_CONFIRMED`), **ale nie generuje `strategy.entry()`**.
+- Wykrywa, oznacza (`reactionSource = FVG_DELIVERY_SHADOW`) i liczy potencjalne zdarzenia (ile razy ścieżka B osiągnęłaby `INVERSION_CONFIRMED`, gdyby była aktywna) — wyłącznie do przyszłej walidacji.
+- **Ścieżka A (`REACTION_SOURCE_SWEEP`) pozostaje jedyną aktywną ścieżką wykonawczą** w pierwszym prototypie CORE — w pełni zdefiniowana, zgodna z V1, bez zmian.
+- **Żadna przyszła promocja Ścieżki B z SHADOW do aktywnego triggera nie może nastąpić bez osobnej prerejestracji i osobnego testu** — nie wystarczy "dobry wynik w shadow logu", wymagana jest nowa, jawna decyzja architektoniczna analogiczna do tego dokumentu.
+
+**Rozdzielenie potwierdzenia koncepcyjnego od gotowości operacyjnej:** koncepcja (sweep NIE jest uniwersalnie obowiązkowy) jest **`CONFIRMED_ADAM_RULE`** (warstwa 2 hierarchii źródeł, Runda 3 wywiadu) — to pozostaje prawdą i architektura V2 musi to odzwierciedlać strukturalnie (stąd Ścieżka B istnieje w kodzie, nie jest usunięta). Gotowość operacyjna (czy Ścieżka B może **wykonywać transakcje**) jest **`UNRESOLVED_MECHANICAL_DEFINITION`** (warstwa 1, brak danych do zakodowania progu) — to pozostaje nieprawdą do czasu dostarczenia definicji lub danych kalibracyjnych.
+
+**Status: `CORE` (architektura obu ścieżek jest wymagana), ale operacyjnie: Ścieżka A = `ACTIVE`, Ścieżka B = `SHADOW / DIAGNOSTIC`, nie generuje transakcji.**
 
 ---
 
@@ -55,7 +93,7 @@ Wygrany trade nie jest dowodem poprawności. Przegrany trade nie jest dowodem b�
 
 ### 2.2 Źródło reakcji: sweep / FVG delivery / oba
 
-Patrz Sekcja 1. **Decyzja: `CORE`, obie ścieżki równoważne, bez filtra ważności FVG (informacyjny tag timeframe zamiast progu).**
+Patrz Sekcja 1 (zawiera pełną Korektę 1). **Decyzja (PO KOREKCIE 1): `CORE` architektonicznie dla obu ścieżek, ale operacyjnie asymetrycznie — Ścieżka A (sweep) `ACTIVE`, Ścieżka B (FVG delivery) `SHADOW / DIAGNOSTIC PATH`, nie generuje transakcji do czasu osobnej prerejestracji i testu promocji.**
 
 ### 2.3 Continuation Model
 
@@ -87,6 +125,8 @@ Patrz Sekcja 1. **Decyzja: `CORE`, obie ścieżki równoważne, bez filtra ważn
 
 **Decyzja: `CORE` w formie minimalnej.** Architektura V2 formalnie rozróżnia dwa niezależne parametry: `executionTimeframe` (chart, na którym działa maszyna stanów — bez zmian z V1) i `contextTimeframe` (jeden konfigurowalny wyższy interwał, domyślnie H1, pobierany przez `request.security()` wyłącznie do zasilenia tagu informacyjnego z Sekcji 2.5). **Nie buduje się** pełnej hierarchii H4→H1→M15→M5 — to pozostaje `LATER RESEARCH`. Koszt: jedno wywołanie `request.security()`, brak wpływu na logikę wejścia.
 
+**KOREKTA 4 (zastosowana):** pierwsza implementacja **wyłącznie pobiera i taguje dane `contextTimeframe`** — nie zawiera żadnej logiki decyzyjnej opartej na tych danych. To jest jawnie nazwane w kodzie i dokumentacji jako `ContextMode = INFORMATIONAL_CONTEXT_ONLY` — **nie wolno twierdzić, że zaimplementowano pełną logikę multi-timeframe**, bo nie została. Wywołanie `request.security()` musi używać `barmerge.lookahead_off` (domyślne, bezpieczne) i odczytywać wyłącznie potwierdzone (zamknięte) bary wyższego interwału — zero lookahead, zero repaintingu. Zasada confirmed-bar identyczna jak w M1 (brak odczytu wnętrza nieukończonego bara `contextTimeframe`).
+
 ### 2.5 HTF context
 
 | Kryterium | Ocena |
@@ -115,10 +155,12 @@ Patrz Sekcja 1. **Decyzja: `CORE`, obie ścieżki równoważne, bez filtra ważn
 | Ryzyko błędnej automatyzacji | Wysokie, gdyby przedstawiono mechaniczny proxy jako odtworzenie rzeczywistego procesu Adama bez zastrzeżenia |
 
 **Decyzja:** rozróżnienie ról:
-- **`PRIMARY DoL` (CORE, mechaniczny proxy, jawnie oznaczony jako uproszczenie):** najbliższa istotna płynność z rozszerzonego katalogu (highs/lows + **teraz także strefy FVG**, zgodnie z potwierdzeniem mentora i Adama, że FVG jest legalną kategorią DOL) — **funkcjonalnie tożsame z istniejącym `TARGET_MODE_NEAREST_LIQUIDITY` z V1**, tylko z rozszerzonym katalogiem kandydatów. Jawnie oznaczone w kodzie i dokumentacji jako `MECHANICAL_PROXY_NOT_ADAM_NARRATIVE_DOL`.
-- **`INTERMEDIATE TARGET` / `REACTION ZONE` / `OBSTACLE` (rola FVG na drodze do celu):** **INFORMATIONAL TAG** — rejestrowane, gdy cena mija/reaguje na strefę FVG przed dotarciem do PRIMARY DoL, ale **nie zmienia** logiki wyjścia. `OPTIONAL` do przyszłej analizy.
+- **`PRIMARY_TARGET` (CORE, mechaniczny proxy, jawnie oznaczony jako uproszczenie):** najbliższa istotna płynność z rozszerzonego katalogu (highs/lows + **teraz także strefy FVG**, zgodnie z potwierdzeniem mentora i Adama, że FVG jest legalną kategorią DOL) — **funkcjonalnie tożsame z istniejącym `TARGET_MODE_NEAREST_LIQUIDITY` z V1**, tylko z rozszerzonym katalogiem kandydatów. Jawnie oznaczone w kodzie i dokumentacji jako `MECHANICAL_PROXY_NOT_ADAM_NARRATIVE_DOL`.
+- **`INTERMEDIATE_TARGET` / `REACTION_ZONE` / `OBSTACLE` (rola FVG na drodze do celu):** **INFORMATIONAL TAG** — rejestrowane, gdy cena mija/reaguje na strefę FVG przed dotarciem do PRIMARY DoL, ale **nie zmienia** logiki wyjścia. `OPTIONAL` do przyszłej analizy.
 - **`FINAL_EXTENSION_TARGET` (dalszy cel po osiągnięciu primary, EX-06 TP2/TP3):** `LATER RESEARCH` — "momentum pozostaje sprzyjające" jest `UNRESOLVED_MECHANICAL_DEFINITION` (`12_TARGET_DOL_SPEC_v0.1.md` §5, §7), zero numerycznej definicji, wysokie ryzyko overfittingu gdyby zakodowane teraz.
 - **Ręczny wybór DoL jako input:** nie wprowadzony w CORE — poza zakresem pierwszej wersji (V1 już nie ma takiej opcji, nie jest to regresja).
+
+**KOREKTA 2 (zastosowana):** Adam wprost odrzucił zasadę "zawsze wybierz najbliższą płynność" jako opis jego rzeczywistego procesu. Zapisane niniejszym jednoznacznie: **`MECHANICAL_PROXY_DOL != ADAM_NARRATIVE_DOL`.** Mechaniczny proxy: (a) nie jest dowodem odtworzenia procesu Adama; (b) nie może być przedstawiany w żadnym raporcie jako jego rzeczywisty wybór celu; (c) nie może być optymalizowany po wyniku backtestu; (d) nie zastępuje po cichu narracyjnego DoL — jest jawnie nazwanym, świadomie wybranym trybem pierwszego prototypu, potrzebnym wyłącznie do wykonania backtestu; (e) każdy raport z FAZY 4/5 (Dokument 44) musi zawierać zdanie: "target pochodzi z `MECHANICAL_PROXY_DOL`, nie jest to odtworzenie narracyjnego procesu Adama". **Brak narracyjnego DoL jest jawnym, znanym ograniczeniem Minimum Viable V2**, nie luką do ukrycia.
 
 ### 2.7 FVG jako target
 
@@ -137,6 +179,8 @@ Patrz 2.6 — **`CORE`** jako rozszerzenie katalogu kandydatów PRIMARY DoL o st
 | Ryzyko błędnej automatyzacji | Bardzo wysokie dla auto-selektora bez danych |
 
 **Decyzja:** `CORE` = trzy modele jako **ręczny input** (bez zmian z V1, `stopModeInput` pozostaje). **`LATER RESEARCH`** = automatyczny/dynamiczny selektor per-trade — jawnie **nie wchodzi do CORE** z powodu potwierdzonego braku materiału kalibracyjnego (degradacja z wcześniejszej roboczej klasyfikacji `OPTIONAL` w Dokumencie 31/41).
+
+**KOREKTA 3 (zastosowana):** "ręczny input" w Pine oznacza **`CONFIGURATION-LEVEL SELECTION`** — użytkownik wybiera jeden model stopa w ustawieniach strategii **przed** uruchomieniem, nie **`PER-TRADE HISTORICAL MANUAL SELECTION`** (Pine Strategy Tester nie ma mechanizmu ręcznego wyboru osobno dla każdej historycznej transakcji — to nie istnieje technicznie). Konsekwencje dla FAZY 4 (Dokument 44): każdy z trzech modeli stopa musi być uruchomiony jako **osobna, wcześniej ustalona kohorta testowa** (identycznie jak macierz stop/target z V1, Dokumenty 16–21) — **nie wolno** wybierać "najlepszego" modelu po obejrzeniu wyników wszystkich trzech i przedstawiać go jako rekomendowany domyślny. Wyniki każdego modelu raportowane osobno, nigdy scalane w jedną "najlepszą" liczbę. Dla przyszłego trybu wizualnego/paper tradingu (FAZA 6) można rozważyć pokazanie kilku kandydatów stopa jednocześnie z ręczną oceną Adama na żywo — ale to nie jest to samo co historyczny `strategy()` backtest, i nie wolno przedstawiać jednego jako drugiego.
 
 ### 2.9 Break-Even
 
@@ -214,16 +258,16 @@ Patrz 2.6 — **`CORE`** jako rozszerzenie katalogu kandydatów PRIMARY DoL o st
 | # | Element | Decyzja | Zmiana względem Dokumentu 31/41 |
 |---|---|---|---|
 | 1 | Rdzeń iFVG/Reversal (body close) | `CORE` | bez zmian |
-| 2 | Źródło reakcji: sweep OR FVG delivery | `CORE`, obie ścieżki równoważne | **doprecyzowane** — wcześniej ryzyko domyślnego "sweep required" |
+| 2 | Źródło reakcji: sweep OR FVG delivery | `CORE` architektonicznie; operacyjnie sweep=`ACTIVE`, FVG delivery=`SHADOW/DIAGNOSTIC` | **KOREKTA 1** — brak kodowalnej definicji "ważnego" FVG w materiałach mentora, potwierdzone ponownym przeszukaniem; Ścieżka B nie generuje transakcji do czasu osobnej promocji |
 | 3 | Continuation Model (podstawowy mechanizm) | `OPTIONAL`, V2.x, NIE w pierwszej implementacji | bez zmian (potwierdzone z Dok. 41) |
 | 3b | Continuation Model — granica "za późno" | `LATER RESEARCH` | bez zmian |
-| 4 | Context timeframe vs. execution timeframe | `CORE` (forma minimalna: 1 tag, nie pełna hierarchia) | **doprecyzowane** — wcześniej pominięte w CORE |
+| 4 | Context timeframe vs. execution timeframe | `CORE` (`ContextMode = INFORMATIONAL_CONTEXT_ONLY`, 1 tag, nie pełna hierarchia) | **KOREKTA 4** — jawna nazwa, zakaz twierdzenia o pełnej logice MTF |
 | 5 | HTF context | `INFORMATIONAL TAG` (CORE = rejestrowanie, nie filtr) | doprecyzowane |
-| 6 | Draw on Liquidity — primary | `CORE` (mechaniczny proxy, jawnie oznaczony) | bez zmian |
+| 6 | Draw on Liquidity — primary | `CORE` (`MECHANICAL_PROXY_DOL != ADAM_NARRATIVE_DOL`) | **KOREKTA 2** — jawna deklaracja w każdym raporcie, role PRIMARY/INTERMEDIATE/REACTION_ZONE/OBSTACLE rozdzielone |
 | 6b | DoL — final extension target (TP2/TP3) | `LATER RESEARCH` | bez zmian |
 | 7 | FVG jako target (rozszerzenie katalogu) | `CORE` | bez zmian |
 | 7b | FVG rola (target/intermediate/obstacle) | `INFORMATIONAL TAG` / `LATER RESEARCH` | bez zmian |
-| 8 | Stop Loss — ręczny wybór modelu | `CORE` (bez zmian z V1) | bez zmian |
+| 8 | Stop Loss — ręczny wybór modelu | `CORE` (`CONFIGURATION-LEVEL SELECTION`, nie per-trade) | **KOREKTA 3** — doprecyzowanie znaczenia "ręczny", osobne kohorty per model |
 | 8b | Stop Loss — automatyczny selektor | `LATER RESEARCH` | **degradacja z OPTIONAL** (Dok. 41) |
 | 9 | Break-Even — 1R deterministyczny | `CORE` | bez zmian |
 | 9b | BE — kontekstowe triggery | `OPTIONAL`, wyłączone domyślnie | bez zmian |
@@ -241,19 +285,19 @@ Patrz 2.6 — **`CORE`** jako rozszerzenie katalogu kandydatów PRIMARY DoL o st
 
 ---
 
-## 4. Finalny zakres CORE pierwszej implementacji (Minimum Viable V2)
+## 4. Finalny zakres CORE pierwszej implementacji (Minimum Viable V2) — PO SZEŚCIU KOREKTACH
 
 1. Rdzeń iFVG/Reversal (bez zmian z V1: klasyczny 3-świecowy FVG, oba kierunki, body-close inwersja).
-2. **Dwie równoważne ścieżki źródła reakcji**: sweep (bez zmian z V1) ORAZ FVG delivery (nowa, bez filtra ważności, tag timeframe).
-3. Context timeframe jako osobny parametr od execution timeframe, zasilający wyłącznie tag informacyjny HTF (nie filtr).
-4. Draw on Liquidity: mechaniczny "nearest liquidity" rozszerzony o strefy FVG, jawnie oznaczony jako proxy, nie narracja Adama.
-5. Stop Loss: trzy modele jako ręczny input (bez zmian z V1), brak auto-selektora.
-6. Break-Even: deterministyczne 1R (bez zmian z V1).
+2. **Dwie ścieżki źródła reakcji w architekturze, jedna aktywna**: sweep (`ACTIVE`, bez zmian z V1) ORAZ FVG delivery (`SHADOW/DIAGNOSTIC`, wykrywana i tagowana, nie generuje transakcji — Korekta 1).
+3. Context timeframe jako osobny parametr od execution timeframe (`ContextMode = INFORMATIONAL_CONTEXT_ONLY`), zasilający wyłącznie tag informacyjny HTF, zero lookahead — Korekta 4.
+4. Draw on Liquidity: mechaniczny "nearest liquidity" rozszerzony o strefy FVG, jawnie oznaczony `MECHANICAL_PROXY_DOL != ADAM_NARRATIVE_DOL` w każdym raporcie, role PRIMARY_TARGET/INTERMEDIATE_TARGET/REACTION_ZONE/OBSTACLE rozdzielone — Korekta 2.
+5. Stop Loss: trzy modele jako `CONFIGURATION-LEVEL SELECTION` (bez zmian mechaniki z V1), brak auto-selektora, każdy model = osobna kohorta testowa — Korekta 3.
+6. Break-Even: jeden deterministyczny model bazowy 1R na entry price (bez zmian z V1) — Korekta 6, bez zmian.
 7. Session: filtr nowych wejść 09:30–11:00 ET (bez zmian z V1), rozdzielony od zarządzania pozycją.
-8. Diagnostyka/tagowanie: reactionSource, HTF context tag, FVG-target-role tag, wszystkie inne pola z `01_spec/09-14` "Required Future Data Fields" możliwe do zapisania bez inwentowania progów.
+8. Diagnostyka/tagowanie: `reactionSource` (w tym `FVG_DELIVERY_SHADOW`), HTF context tag, FVG-target-role tag, wszystkie inne pola z `01_spec/09-14` "Required Future Data Fields" możliwe do zapisania bez inwentowania progów.
 
-**To, co CELOWO NIE wchodzi do pierwszej implementacji:** Continuation Model, automatyczny selektor stopa, partiale, kontekstowe BE triggery, premarket, news automation, cooldown, momentum/chop filtry, market experience.
+**To, co CELOWO NIE wchodzi do pierwszej implementacji:** Continuation Model (Korekta 5, bez zmian — `OPTIONAL/V2.x`), aktywne wykonywanie przez Ścieżkę B FVG delivery, automatyczny selektor stopa, partiale, kontekstowe BE triggery, premarket, news automation, cooldown, momentum/chop filtry, market experience.
 
 ## 5. Status
 
-`V2_MINIMUM_SCOPE_DECISION_FINAL_SWEEP_OR_FVG_DELIVERY_BOTH_CORE_CONTINUATION_DEFERRED_TO_V2X_NO_HARD_HTF_FILTER_NO_AUTO_STOP_SELECTOR_READY_FOR_CORE_SPEC`
+`V2_MINIMUM_SCOPE_DECISION_FINAL_AFTER_6_ADAM_CORRECTIONS_SWEEP_ACTIVE_FVG_DELIVERY_SHADOW_MECHANICAL_DOL_EXPLICITLY_DISCLAIMED_STOP_CONFIG_LEVEL_CONTEXT_TF_INFORMATIONAL_ONLY_IMPLEMENTATION_GATE_OPEN_FOR_PHASE_0_1`

@@ -4,23 +4,25 @@ Prerejestrowane hipotezy dla każdego **nowego** mechanizmu CORE (moduły lub po
 
 ---
 
-## Hipoteza 1 — M1 Ścieżka B: FVG Delivery jako alternatywne źródło reakcji
+## Hipoteza 1 — M1 Ścieżka B: FVG Delivery Shadow jako diagnostyczne, nie-wykonawcze źródło reakcji
 
-**Problem:** V1 wykrywa wyłącznie setupy zainicjowane sweepem. Adam potwierdził bezpośrednio (Runda 3 wywiadu), że sweep nie jest uniwersalnie obowiązkowy — istotna reakcja może pochodzić z ważnego FVG delivery, bez wcześniejszego sweepu. V1 pomija tę kategorię setupów całkowicie.
+**KOREKTA 1 (zastosowana, Dokument 42 Sekcja 1):** ponowne przeszukanie materiałów mentora (`09_FVG_IFVG_SWEEP_SPEC_v0.1.md`, `01_STRATEGY_MAP_v0.1.md` §17/§23/§24, `04_GLOSSARY.md` §Obvious/§Entry Checklist Points/§Setup Grade, `07_ADAM_DECISIONS_v0.1.md` linia 813) potwierdziło, że "FVG delivery" istnieje w materiałach mentora wyłącznie jako jeden binarny czynnik checklisty w dwóch nie-scalonych systemach ocen, bez definicji geometrycznej/mechanicznej — termin towarzyszący "Obvious" jest jawnie oznaczony `UNRESOLVED` przy każdym wystąpieniu. Ta hipoteza jest przez to **przeformułowana**: Ścieżka B jest budowana jako `SHADOW / DIAGNOSTIC PATH` — nie generuje transakcji, tylko wykrywa/taguje/liczy potencjalne zdarzenia do przyszłej walidacji. Hipoteza 1 nie jest już testem "czy Ścieżka B daje dobre sygnały wejścia" (bo Ścieżka B nie wchodzi w transakcje w tym etapie) — jest testem **jakościowej bramki dla przyszłej decyzji o promocji**.
 
-**Reguła:** setup jest ważny (przechodzi do stanu `GAP_LOCKED`), jeśli cena reaguje od FVG (dotyka strefy i odbija się zgodnie z kierunkiem FVG) — niezależnie od tego, czy poprzedził go potwierdzony sweep.
+**Problem:** V1 wykrywa wyłącznie setupy zainicjowane sweepem. Adam potwierdził bezpośrednio (Runda 3 wywiadu), że sweep nie jest uniwersalnie obowiązkowy — istotna reakcja może pochodzić z ważnego FVG delivery, bez wcześniejszego sweepu. V1 pomija tę kategorię setupów całkowicie, ale brak kodowalnej definicji "ważnego" FVG delivery uniemożliwia bezpieczne przełączenie tej ścieżki na wykonywanie transakcji już teraz.
 
-**Mechanizm:** identyczny dalszy ciąg co Ścieżka A (potwierdzona inwersja przez body close, ten sam M2/M3/M4) — różni się tylko warunek wejścia do `GAP_LOCKED`.
+**Reguła:** setup jest oznaczany jako zdarzenie Ścieżki B (przechodzi przez `GAP_LOCKED → INVERSION_CONFIRMED`, ale **nie** do `ENTRY_SIGNALED`), jeśli cena reaguje od FVG (dotyka strefy i odbija się zgodnie z kierunkiem FVG) — niezależnie od tego, czy poprzedził go potwierdzony sweep. Zdarzenie jest zapisywane z `reactionSource=FVG_DELIVERY_SHADOW` i `wouldHaveEnteredShadow=true`, ale `strategy.entry()` **nigdy** nie jest wywoływane dla tej ścieżki.
 
-**Oczekiwany efekt jakościowy:** Ścieżka B generuje **dodatkowe** sygnały wejścia, niewykrywalne przez V1, oznaczone osobnym tagiem `reactionSource=FVG_DELIVERY`. Oczekuje się, że te sygnały będą liczniejsze niż Ścieżka A (brak filtra ważności FVG — patrz Dokument 43, Non-goals), ale nie ma oczekiwania co do ich jakości/PnL — hipoteza dotyczy **istnienia mechanizmu**, nie jego rentowności.
+**Mechanizm:** identyczny dalszy ciąg co Ścieżka A (potwierdzona inwersja przez body close, ta sama logika M2/M3/M4 liczona hipotetycznie dla celów logu) — różni się warunkiem wejścia do `GAP_LOCKED` oraz twardym gate'em przed `ENTRY_SIGNALED`.
 
-**Falsyfikator:** jeśli w FAZIE 4 (development backtest) Ścieżka B generuje sygnały, które przy ręcznej inspekcji (Adam lub Claude porównujący z definicją mentora) **systematycznie nie przypominają** prawdziwych FVG-delivery reversals (np. w większości przypadków to szum/mikro-FVG bez żadnej realnej reakcji cenowej) — hipoteza o użyteczności tego mechanizmu **bez dalszego filtra** zostaje odrzucona, mechanizm wraca do `LATER RESEARCH` do czasu zdefiniowania progu "ważności" FVG.
+**Oczekiwany efekt jakościowy:** Ścieżka B generuje **dodatkowe zdarzenia diagnostyczne** (nie transakcje), niewykrywalne przez V1, oznaczone tagiem `reactionSource=FVG_DELIVERY_SHADOW`. Oczekuje się, że tych zdarzeń będzie więcej niż realnych trade'ów Ścieżki A (brak filtra ważności FVG — patrz Dokument 43, Non-goals), ale nie ma oczekiwania co do ich "jakości/PnL" — Ścieżka B nie ma PnL, bo nie handluje. Hipoteza dotyczy **istnienia i jakościowej wiarygodności mechanizmu detekcji**, nie jego rentowności.
 
-**Kryterium odrzucenia:** odrzucenie **nie** jest oparte na PnL Ścieżki B. Jest oparte na jakościowej ocenie, czy wygenerowane sygnały odpowiadają definicji mentora/Adama (reakcja od "ważnego" FVG), niezależnie od tego, czy trade'y wygrały czy przegrały.
+**Falsyfikator:** jeśli w FAZIE 4 (development backtest) Ścieżka B generuje zdarzenia, które przy ręcznej inspekcji (Adam lub Claude porównujący z definicją mentora) **systematycznie nie przypominają** prawdziwych FVG-delivery reversals (np. w większości przypadków to szum/mikro-FVG bez żadnej realnej reakcji cenowej) — hipoteza o użyteczności tego mechanizmu jako **przyszłego kandydata do promocji** zostaje odrzucona, mechanizm pozostaje `SHADOW` na czas nieokreślony, do czasu zdefiniowania progu "ważności" FVG w osobnym etapie.
 
-**Zakaz post-hoc:** brak filtra ważności FVG nie może zostać dodany "cichcem" po zobaczeniu złego PnL Ścieżki B — jeśli filtr ma zostać dodany, wymaga to nowego, osobnego etapu z własną hipotezą i uzasadnieniem z materiałów mentora/Adama, nie z wyniku backtestu.
+**Kryterium odrzucenia:** odrzucenie **nie** jest oparte na PnL Ścieżki B (bo go nie ma). Jest oparte na jakościowej ocenie, czy wygenerowane zdarzenia odpowiadają definicji mentora/Adama (reakcja od "ważnego" FVG). Ten falsyfikator działa wyłącznie jako **bramka dla przyszłej decyzji o promocji Ścieżki B do `ACTIVE`** — nie wpływa na nic w bieżącym zakresie CORE, bo Ścieżka B i tak nie handluje w tym etapie.
 
-**Niezmienne ustawienia przed pierwszym testem:** brak filtra ważności FVG; brak minimalnego rozmiaru FVG; brak wymogu konkretnego timeframe'u dla delivery — wszystkie te progi pozostają nieinwentowane, zamrożone jako "brak" przed FAZĄ 4.
+**Zakaz post-hoc:** brak filtra ważności FVG nie może zostać dodany "cichcem", ani promocja Ścieżki B do `ACTIVE` nie może nastąpić "cichcem" po zobaczeniu liczby/rozkładu zdarzeń shadow — promocja wymaga nowego, osobnego etapu z własną prerejestracją i uzasadnieniem z materiałów mentora/Adama, zgodnie z Dokumentem 42 Korekta 1, nigdy z wyniku backtestu.
+
+**Niezmienne ustawienia przed pierwszym testem:** brak filtra ważności FVG; brak minimalnego rozmiaru FVG; brak wymogu konkretnego timeframe'u dla delivery — wszystkie te progi pozostają nieinwentowane, zamrożone jako "brak" przed FAZĄ 4. Ścieżka B pozostaje `SHADOW` przez całą FAZĘ 4 i FAZĘ 5 bez wyjątku.
 
 ---
 
@@ -76,4 +78,4 @@ Prerejestrowane hipotezy dla każdego **nowego** mechanizmu CORE (moduły lub po
 
 ## Status
 
-`V2_PREREGISTERED_HYPOTHESES_COMPLETE_3_HYPOTHESES_ALL_FALSIFIERS_QUALITATIVE_OR_TECHNICAL_NONE_PNL_BASED`
+`V2_PREREGISTERED_HYPOTHESES_CORRECTED_AFTER_ADAM_CORRECTION_1_HYPOTHESIS_1_REFRAMED_SHADOW_DIAGNOSTIC_GATE_NOT_ENTRY_TEST_3_HYPOTHESES_ALL_FALSIFIERS_QUALITATIVE_OR_TECHNICAL_NONE_PNL_BASED`

@@ -37,12 +37,12 @@ Kompletna, implementowalna specyfikacja **wyłącznie zatwierdzonego zakresu COR
 
 **8. Przejścia stanów:**
 - `IDLE → GAP_CANDIDATE`: FVG wykryty (dowolny kierunek), niezależnie od ścieżki.
-- `GAP_CANDIDATE → GAP_LOCKED` — **DWIE alternatywne, równoważne bramki**:
-  - **Ścieżka A (`REACTION_SOURCE_SWEEP`):** potwierdzony sweep pivota (wick-through) **poprzedzający** FVG, zgodnie z logiką V1 (sweep-confirmed → FVG-locked).
-  - **Ścieżka B (`REACTION_SOURCE_FVG_DELIVERY`):** cena reaguje od FVG (dotyka strefy i odbija się w stronę zgodną z kierunkiem FVG) **bez wymaganego wcześniejszego sweepu**. Brak filtra "ważności" FVG (patrz pkt 26 Non-goals). FVG delivery timeframe (30s/1m/2m/3m/5m/15m/1h/4h — timeframe wykresu, na którym FVG powstał) zapisywany jako **tag informacyjny**, nie warunek.
-  - Obie ścieżki są wzajemnie wykluczające się per-setup (jeden setup ma dokładnie jedno źródło reakcji, zapisane w tagu `reactionSource`), ale **obie aktywne jednocześnie** w silniku — nie ma przełącznika "użyj tylko jednej".
-- `GAP_LOCKED → INVERSION_CONFIRMED`: potwierdzona inwersja — confirmed candle body close poza dalszą granicą FVG (§10.1 spec — `close[1] <= boundary and close > boundary`, symetrycznie dla bear). **Sam wick nie wystarcza** (`CONFIRMED_ADAM_RULE`).
-- `INVERSION_CONFIRMED → ENTRY_SIGNALED`: natychmiast po potwierdzeniu inwersji (`ENTRY_MODE_IMMEDIATE`, patrz M1 pkt 18).
+- `GAP_CANDIDATE → GAP_LOCKED` — **DWIE alternatywne bramki, operacyjnie ASYMETRYCZNE po Korekcie 1 (Dokument 42, Sekcja 1):**
+  - **Ścieżka A (`REACTION_SOURCE_SWEEP`), status `ACTIVE`:** potwierdzony sweep pivota (wick-through) **poprzedzający** FVG, zgodnie z logiką V1 (sweep-confirmed → FVG-locked). Jedyna ścieżka mogąca dojść do `ENTRY_SIGNALED` w pierwszym prototypie.
+  - **Ścieżka B (`REACTION_SOURCE_FVG_DELIVERY_SHADOW`), status `SHADOW / DIAGNOSTIC`:** cena reaguje od FVG (dotyka strefy i odbija się w stronę zgodną z kierunkiem FVG) **bez wymaganego wcześniejszego sweepu**. Brak filtra "ważności" FVG — materiały mentora nie zawierają kodowalnej definicji (potwierdzone ponownym przeszukaniem `09_FVG_IFVG_SWEEP_SPEC_v0.1.md`, `04_GLOSSARY.md` §Obvious, Dokument 42 Sekcja 1). Ta ścieżka przechodzi przez **całą resztę maszyny stanów** (`GAP_LOCKED → INVERSION_CONFIRMED`) identycznie jak Ścieżka A, **ale zatrzymuje się tam** — nie generuje `ENTRY_SIGNALED`, tylko loguje `wouldHaveEnteredShadow=true` z pełnym zestawem tagów, jakby weszła. FVG delivery timeframe (30s/1m/2m/3m/5m/15m/1h/4h) zapisywany jako **tag informacyjny**.
+  - Obie ścieżki są wzajemnie wykluczające się per-setup (jeden setup ma dokładnie jedno źródło reakcji, zapisane w tagu `reactionSource`), obie **wykrywane jednocześnie** w silniku — nie ma przełącznika "użyj tylko jednej" dla wykrywania, ale jest twardy gate na wykonanie (patrz niżej).
+- `GAP_LOCKED → INVERSION_CONFIRMED`: potwierdzona inwersja — confirmed candle body close poza dalszą granicą FVG (§10.1 spec — `close[1] <= boundary and close > boundary`, symetrycznie dla bear). **Sam wick nie wystarcza** (`CONFIRMED_ADAM_RULE`). Stosuje się identycznie dla obu ścieżek.
+- `INVERSION_CONFIRMED → ENTRY_SIGNALED`: **wyłącznie dla `reactionSource == REACTION_SOURCE_SWEEP`.** Dla `REACTION_SOURCE_FVG_DELIVERY_SHADOW` stan zatrzymuje się na `INVERSION_CONFIRMED` i przechodzi bezpośrednio do logowania (`SHADOW_LOGGED`), **nigdy** do `ENTRY_SIGNALED`. To jest twardy, jawny gate w kodzie (`if reactionSource == SWEEP: strategy.entry(...)`), nie przypadkowe pominięcie.
 - Dowolny stan `→ IDLE`: timeout (`maxSetupBars` przekroczony bez przejścia do kolejnego stanu) lub inwalidacja (pkt 15).
 
 **9. Warunki aktywacji:** brak istniejącej otwartej pozycji (`strategy.position_size == 0`, jak w V1, `pyramiding=0`).
@@ -71,11 +71,11 @@ Kompletna, implementowalna specyfikacja **wyłącznie zatwierdzonego zakresu COR
 
 **21. Wyjście:** stop lub target (patrz M2/M3), lub BE-stop po M4.
 
-**22. Tagi diagnostyczne (per setup/trade):** `reactionSource` (`SWEEP` / `FVG_DELIVERY`), `deliveryFvgTimeframe` (jeśli Ścieżka B), `sweepLevel` (jeśli Ścieżka A), `inversionTimestamp`, `inversionTimeframe`, `internalLiquidityTaken` (bool), pełna lista pól z `09_FVG_IFVG_SWEEP_SPEC_v0.1.md` i `10_ENTRY_TRIGGER_SPEC_v0.1.md` §6 "Required Future Data Fields" — zapisywane bez wyjątku, bez filtrowania.
+**22. Tagi diagnostyczne (per setup/trade):** `reactionSource` (`SWEEP` / `FVG_DELIVERY_SHADOW`), `deliveryFvgTimeframe` (jeśli Ścieżka B), `sweepLevel` (jeśli Ścieżka A), `inversionTimestamp`, `inversionTimeframe`, `internalLiquidityTaken` (bool), `wouldHaveEnteredShadow` (bool, tylko Ścieżka B — czy setup doszedłby do `ENTRY_SIGNALED` gdyby był aktywny), pełna lista pól z `09_FVG_IFVG_SWEEP_SPEC_v0.1.md` i `10_ENTRY_TRIGGER_SPEC_v0.1.md` §6 "Required Future Data Fields" — zapisywane bez wyjątku, bez filtrowania. Dla Ścieżki B tagi są zapisywane w logu diagnostycznym (M7), nie w rekordzie `strategy.entry()`, ponieważ transakcja nigdy nie powstaje.
 
 **23. Rysowane elementy:** FVG boxy (bull/bear, auto-tworzone/usuwane przy mitygacji, jak V1), etykiety sweep (Ścieżka A), nowa etykieta "FVG delivery" (Ścieżka B, wizualnie odróżnialna od sweep), etykiety iFVG confirmation.
 
-**24. Alerty:** `alertcondition()` dla nowego sygnału wejścia (long/short), z komunikatem zawierającym `reactionSource`, żeby Adam mógł od razu ocenić, czy zgadza się z klasyfikacją źródła reakcji.
+**24. Alerty:** `alertcondition()` dla nowego sygnału wejścia (long/short) — **wyłącznie dla `reactionSource == SWEEP`**, ponieważ tylko ta ścieżka generuje realne wejście; komunikat zawiera `reactionSource` dla jasności. Osobny, jawnie nazwany `alertcondition()` (`"FVG Delivery Shadow — diagnostic only, no trade"`) dla Ścieżki B, aby nie wprowadzać Adama w błąd, że alert oznacza realny sygnał wejścia.
 
 **25. Przypadki brzegowe:**
 - Ten sam bar generuje sygnał bull i bear jednocześnie: zachowane z V1 — udowodniona matematycznie wzajemna wykluczalność (Dokument 15, `SAME_BAR_MUTUAL_EXCLUSIVITY_PROVEN`), ale dowód wymaga ponownej weryfikacji, jeśli warunek inwersji się zmieni (nie zmienia się w tej specyfikacji, więc dowód pozostaje ważny).
@@ -86,14 +86,15 @@ Kompletna, implementowalna specyfikacja **wyłącznie zatwierdzonego zakresu COR
 
 **27. Zachowanie multi-timeframe:** M1 działa wyłącznie na `executionTimeframe` (chart timeframe). Brak odczytu innych timeframe'ów w M1 samym — HTF tag jest osobnym modułem (M6), nie wpływa na M1.
 
-**28. Non-goals:** brak filtra "ważności" FVG dla Ścieżki B (świadome uproszczenie — patrz Dokument 42 sekcja 1, "uczciwe zastrzeżenie"); brak automatycznego wyboru między Ścieżką A i B (obie aktywne zawsze); brak composite-gap merging; brak Sweep Definicji B/C (tylko wick-only, jak V1); brak V-Shape Recovery jako osobnego tagu w M1 (mogłoby być dodane jako informacyjny tag w przyszłości — `LATER RESEARCH`).
+**28. Non-goals:** brak filtra "ważności" FVG dla Ścieżki B (świadome uproszczenie — patrz Dokument 42 sekcja 1, "uczciwe zastrzeżenie"); brak automatycznego wyboru między Ścieżką A i B jako **źródeł wejścia** — Ścieżka B strukturalnie nigdy nie generuje wejścia w tej wersji (nie jest to "wybór", jest to twardy gate, patrz pkt 8); brak composite-gap merging; brak Sweep Definicji B/C (tylko wick-only, jak V1); brak V-Shape Recovery jako osobnego tagu w M1 (mogłoby być dodane jako informacyjny tag w przyszłości — `LATER RESEARCH`); brak promocji Ścieżki B do `ACTIVE` bez osobnej prerejestracji i testu (Dokument 42 Korekta 1).
 
 **29. Kryteria akceptacji:**
 - Kompilacja bez błędów.
-- Na danych historycznych V1 (ten sam symbol/okres co Dokument 01), Ścieżka A M1 **musi dać identyczne sygnały** jak V1 (regresja — potwierdza, że rozszerzenie o Ścieżkę B nie zepsuło istniejącej logiki).
-- Ścieżka B generuje dodatkowe, wcześniej niewykrywane sygnały, każdy oznaczony `reactionSource=FVG_DELIVERY`.
+- Na danych historycznych V1 (ten sam symbol/okres co Dokument 01), Ścieżka A M1 **musi dać identyczne sygnały (realne transakcje)** jak V1 (regresja — potwierdza, że rozszerzenie o Ścieżkę B nie zepsuło istniejącej logiki).
+- Ścieżka B generuje dodatkowe, wcześniej niewykrywane **zdarzenia diagnostyczne** (nie transakcje), każde oznaczone `reactionSource=FVG_DELIVERY_SHADOW` i `wouldHaveEnteredShadow=true`.
+- Zero transakcji (`strategy.entry()`) wygenerowanych przez Ścieżkę B — weryfikowalne przez porównanie liczby pozycji otwartych w `strategy()` z liczbą sygnałów `reactionSource=SWEEP`.
 - Brak sygnału wejścia przy otwartej pozycji (pyramiding=0 potwierdzone).
-- Wszystkie tagi z pkt 22 wypełnione (nie `na`) dla każdego wygenerowanego sygnału, poza jawnie dozwolonymi `UNKNOWN`.
+- Wszystkie tagi z pkt 22 wypełnione (nie `na`) dla każdego wygenerowanego sygnału/zdarzenia, poza jawnie dozwolonymi `UNKNOWN`.
 
 **30. Kryteria odrzucenia (dla fazy testów, patrz Dokument 44/45):** falsyfikator zdefiniowany w Dokumencie 45.
 
@@ -102,6 +103,8 @@ Kompletna, implementowalna specyfikacja **wyłącznie zatwierdzonego zakresu COR
 # M2 — Stop-Loss Selection (manual input)
 
 **1. Cel:** umożliwić dokładne, powtarzalne umiejscowienie stopa według jednego z trzech modeli mentora, wybieranego ręcznie przez użytkownika per-uruchomienie (nie per-trade automatycznie).
+
+**KOREKTA 3 (zastosowana, Dokument 42 Sekcja 2.8):** "wejście ręczne" oznacza w tej specyfikacji wyłącznie `CONFIGURATION-LEVEL SELECTION` — użytkownik wybiera `stopModeInput` raz, w ustawieniach strategii, przed uruchomieniem backtestu, i ten wybór obowiązuje dla **wszystkich** transakcji w danym przebiegu. To **nie** jest `PER-TRADE HISTORICAL MANUAL SELECTION` (ręczny wybór stopa dla każdego trade'u osobno, po zobaczeniu wykresu) — taki tryb nie istnieje w `strategy()` i nie jest budowany. Każdy z trzech modeli musi zostać przetestowany jako osobna, wcześniej ustalona kohorta (FAZA 4, Dokument 44) — zabronione jest wybieranie "najlepszego" modelu po zobaczeniu wyników. Przyszły tryb wizualny/paper-trading (FAZA 6) może pokazywać wiele kandydatów stopa do oceny ręcznej Adama na żywo, ale to nigdy nie jest równoważne historycznemu backtestowi `strategy()`.
 
 **2. Źródło mentora:** `01_STRATEGY_MAP_v0.1.md` §17 (Fail Stop/Swing Stop/Narrow Stop).
 
@@ -143,7 +146,9 @@ Kompletna, implementowalna specyfikacja **wyłącznie zatwierdzonego zakresu COR
 
 **3. Potwierdzenie Adama:** najbliższy poziom NIE jest automatycznie głównym DoL (Runda 4); FVG jest legalną kategorią DOL obok highs/lows; potwierdzone empirycznie w EX-06 (Dokument 40–41) — wybór celu bywa rozszerzany "w trakcie", nie z góry.
 
-**4. Założenia:** ponieważ pełna narracyjna logika wyboru DoL Adama nie da się uczciwie zakodować (brak zdefiniowanej hierarchii kategorii — `12_TARGET_DOL_SPEC_v0.1.md` §3.4, priorytet nierozstrzygnięty), M3 implementuje **wyłącznie mechaniczny proxy**, jawnie oznaczony `MECHANICAL_PROXY_NOT_ADAM_NARRATIVE_DOL` w kodzie (komentarz) i w każdym raporcie.
+**4. Założenia:** ponieważ pełna narracyjna logika wyboru DoL Adama nie da się uczciwie zakodować (brak zdefiniowanej hierarchii kategorii — `12_TARGET_DOL_SPEC_v0.1.md` §3.4, priorytet nierozstrzygnięty), M3 implementuje **wyłącznie mechaniczny proxy**, jawnie oznaczony `MECHANICAL_PROXY_DOL != ADAM_NARRATIVE_DOL` w kodzie (komentarz) i w każdym raporcie.
+
+**KOREKTA 2 (zastosowana, Dokument 42 Sekcja 2.6):** mechaniczny proxy (najbliższa płynność/highs-lows/FVG) (a) nie jest dowodem odtworzenia procesu myślowego Adama, (b) nie może być prezentowany jako jego rzeczywisty wybór celu, (c) nie może być optymalizowany pod wynik, (d) nie może po cichu zastąpić narracyjnego DoL, (e) każdy raport musi jawnie ujawniać, że cel pochodzi z proxy. Brak narracyjnego DoL jest jawnym, znanym ograniczeniem Minimum Viable V2, nie luką do ukrycia. Role obiektów płynności używają wyłącznie nazw enum: `PRIMARY_TARGET`, `INTERMEDIATE_TARGET`, `REACTION_ZONE`, `OBSTACLE` — najbliższy obiekt **nie jest automatycznie zakładany jako `PRIMARY_TARGET`** bez jawnego przypisania roli w kodzie.
 
 **5. Wejścia:** `targetModeInput` (enum: `NEAREST_LIQUIDITY_INCL_FVG` / `FIXED_R`, jak V1 rozszerzone), `fixedTargetR` (float, domyślnie 1.5, jak V1).
 
@@ -255,13 +260,15 @@ Kompletna, implementowalna specyfikacja **wyłącznie zatwierdzonego zakresu COR
 
 **1. Cel:** formalnie rozdzielić `contextTimeframe` od `executionTimeframe` i dostarczyć **czysto informacyjny** tag stanu wyższego interwału, nigdy niewpływający na ważność sygnału.
 
+**KOREKTA 4 (zastosowana, Dokument 42 Sekcja 2.4):** moduł działa w trybie `ContextMode = INFORMATIONAL_CONTEXT_ONLY` — pierwsza implementacja **wyłącznie pobiera/taguje** dane `contextTimeframe`, bez żadnej logiki decyzyjnej opartej na nich. Nazwanie zmiennej "tag HTF" nie wystarcza, jeśli dane wyższego interwału nie są faktycznie użyte — dlatego M6 musi realnie wywołać `request.security()` i wyprodukować widoczny, zapisany tag (pkt 22), a nie tylko istnieć jako placeholder. Zabronione jest twierdzenie, że zaimplementowana jest pełna logika MTF. `request.security()` **musi** używać `barmerge.lookahead_off` i odczytywać wyłącznie potwierdzone/zamknięte bary wyższego interwału — zero lookahead, zero repaint, ta sama zasada "confirmed-bar-only" co w M1.
+
 **2. Źródło mentora:** `13_BIAS_PREMIUM_DISCOUNT_SPEC_v0.1.md` §4 (robocza mapa ról timeframe'ów, `PARTIALLY_CONFIRMED`).
 
 **3. Potwierdzenie Adama:** rozdzielenie context/execution potwierdzone jako świadoma praktyka (Runda 5); brak/niejasny HTF bias **nie jest** automatycznym warunkiem odrzucenia (`CONFIRMED_ADAM_RULE`, §3 dokumentu 13).
 
 **4. Założenia:** `contextTimeframe` to **jeden**, konfigurowalny wyższy interwał (domyślnie H1) — **nie** pełna hierarchia H4→H1→M15→M5 (to `LATER RESEARCH`). Wskaźnik trendu na `contextTimeframe` jest **jawnie oznaczonym proxy** (np. cena względem prostej średniej kroczącej lub ostatnia struktura higher-high/higher-low), **nie** próbą odtworzenia rzeczywistego procesu bias Adama (który łączy wiele czynników bez jednej formuły — §2 dokumentu 13).
 
-**5. Wejścia:** `contextTimeframe` (string/timeframe, domyślnie "60"), `htfProxyMethod` (enum: `PRICE_VS_MA` / `SWING_STRUCTURE`, wybór metody proxy, jawnie oznaczonej jako uproszczenie).
+**5. Wejścia:** `contextTimeframe` (string/timeframe, domyślnie "60"), `htfProxyMethod` (enum: `PRICE_VS_MA` / `SWING_STRUCTURE`, wybór metody proxy, jawnie oznaczonej jako uproszczenie), `contextMode` (enum, w CORE zawsze zablokowany na wartość `INFORMATIONAL_CONTEXT_ONLY` — brak opcji zmiany na tryb decyzyjny/filtrujący w tej wersji).
 
 **6. Wykrywane obiekty:** cena zamknięcia i prosta MA (lub struktura swing) na `contextTimeframe`, pobrane przez `request.security()`.
 
@@ -307,7 +314,7 @@ Kompletna, implementowalna specyfikacja **wyłącznie zatwierdzonego zakresu COR
 
 **6–21.** Agregacja pól z M1–M6, bez nowej logiki decyzyjnej.
 
-**22. Tagi diagnostyczne:** pełna unia pól z M1 pkt 22, M2 pkt 22, M3 pkt 22, M4 pkt 22, M6 pkt 22 — jedna tabela per trade, eksportowalna do CSV (jak istniejące funkcje V1, jeśli dostępne, lub przez Strategy Tester List of Trades).
+**22. Tagi diagnostyczne:** pełna unia pól z M1 pkt 22, M2 pkt 22, M3 pkt 22, M4 pkt 22, M6 pkt 22 — jedna tabela per trade, eksportowalna do CSV (jak istniejące funkcje V1, jeśli dostępne, lub przez Strategy Tester List of Trades). Zdarzenia Ścieżki B (`FVG_DELIVERY_SHADOW`) prowadzone są w **osobnym** liczniku/logu diagnostycznym (nie w liście transakcji `strategy()`, bo nie są transakcjami) — minimalnie: licznik zdarzeń, ostatnie N zdarzeń z tagami z M1 pkt 22.
 
 **23. Rysowane elementy:** rozszerzona debug table (jak V1, plus nowe pola: `reactionSource`, `htfContextTag`, `primaryDolType`).
 
@@ -325,4 +332,4 @@ Kompletna, implementowalna specyfikacja **wyłącznie zatwierdzonego zakresu COR
 
 ## Status
 
-`V2_CORE_SPEC_V0.1_COMPLETE_7_MODULES_M1_DUAL_REACTION_SOURCE_M2_M3_M4_M5_REGRESSION_SAFE_M6_INFORMATIONAL_ONLY_M7_AGGREGATION_NO_CODE_WRITTEN`
+`V2_CORE_SPEC_V0.1_CORRECTED_AFTER_6_ADAM_CORRECTIONS_M1_SWEEP_ACTIVE_FVG_DELIVERY_SHADOW_M2_STOP_CONFIG_LEVEL_M3_MECHANICAL_PROXY_DOL_DISCLAIMED_M6_CONTEXT_MODE_INFORMATIONAL_ONLY_NO_CODE_WRITTEN`
