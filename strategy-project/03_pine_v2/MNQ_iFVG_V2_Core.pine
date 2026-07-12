@@ -1,0 +1,158 @@
+// This source code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+//@version=6
+
+// =============================================================================
+// MNQ iFVG Reversal Strategy V2 — CORE SKELETON
+//
+// EXPERIMENTAL — NOT VALIDATED — NOT FOR LIVE TRADING
+//
+// V1 origin: strategy-project/03_pine_v1/MNQ_iFVG_Reversal_Strategy_V1.pine
+//   frozen at commit 8a3d4dc6e7dbd9d1b33d2d44e4dcb338c951b49e
+//   SHA-256: 66ac7a0a90939494bf4e68c7b0490bdfa307429d054905cd3c7f9052f5116056
+//   (see strategy-project/04_results/46_V1_FROZEN_REFERENCE_AND_V2_FAZA0_RECORD.md)
+//
+// This is FAZA 1 (skeleton) output per strategy-project/04_results/44_V2_IMPLEMENTATION_AND_VALIDATION_PLAN.md,
+// implementing the corrected CORE spec in strategy-project/04_results/43_V2_CORE_SPEC_v0.1.md
+// (post Adam's six corrections, see 42_V2_MINIMUM_SCOPE_DECISION.md "ADAM ACCEPTANCE AND
+// IMPLEMENTATION GATE"). This file contains architecture only: enums, inputs, state
+// variables, and a diagnostics table. It deliberately contains NO real setup-detection,
+// entry, stop, target, or exit logic — that is FAZA 2, not yet authorized.
+// =============================================================================
+
+strategy("MNQ iFVG Reversal V2 [EXPERIMENTAL]", overlay = true, pyramiding = 0,
+     default_qty_type = strategy.fixed, default_qty_value = 1)
+
+// -----------------------------------------------------------------------------
+// ENUMs / constants
+// -----------------------------------------------------------------------------
+
+// Source of the reaction that initiated a setup candidate.
+// FVG_DELIVERY_SHADOW never generates a real entry in CORE (Adam Korekta 1) —
+// it is detected/tagged/counted only, see 43_V2_CORE_SPEC_v0.1.md M1.
+var string REACTION_SOURCE_SWEEP = "SWEEP"
+var string REACTION_SOURCE_FVG_DELIVERY_SHADOW = "FVG_DELIVERY_SHADOW"
+
+// Setup lifecycle state.
+var string SETUP_STATE_IDLE = "IDLE"
+var string SETUP_STATE_REACTION_FOUND = "REACTION_FOUND"
+var string SETUP_STATE_GAP_LOCKED = "GAP_LOCKED"
+var string SETUP_STATE_INVERSION_CONFIRMED = "INVERSION_CONFIRMED"
+var string SETUP_STATE_ENTRY_ACTIVE = "ENTRY_ACTIVE"
+var string SETUP_STATE_BE_ACTIVE = "BE_ACTIVE"
+var string SETUP_STATE_EXITED = "EXITED"
+var string SETUP_STATE_INVALIDATED = "INVALIDATED"
+var string SETUP_STATE_TIMED_OUT = "TIMED_OUT"
+
+// The three mentor stop models (unchanged names from V1 / mentor material).
+// Selection is CONFIGURATION-LEVEL only (Adam Korekta 3) — no automatic selector.
+var string STOP_MODEL_IFVG_FAR_EDGE = "IFVG_FAR_EDGE"
+var string STOP_MODEL_INVERSION_CANDLE_WICK = "INVERSION_CANDLE_WICK"
+var string STOP_MODEL_STRUCTURE_BODY = "STRUCTURE_BODY"
+
+// Role of a liquidity/target object. Nearest object is never auto-assumed
+// PRIMARY_TARGET (Adam Korekta 2 — MECHANICAL_PROXY_DOL != ADAM_NARRATIVE_DOL).
+var string TARGET_ROLE_PRIMARY_TARGET = "PRIMARY_TARGET"
+var string TARGET_ROLE_INTERMEDIATE_TARGET = "INTERMEDIATE_TARGET"
+var string TARGET_ROLE_REACTION_ZONE = "REACTION_ZONE"
+var string TARGET_ROLE_OBSTACLE = "OBSTACLE"
+
+// Context-timeframe operating mode. CORE always runs INFORMATIONAL_CONTEXT_ONLY
+// (Adam Korekta 4) — no decision logic is permitted to read this tag in CORE.
+var string CONTEXT_MODE_INFORMATIONAL_CONTEXT_ONLY = "INFORMATIONAL_CONTEXT_ONLY"
+
+// -----------------------------------------------------------------------------
+// Inputs
+// -----------------------------------------------------------------------------
+
+// Execution timeframe is implicitly the chart timeframe (unchanged from V1) —
+// no separate input, matches Korekta 4's "executionTimeframe = chart timeframe" rule.
+executionTimeframeLabel = timeframe.period
+
+contextTimeframeInput = input.timeframe("60", title = "Context Timeframe (informational only)",
+     group = "M6 — Context Timeframe (Korekta 4: INFORMATIONAL_CONTEXT_ONLY)")
+
+stopModelInput = input.string(STOP_MODEL_IFVG_FAR_EDGE, title = "Stop Model (configuration-level selection)",
+     options = [STOP_MODEL_IFVG_FAR_EDGE, STOP_MODEL_INVERSION_CANDLE_WICK, STOP_MODEL_STRUCTURE_BODY],
+     group = "M2 — Stop Model (Korekta 3: CONFIGURATION-LEVEL SELECTION)")
+
+sessionStartInput = input.session("0930-1100", title = "Primary Entry Session (America/New_York)",
+     group = "M5 — Session Filter")
+
+mechanicalDolProxyEnabled = input.bool(true, title = "Mechanical DoL proxy enabled (MECHANICAL_PROXY_DOL != ADAM_NARRATIVE_DOL)",
+     group = "M3 — Target / DoL (Korekta 2)")
+
+fvgDeliveryShadowModeInput = input.bool(true, title = "FVG Delivery — SHADOW mode (never generates real entries)",
+     group = "M1 — Reaction Source (Korekta 1)")
+
+debugModeInput = input.bool(true, title = "Debug Mode (safe — read-only diagnostics)", group = "Diagnostics")
+showDiagnosticsTableInput = input.bool(true, title = "Show Diagnostics Table", group = "Diagnostics")
+
+// -----------------------------------------------------------------------------
+// State variables / structures (no signal logic — FAZA 2)
+// -----------------------------------------------------------------------------
+
+var string currentSetupState = SETUP_STATE_IDLE
+var string currentReactionSource = na
+var string currentContextMode = CONTEXT_MODE_INFORMATIONAL_CONTEXT_ONLY
+var string selectedStopModel = stopModelInput
+
+// M6 informational context tag — fetched here as a skeleton placeholder only.
+// No decision logic reads this variable anywhere in this file (Korekta 4).
+contextClose = request.security(syminfo.tickerid, contextTimeframeInput, close,
+     lookahead = barmerge.lookahead_off)
+var string htfContextTag = "UNKNOWN"
+
+// Shadow-path diagnostic counters (Korekta 1) — count only, never trade.
+var int fvgDeliveryShadowEventCount = 0
+
+// -----------------------------------------------------------------------------
+// Diagnostics table (M7 skeleton)
+// -----------------------------------------------------------------------------
+
+var table diagnosticsTable = na
+
+if showDiagnosticsTableInput and barstate.islast
+    if not na(diagnosticsTable)
+        table.delete(diagnosticsTable)
+    diagnosticsTable := table.new(position.top_right, 2, 9, border_width = 1)
+
+    table.cell(diagnosticsTable, 0, 0, "V2 Version", bgcolor = color.gray)
+    table.cell(diagnosticsTable, 1, 0, "CORE SKELETON v0.1", bgcolor = color.gray)
+
+    table.cell(diagnosticsTable, 0, 1, "State", bgcolor = color.gray)
+    table.cell(diagnosticsTable, 1, 1, currentSetupState)
+
+    table.cell(diagnosticsTable, 0, 2, "Reaction Source", bgcolor = color.gray)
+    table.cell(diagnosticsTable, 1, 2, na(currentReactionSource) ? "NONE" : currentReactionSource)
+
+    table.cell(diagnosticsTable, 0, 3, "Context TF", bgcolor = color.gray)
+    table.cell(diagnosticsTable, 1, 3, contextTimeframeInput)
+
+    table.cell(diagnosticsTable, 0, 4, "Execution TF", bgcolor = color.gray)
+    table.cell(diagnosticsTable, 1, 4, executionTimeframeLabel)
+
+    table.cell(diagnosticsTable, 0, 5, "Stop Model", bgcolor = color.gray)
+    table.cell(diagnosticsTable, 1, 5, selectedStopModel)
+
+    table.cell(diagnosticsTable, 0, 6, "DoL Proxy Status", bgcolor = color.orange)
+    table.cell(diagnosticsTable, 1, 6, "MECHANICAL DOL PROXY — NOT ADAM NARRATIVE DOL")
+
+    table.cell(diagnosticsTable, 0, 7, "FVG Delivery Status", bgcolor = color.orange)
+    table.cell(diagnosticsTable, 1, 7, "FVG DELIVERY SHADOW — NON-EXECUTING")
+
+    table.cell(diagnosticsTable, 0, 8, "Build Status", bgcolor = color.red)
+    table.cell(diagnosticsTable, 1, 8, "EXPERIMENTAL / NOT VALIDATED")
+
+// -----------------------------------------------------------------------------
+// Debug mode (safe — no trading side effects)
+// -----------------------------------------------------------------------------
+
+if debugModeInput and barstate.islast
+    label.new(bar_index, high, "V2 SKELETON — EXPERIMENTAL — NOT VALIDATED — NOT FOR LIVE TRADING\n" +
+         "reactionSource=" + (na(currentReactionSource) ? "NONE" : currentReactionSource) +
+         " state=" + currentSetupState,
+         style = label.style_label_down, color = color.new(color.orange, 20), textcolor = color.white)
+
+// No strategy.entry(), strategy.exit(), or strategy.close() calls anywhere in this file.
+// Real setup detection, entry, stop, target, exit, and Continuation Model logic are
+// out of scope for FAZA 1 and are not authorized until a separate FAZA 2 stage.
