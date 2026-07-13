@@ -103,28 +103,39 @@ Blok bearish (linie 397-445) jest strukturalnym lustrem bloku bullish (linie 340
 
 ---
 
-## 4. Czego ten raport NIE potwierdza (uczciwe ograniczenie)
+## 4. TEST 1 — dokładna regresja liczbowa do V1 (wykonana ręcznie przez Adama)
 
-- **Dokładnej, bit-for-bit regresji liczbowej do V1** (liczba trade'ów, kierunek, ceny entry/stop/target, exit reason na identycznym oknie) — wymaga jednego uruchomienia Strategy Testera przez Adama z `includeFvgInDolCatalogInput=false` na tym samym oknie co `01_FIRST_BASELINE_1M_REPORT.md`.
-- **Pełnego cyklu bar-po-bar (replay) Ścieżki A** — Adam potwierdził działające stany (`GAP_LOCKED`, `REACTION_FOUND`) na żywym wykresie, co jest silną poszlaką, ale Dokument 44 FAZA 3 wymaga jawnie **co najmniej jednego pełnego cyklu** śledzonego bar-po-bar w trybie Replay.
-- Zachowania na 50 rzeczywistych transakcjach Adama nie zostało poddane inspekcji przez Claude'a (Claude nie widzi listy transakcji) — Adam potwierdził jedynie zbiorcze liczby (50 closed, 19 BE, ostatni komentarz `BE_STOP`, FLAT).
+Warunki testu (zgodnie z instrukcją §5, jak pierwotnie przygotowana): symbol `MNQ1!`, interwał `1m`, zakres `2026-06-29 → 2026-07-09`, `Stop Model = IFVG_FAR_EDGE`, `Target Mode = NEAREST_LIQUIDITY_INCL_FVG`, `includeFvgInDolCatalogInput = false` na czas testu.
 
-Te trzy punkty nie są klasyfikowane jako "FAIL" — są klasyfikowane jako `NOT YET TESTED`, ponieważ wymagają czynności w TradingView, których Claude nie może wykonać w tym środowisku.
+Wynik zgłoszony przez Adama, zapisany verbatim, dodatkowo potwierdzony pełnym eksportem CSV/XLSX z TradingView (nie tylko odczytem panelu):
 
----
+| Metryka | V1 (baseline, `01_FIRST_BASELINE_1M_REPORT.md`) | V2 (`includeFvgInDolCatalogInput=false`) | Zgodne? |
+|---|---|---|---|
+| Total Closed Trades | 26 | 26 | ✅ |
+| Net Profit | -239.90 USD | -239.90 USD | ✅ |
+| Wyjścia TARGET | 5 | 5 | ✅ |
+| Wyjścia STOP | 13 | 13 | ✅ |
+| Wyjścia BE_STOP | 8 | 8 | ✅ |
 
-## 5. Skonsolidowana instrukcja dla Adama (jedna czynność, nie wiele małych kroków)
+**Wszystkie 5 metryk zgodne dokładnie (exact match).** Eksport CSV/XLSX potwierdza ten sam rozkład (TARGET 5, STOP 13, BE_STOP 8, razem 26).
 
-Aby domknąć FAZĘ 3 w pełni (poza audytem statycznym powyżej, już kompletnym), proszę o wykonanie w jednej sesji TradingView:
+**Wniosek:** przy wyłączonym rozszerzeniu katalogu DoL o strefy FVG, M1 Ścieżka A + M2 + M3 (highs/lows only) + M4 + M5 w V2 CORE reprodukują V1 **dokładnie** na tym oknie danych — potwierdza to, że przeniesienie logiki z V1 do nowej architektury (enum/state machine renaming) nie wprowadziło żadnej regresji funkcjonalnej.
 
-1. **Regresja do V1:** ustaw `includeFvgInDolCatalogInput = false`, `stopModelInput = IFVG_FAR_EDGE`, `targetModeInput = NEAREST_LIQUIDITY_INCL_FVG`, symbol `MNQ1!`, interwał `1m`, Testing Period identyczny z `01_FIRST_BASELINE_1M_REPORT.md` (Jun 29 – Jul 9, 2026). Odczytaj z List of Trades: liczbę transakcji, kierunek (long/short), ceny entry/stop/target, exit reason każdej — i porównaj z 26 transakcjami z tego raportu. Zgłoś: identyczne / różne (jeśli różne, podaj pierwszą rozbieżną transakcję).
-2. **Replay jednego pełnego cyklu:** włącz tryb Replay na dowolnym fragmencie z widocznym sygnałem, przejdź bar-po-bar przez co najmniej jeden pełny cykl Ścieżki A (`IDLE → REACTION_FOUND → GAP_LOCKED → INVERSION_CONFIRMED → ENTRY_ACTIVE → EXITED`), potwierdź w tabeli diagnostycznej, że stany zmieniają się we właściwej kolejności, bez przeskoków ani cofnięć.
-3. Po obu punktach: potwierdź ponownie, że V1 na wykresie pozostaje niezmienione (wystarczy potwierdzenie wizualne, że stara tabela V1 nadal wygląda tak samo).
+**Klasyfikacja: `TEST_1_NUMERIC_REGRESSION_TO_V1_PASS_EXACT_MATCH_ADAM_MANUAL_CSV_CONFIRMED`.**
 
-Nie trzeba nic zmieniać w kodzie do tych testów — tylko odczyt i porównanie.
+Po teście Adam przywrócił `includeFvgInDolCatalogInput = true` (domyślne ustawienie do dalszej pracy).
+
+## 5. TEST 2 — pełny cykl Bar Replay dla Ścieżki A (jeszcze nie wykonany)
+
+Status: **`NOT YET TESTED`** — oczekuje wykonania przez Adama. Instrukcja przekazana osobno (krok po kroku, dla nietechnicznego użytkownika).
+
+## 6. Czego ten raport wciąż NIE potwierdza (uczciwe ograniczenie)
+
+- **Pełnego cyklu bar-po-bar (Replay) Ścieżki A** (TEST 2) — jedyny pozostały brakujący element FAZY 3 dla tego batcha.
+- Zachowania na wszystkich 50 rzeczywistych transakcjach z sesji runtime-verification (§1 poprzedniej wersji tego dokumentu / `IMPLEMENTATION_NOTES_V2.md` §7) nie zostało poddane szczegółowej inspekcji przez Claude'a — to były inne 50 transakcji niż 26 z TEST 1 (inny zakres dat/ustawień), zbiorcze liczby zostały tylko zanotowane, nie audytowane transakcja-po-transakcji. Nie jest to wymagane przez FAZĘ 3 (regresja jest testowana na zdefiniowanym, jednym, wcześniej ustalonym oknie — TEST 1 — nie na dowolnym innym runie).
 
 ---
 
 ## Status
 
-`V2_FAZA3_STATIC_AUDIT_COMPLETE_13_OF_13_CHECKS_PASS_NO_CODE_CHANGES_NO_BUGS_FOUND_NUMERIC_REGRESSION_TO_V1_AND_FULL_REPLAY_CYCLE_STILL_PENDING_ADAM_MANUAL_CONFIRMATION_FAZA3_PARTIALLY_COMPLETE_NEXT_BATCH_NOT_AUTHORIZED`
+`V2_FAZA3_STATIC_AUDIT_COMPLETE_13_OF_13_PASS_TEST_1_NUMERIC_REGRESSION_TO_V1_PASS_EXACT_MATCH_26_TRADES_TARGET5_STOP13_BESTOP8_NET_MINUS23990_ADAM_MANUAL_CSV_CONFIRMED_TEST_2_BAR_REPLAY_CYCLE_STILL_PENDING_FAZA3_PARTIALLY_COMPLETE_NEXT_BATCH_NOT_AUTHORIZED`

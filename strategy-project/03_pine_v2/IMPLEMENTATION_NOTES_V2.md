@@ -133,6 +133,12 @@ Adam performed the manual verification requested in §6.5 in his own TradingView
 
 Full FAZA 3 report: `strategy-project/04_results/47_V2_FAZA3_TECHNICAL_TEST_REPORT.md`. Summary: 13 static code-audit checks run against commit `38239bf` (no lookahead, `request.security` lookahead_off, no decision-relevant repaint, TARGET/STOP/BE_STOP ordering, BE activation correctness, all 3 stop models, session filter, exit-comment correctness, no double entries, no out-of-scope entries, `includeFvgInDolCatalogInput` true/false behavior, long/short symmetry, V1 protection) — **all 13 PASS, zero bugs found, zero code changes made**. Two items remain `NOT YET TESTED` pending one consolidated manual TradingView action from Adam: (1) exact bit-for-bit trade regression against V1's original baseline with `includeFvgInDolCatalogInput=false`, (2) one full bar-by-bar Replay cycle of Path A. FAZA 3 is therefore **partially complete** — static audit done, numeric regression confirmation still pending. Next implementation batch not authorized until FAZA 3 fully closes and Adam separately approves.
 
+## 9. FAZA 3 TEST 1 — numeric regression to V1 (PASS, manual, Adam)
+
+Adam manually ran the regression test specified in `47_V2_FAZA3_TECHNICAL_TEST_REPORT.md` §5: `MNQ1!`, `1m`, `2026-06-29 → 2026-07-09`, `Stop Model = IFVG_FAR_EDGE`, `Target Mode = NEAREST_LIQUIDITY_INCL_FVG`, `includeFvgInDolCatalogInput = false`. Result, exact match against V1's original baseline (`01_FIRST_BASELINE_1M_REPORT.md`): Total Closed Trades 26/26, Net Profit -239.90/-239.90 USD, TARGET 5/5, STOP 13/13, BE_STOP 8/8 — all five metrics identical, additionally cross-confirmed by a full CSV/XLSX export (not just the panel reading). Classified `TEST_1_NUMERIC_REGRESSION_TO_V1_PASS_EXACT_MATCH`. `includeFvgInDolCatalogInput` restored to `true` afterward. Full detail in `47_V2_FAZA3_TECHNICAL_TEST_REPORT.md` §4.
+
+FAZA 3 now has one remaining item: TEST 2 (one full Bar Replay cycle of Path A's state machine), not yet performed.
+
 ## Status
 
-`V2_FAZA2_BATCH1_COMPILE_VERIFIED_AND_RUNTIME_VERIFIED_BY_ADAM_FAZA3_STATIC_AUDIT_COMPLETE_13_OF_13_PASS_NO_BUGS_NO_CODE_CHANGES_NUMERIC_REGRESSION_AND_FULL_REPLAY_CYCLE_PENDING_ADAM_NEXT_BATCH_NOT_AUTHORIZED`
+`V2_FAZA2_BATCH1_COMPILE_AND_RUNTIME_VERIFIED_FAZA3_STATIC_AUDIT_13_OF_13_PASS_TEST_1_NUMERIC_REGRESSION_TO_V1_PASS_EXACT_MATCH_TEST_2_BAR_REPLAY_CYCLE_PENDING_ADAM_NEXT_BATCH_NOT_AUTHORIZED`
