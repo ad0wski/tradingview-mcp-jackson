@@ -220,6 +220,22 @@ The existing diagnostics table (grown from 18 to 22 rows) now surfaces the M1 Pa
 5. Confirm Strategy Tester's trade count/PnL behavior is unchanged from the already-verified TEST 1/TEST 2 baseline when `includeFvgInDolCatalogInput`/`stopModelInput`/`targetModeInput` are left at their prior settings — this batch added no new entries, so nothing here should differ.
 6. If any compile error appears, report the exact Pine error text before any further work proceeds.
 
+## 13. Batch 2 compile fix — `activeHtfAligned` bool/na CE10173
+
+Adam's manual TradingView compile of the Batch 2 build failed with exactly one error:
+
+```
+Line 265: var bool activeHtfAligned = na
+Cannot assign a value of the "simple na" type to the "activeHtfAligned" variable.
+The variable is declared with the "const bool" type. (CE10173)
+```
+
+**Cause:** Pine v6 does not allow `na` to be assigned to an explicitly `bool`-typed variable declaration — unlike `float`/`int`/`string`, which all accept `na` (already used successfully throughout this file, e.g. `activeReactionSource`, `activeTargetSrc`). Beyond the compile error, the original bool design was also semantically imprecise: `activeHtfAligned := htfContextTag == "HTF_BULLISH_PROXY"` would have silently evaluated to `false` whenever `htfContextTag` was itself `"UNKNOWN"` (insufficient context-TF history) — collapsing "we don't know" into "not aligned," which Adam explicitly flagged as unacceptable.
+
+**Fix:** replaced the bool with a three-state string tag, `activeHtfAlignment`, using new constants `HTF_ALIGNMENT_UNKNOWN`/`HTF_ALIGNMENT_ALIGNED`/`HTF_ALIGNMENT_NOT_ALIGNED` — the same `var string ... = na` pattern already used and already compile-verified elsewhere in this file. `na` on this variable means "no active trade yet" (distinct from `HTF_ALIGNMENT_UNKNOWN`, which means "a trade is active but the HTF tag itself was UNKNOWN at fill time"). At fill time: `htfContextTag == "UNKNOWN" ? HTF_ALIGNMENT_UNKNOWN : (htfContextTag == <aligned-direction-proxy> ? HTF_ALIGNMENT_ALIGNED : HTF_ALIGNMENT_NOT_ALIGNED)` — the UNKNOWN case is now checked first and kept distinct, never conflated with a real "not aligned" determination. Every read site (table row 21, closing-comment reference) updated to match; grep-confirmed no other `bool = na` declarations exist anywhere in the file.
+
+**Scope of the fix, verified via diff:** isolated entirely to the M6 `activeHtfAligned`/`activeHtfAlignment` display/log field — zero lines touching M1A, M1B, M2-M5, entry/exit/stop/target/BE, or session logic changed. Local checks re-run and PASS (2x `strategy.entry` unchanged, 1x `request.security` with `lookahead_off`, no `lookahead_on`, `pyramiding=0`, `activeReactionSource` still only ever `SWEEP`/`na`). V1 `.pine` confirmed untouched.
+
 ## Status
 
-`V2_FAZA3_CLOSED_CONFIRMS_TECHNICAL_CORRECTNESS_AND_V1_REGRESSION_NOT_PROFITABILITY_FAZA2_BATCH2_IMPLEMENTED_M1_PATH_B_DIAGNOSTIC_ONLY_STRUCTURALLY_CANNOT_TRADE_M6_REAL_HTF_PROXY_TAG_M7_DIAGNOSTICS_AGGREGATION_ALL_LOCAL_STATIC_CHECKS_PASS_PINE_COMPILATION_NOT_YET_VERIFIED_BY_ADAM_NEXT_BATCH_NOT_AUTHORIZED`
+`V2_FAZA3_CLOSED_CONFIRMS_TECHNICAL_CORRECTNESS_AND_V1_REGRESSION_NOT_PROFITABILITY_FAZA2_BATCH2_IMPLEMENTED_M1_PATH_B_DIAGNOSTIC_ONLY_M6_REAL_HTF_PROXY_TAG_M7_DIAGNOSTICS_AGGREGATION_CE10173_BOOL_NA_COMPILE_ERROR_FIXED_VIA_TRISTATE_STRING_ALL_LOCAL_STATIC_CHECKS_PASS_PINE_COMPILATION_STILL_PENDING_ADAM_RECOMPILE_NEXT_BATCH_NOT_AUTHORIZED`

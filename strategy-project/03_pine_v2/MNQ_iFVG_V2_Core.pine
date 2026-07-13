@@ -119,6 +119,16 @@ var string TARGET_ROLE_OBSTACLE = "OBSTACLE"
 // (Adam Korekta 4) — no decision logic anywhere reads contextClose/htfContextTag.
 var string CONTEXT_MODE_INFORMATIONAL_CONTEXT_ONLY = "INFORMATIONAL_CONTEXT_ONLY"
 
+// M6 pt22 htfAlignedWithTradeDirection tri-state (display/log only — Pine v6
+// does not allow a "bool = na" assignment on an explicitly bool-typed var,
+// CE10173; a plain bool would also collapse the real "HTF tag itself
+// UNKNOWN" case into a misleading "NOT_ALIGNED" — a string tag keeps all
+// three states explicit and distinct, per Adam's explicit instruction not to
+// conflate "no data yet" with "not aligned").
+var string HTF_ALIGNMENT_UNKNOWN     = "UNKNOWN"
+var string HTF_ALIGNMENT_ALIGNED     = "ALIGNED"
+var string HTF_ALIGNMENT_NOT_ALIGNED = "NOT_ALIGNED"
+
 // -----------------------------------------------------------------------------
 // Inputs
 // -----------------------------------------------------------------------------
@@ -262,7 +272,10 @@ var string activeReactionSource = na
 var string activeStopModel      = na
 // M6 pt22: htfAlignedWithTradeDirection — purely informational, logged once
 // per filled trade, never read by any decision (Korekta 4 hard limit).
-var bool   activeHtfAligned     = na
+// na (this default) means "no active trade yet" — distinct from
+// HTF_ALIGNMENT_UNKNOWN, which means "a trade is active but htfContextTag
+// itself was UNKNOWN at fill time" (insufficient context-TF history).
+var string activeHtfAlignment   = na
 
 // -----------------------------------------------------------------------------
 // State — diagnostics-only observability aids (display only, never read by
@@ -580,7 +593,10 @@ if barstate.isconfirmed
         activeReactionSource := REACTION_SOURCE_SWEEP
         activeStopModel      := stopModelInput
         // M6 pt22, display/log only — never gates this or any future trade.
-        activeHtfAligned     := htfContextTag == "HTF_BULLISH_PROXY"
+        // UNKNOWN htfContextTag (insufficient context-TF history) stays
+        // UNKNOWN here too — never collapsed into NOT_ALIGNED.
+        activeHtfAlignment   := htfContextTag == "UNKNOWN" ? HTF_ALIGNMENT_UNKNOWN :
+             htfContextTag == "HTF_BULLISH_PROXY" ? HTF_ALIGNMENT_ALIGNED : HTF_ALIGNMENT_NOT_ALIGNED
         pendingStopLong      := na
         bullSetupState       := SETUP_STATE_ENTRY_ACTIVE
 
@@ -628,7 +644,10 @@ if barstate.isconfirmed
         activeReactionSource := REACTION_SOURCE_SWEEP
         activeStopModel      := stopModelInput
         // M6 pt22, display/log only — never gates this or any future trade.
-        activeHtfAligned     := htfContextTag == "HTF_BEARISH_PROXY"
+        // UNKNOWN htfContextTag (insufficient context-TF history) stays
+        // UNKNOWN here too — never collapsed into NOT_ALIGNED.
+        activeHtfAlignment   := htfContextTag == "UNKNOWN" ? HTF_ALIGNMENT_UNKNOWN :
+             htfContextTag == "HTF_BEARISH_PROXY" ? HTF_ALIGNMENT_ALIGNED : HTF_ALIGNMENT_NOT_ALIGNED
         pendingStopShort     := na
         bearSetupState       := SETUP_STATE_ENTRY_ACTIVE
 
@@ -699,7 +718,7 @@ if barstate.isconfirmed
         activeTargetSrc      := na
         activeReactionSource := na
         activeStopModel      := na
-        activeHtfAligned     := na
+        activeHtfAlignment   := na
         if bullSetupState == SETUP_STATE_ENTRY_ACTIVE or bullSetupState == SETUP_STATE_BE_ACTIVE
             bullSetupState := SETUP_STATE_EXITED
             bullSetupState := SETUP_STATE_IDLE
@@ -871,7 +890,7 @@ if showDiagnosticsTableInput and barstate.islast
     table.cell(diagnosticsTable, 1, 20, htfContextTag)
 
     table.cell(diagnosticsTable, 0, 21, "HTF Aligned (info only)", bgcolor = color.gray)
-    table.cell(diagnosticsTable, 1, 21, na(activeHtfAligned) ? "-" : (activeHtfAligned ? "YES" : "NO"))
+    table.cell(diagnosticsTable, 1, 21, na(activeHtfAlignment) ? "-" : activeHtfAlignment)
 
 // -----------------------------------------------------------------------------
 // Debug mode (safe — no trading side effects).
@@ -900,5 +919,5 @@ if debugModeInput and barstate.islast
 // strategy.entry()/exit()/close() — grep-verifiable: the entry calls at the
 // two "strategy.entry(" sites above are the only ones in this file, both
 // inside the Path A (SWEEP) blocks. contextClose/htfContextTag/
-// activeHtfAligned are fetched/computed/logged (M6) but read by zero
+// activeHtfAlignment are fetched/computed/logged (M6) but read by zero
 // entry/exit/stop/target/BE/session decision anywhere in this file.
