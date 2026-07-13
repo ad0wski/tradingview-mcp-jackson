@@ -2,7 +2,7 @@
 //@version=6
 
 // =============================================================================
-// MNQ iFVG Reversal Strategy V2 — CORE SKELETON
+// MNQ iFVG Reversal Strategy V2 — CORE
 //
 // EXPERIMENTAL — NOT VALIDATED — NOT FOR LIVE TRADING
 //
@@ -11,16 +11,46 @@
 //   SHA-256: 66ac7a0a90939494bf4e68c7b0490bdfa307429d054905cd3c7f9052f5116056
 //   (see strategy-project/04_results/46_V1_FROZEN_REFERENCE_AND_V2_FAZA0_RECORD.md)
 //
-// This is FAZA 1 (skeleton) output per strategy-project/04_results/44_V2_IMPLEMENTATION_AND_VALIDATION_PLAN.md,
-// implementing the corrected CORE spec in strategy-project/04_results/43_V2_CORE_SPEC_v0.1.md
-// (post Adam's six corrections, see 42_V2_MINIMUM_SCOPE_DECISION.md "ADAM ACCEPTANCE AND
-// IMPLEMENTATION GATE"). This file contains architecture only: enums, inputs, state
-// variables, and a diagnostics table. It deliberately contains NO real setup-detection,
-// entry, stop, target, or exit logic — that is FAZA 2, not yet authorized.
+// FAZA 1 (skeleton): enums, inputs, state variables, diagnostics table only —
+// no trading logic. Manually compile-verified by Adam (see IMPLEMENTATION_NOTES_V2.md §5).
+//
+// FAZA 2 BATCH 1 (this stage) implements, per 43_V2_CORE_SPEC_v0.1.md and
+// 44_V2_IMPLEMENTATION_AND_VALIDATION_PLAN.md FAZA 2 dependency order:
+//   - M1 Reaction Source Path A (REACTION_SOURCE_SWEEP) — direct port of V1's
+//     sweep -> FVG-lock -> confirmed-inversion state machine. This is the only
+//     path that can reach ENTRY and call strategy.entry() in this build.
+//   - M2 — Stop-Loss Selection (three mentor models, configuration-level choice).
+//   - M3 — Target / DoL, mechanical proxy. Per the accepted Doc 43 extension,
+//     the candidate catalog can include FVG zone edges in addition to
+//     highs/lows (Korekta 2 disclosure: MECHANICAL_PROXY_DOL != ADAM_NARRATIVE_DOL,
+//     TargetRole is never auto-assigned beyond "nearest wins"). A dedicated
+//     input (includeFvgInDolCatalogInput) gates this so FAZA 3 can run an
+//     exact, highs/lows-only regression against V1 by turning it off.
+//   - M4 — Break-Even, deterministic 1R, unchanged from V1.
+//   - M5 — Session Filter (entry window only; management after session end is
+//     unchanged from V1 and remains explicitly NOT_PERSONALLY_CONFIRMED_BY_ADAM
+//     for the manageAfterSessionEnd=true default).
+//
+// Deliberately NOT built in this batch (per Adam's explicit instruction):
+//   - M1 Reaction Source Path B (REACTION_SOURCE_FVG_DELIVERY_SHADOW) — no
+//     shadow detection, no wouldHaveEnteredShadow logging, nothing at all.
+//   - M6 decision use — contextClose is still fetched (lookahead_off) and
+//     tagged for display only; no logic anywhere reads it to gate a trade.
+//   - M7 full diagnostics aggregation — the table below shows live runtime
+//     state for verification purposes only; the full M1–M6 tag union/log is
+//     a separate, later batch.
+//   - Continuation Model, partials, extra BE triggers, automatic stop-model
+//     selector, news filter — all remain out of scope.
 // =============================================================================
 
-strategy("MNQ iFVG Reversal V2 [EXPERIMENTAL]", overlay = true, pyramiding = 0,
-     default_qty_type = strategy.fixed, default_qty_value = 1)
+strategy("MNQ iFVG Reversal V2 [EXPERIMENTAL]", shorttitle = "MNQ iFVGV2",
+     overlay = true, pyramiding = 0,
+     default_qty_type = strategy.fixed, default_qty_value = 1,
+     commission_type = strategy.commission.cash_per_contract,
+     commission_value = 1.20,
+     slippage = 1,
+     calc_on_every_tick = false, process_orders_on_close = false,
+     max_boxes_count = 100, max_labels_count = 200, max_lines_count = 100)
 
 // -----------------------------------------------------------------------------
 // ENUMs / constants
@@ -28,11 +58,11 @@ strategy("MNQ iFVG Reversal V2 [EXPERIMENTAL]", overlay = true, pyramiding = 0,
 
 // Source of the reaction that initiated a setup candidate.
 // FVG_DELIVERY_SHADOW never generates a real entry in CORE (Adam Korekta 1) —
-// it is detected/tagged/counted only, see 43_V2_CORE_SPEC_v0.1.md M1.
+// it is not implemented at all in this batch. Only SWEEP is ever produced.
 var string REACTION_SOURCE_SWEEP = "SWEEP"
 var string REACTION_SOURCE_FVG_DELIVERY_SHADOW = "FVG_DELIVERY_SHADOW"
 
-// Setup lifecycle state.
+// Setup lifecycle state (per direction, bull/bear tracked independently).
 var string SETUP_STATE_IDLE = "IDLE"
 var string SETUP_STATE_REACTION_FOUND = "REACTION_FOUND"
 var string SETUP_STATE_GAP_LOCKED = "GAP_LOCKED"
@@ -49,15 +79,25 @@ var string STOP_MODEL_IFVG_FAR_EDGE = "IFVG_FAR_EDGE"
 var string STOP_MODEL_INVERSION_CANDLE_WICK = "INVERSION_CANDLE_WICK"
 var string STOP_MODEL_STRUCTURE_BODY = "STRUCTURE_BODY"
 
+// Target mode.
+var string TARGET_MODE_NEAREST_LIQUIDITY = "NEAREST_LIQUIDITY_INCL_FVG"
+var string TARGET_MODE_FIXED_R = "FIXED_R"
+
+// Type of the chosen Primary DoL candidate (mechanical proxy — Korekta 2).
+var string DOL_TYPE_HIGH_LOW = "HIGH_LOW"
+var string DOL_TYPE_FVG_ZONE = "FVG_ZONE"
+var string DOL_TYPE_FIXED_R_FALLBACK = "FIXED_R_FALLBACK"
+
 // Role of a liquidity/target object. Nearest object is never auto-assumed
-// PRIMARY_TARGET (Adam Korekta 2 — MECHANICAL_PROXY_DOL != ADAM_NARRATIVE_DOL).
+// PRIMARY_TARGET beyond the mechanical "nearest wins" selection itself
+// (Adam Korekta 2 — MECHANICAL_PROXY_DOL != ADAM_NARRATIVE_DOL).
 var string TARGET_ROLE_PRIMARY_TARGET = "PRIMARY_TARGET"
 var string TARGET_ROLE_INTERMEDIATE_TARGET = "INTERMEDIATE_TARGET"
 var string TARGET_ROLE_REACTION_ZONE = "REACTION_ZONE"
 var string TARGET_ROLE_OBSTACLE = "OBSTACLE"
 
 // Context-timeframe operating mode. CORE always runs INFORMATIONAL_CONTEXT_ONLY
-// (Adam Korekta 4) — no decision logic is permitted to read this tag in CORE.
+// (Adam Korekta 4) — no decision logic anywhere reads contextClose/htfContextTag.
 var string CONTEXT_MODE_INFORMATIONAL_CONTEXT_ONLY = "INFORMATIONAL_CONTEXT_ONLY"
 
 // -----------------------------------------------------------------------------
@@ -68,91 +108,604 @@ var string CONTEXT_MODE_INFORMATIONAL_CONTEXT_ONLY = "INFORMATIONAL_CONTEXT_ONLY
 // no separate input, matches Korekta 4's "executionTimeframe = chart timeframe" rule.
 executionTimeframeLabel = timeframe.period
 
-contextTimeframeInput = input.timeframe("60", title = "Context Timeframe (informational only)",
-     group = "M6 — Context Timeframe (Korekta 4: INFORMATIONAL_CONTEXT_ONLY)")
+gSess = "M5 — Session Filter"
+useSessionFilter = input.bool(true, "Use Primary Session Filter", group = gSess)
+sessionStartInput = input.session("0930-1100", "Primary Entry Session", group = gSess)
+sessionTZInput = input.string("America/New_York", "Session Timezone", group = gSess)
+manageAfterSessionEnd = input.bool(true, "Allow Managing Open Trades After Session End (NOT_PERSONALLY_CONFIRMED_BY_ADAM)", group = gSess)
 
-stopModelInput = input.string(STOP_MODEL_IFVG_FAR_EDGE, title = "Stop Model (configuration-level selection)",
+gSweep = "M1 — Sweep (Path A, Definition A, unchanged from V1)"
+pivotLeft = input.int(3, "Pivot Left Bars", minval = 1, group = gSweep)
+pivotRight = input.int(3, "Pivot Right Bars", minval = 1, group = gSweep)
+maxSetupBars = input.int(40, "Max Setup Age (bars) Per Stage", minval = 1, group = gSweep)
+
+gPathB = "M1 — Reaction Source (Korekta 1)"
+fvgDeliveryShadowModeInput = input.bool(true, "FVG Delivery — SHADOW mode (NOT YET IMPLEMENTED, reserved for a future batch)",
+     group = gPathB)
+
+gStop = "M2 — Stop Model (Korekta 3: CONFIGURATION-LEVEL SELECTION)"
+stopModelInput = input.string(STOP_MODEL_IFVG_FAR_EDGE, "Stop Model",
      options = [STOP_MODEL_IFVG_FAR_EDGE, STOP_MODEL_INVERSION_CANDLE_WICK, STOP_MODEL_STRUCTURE_BODY],
-     group = "M2 — Stop Model (Korekta 3: CONFIGURATION-LEVEL SELECTION)")
+     group = gStop)
+stopBufferTicks = input.int(0, "Stop Buffer (ticks)", minval = 0, group = gStop)
 
-sessionStartInput = input.session("0930-1100", title = "Primary Entry Session (America/New_York)",
-     group = "M5 — Session Filter")
+gTarget = "M3 — Target / DoL (Korekta 2: MECHANICAL_PROXY_DOL != ADAM_NARRATIVE_DOL)"
+targetModeInput = input.string(TARGET_MODE_NEAREST_LIQUIDITY, "Target Mode",
+     options = [TARGET_MODE_NEAREST_LIQUIDITY, TARGET_MODE_FIXED_R], group = gTarget)
+fixedTargetR = input.float(1.5, "Fixed-R Target / Fallback R", minval = 0.1, group = gTarget)
+includeFvgInDolCatalogInput = input.bool(true,
+     "Include FVG zone edges in DoL catalog (turn OFF for exact highs/lows-only V1 regression test)",
+     group = gTarget)
+mechanicalDolProxyEnabled = input.bool(true, "Show mechanical DoL proxy disclosure", group = gTarget)
 
-mechanicalDolProxyEnabled = input.bool(true, title = "Mechanical DoL proxy enabled (MECHANICAL_PROXY_DOL != ADAM_NARRATIVE_DOL)",
-     group = "M3 — Target / DoL (Korekta 2)")
+gBE = "M4 — Break-Even (deterministic 1R, unchanged from V1)"
+beOffsetTicks = input.int(0, "BE Offset (ticks)", minval = 0, group = gBE)
+beTriggerR = input.float(1.0, "BE Trigger R", minval = 1.0, step = 0.1, group = gBE)
 
-fvgDeliveryShadowModeInput = input.bool(true, title = "FVG Delivery — SHADOW mode (never generates real entries)",
-     group = "M1 — Reaction Source (Korekta 1)")
+gM6 = "M6 — Context Timeframe (Korekta 4: INFORMATIONAL_CONTEXT_ONLY)"
+contextTimeframeInput = input.timeframe("60", title = "Context Timeframe (informational only)", group = gM6)
 
-debugModeInput = input.bool(true, title = "Debug Mode (safe — read-only diagnostics)", group = "Diagnostics")
-showDiagnosticsTableInput = input.bool(true, title = "Show Diagnostics Table", group = "Diagnostics")
+gDbg = "Diagnostics"
+debugModeInput = input.bool(true, "Debug Mode (safe — read-only diagnostics)", group = gDbg)
+showDiagnosticsTableInput = input.bool(true, "Show Diagnostics Table", group = gDbg)
+showFvgZones = input.bool(true, "Show FVG Zones", group = gDbg)
+
+// CONFIRMED_ADAM_RULE: research instrument is CME_MINI:MNQ1! (unchanged from V1).
+isMNQ = syminfo.root == "MNQ"
 
 // -----------------------------------------------------------------------------
-// State variables / structures (no signal logic — FAZA 2)
+// M6 — Context Timeframe (informational tag only — no decision logic reads this)
 // -----------------------------------------------------------------------------
-
-var string currentSetupState = SETUP_STATE_IDLE
-var string currentReactionSource = na
-var string currentContextMode = CONTEXT_MODE_INFORMATIONAL_CONTEXT_ONLY
-var string selectedStopModel = stopModelInput
-
-// M6 informational context tag — fetched here as a skeleton placeholder only.
-// No decision logic reads this variable anywhere in this file (Korekta 4).
 contextClose = request.security(syminfo.tickerid, contextTimeframeInput, close,
      lookahead = barmerge.lookahead_off)
 var string htfContextTag = "UNKNOWN"
-
-// Shadow-path diagnostic counters (Korekta 1) — count only, never trade.
-var int fvgDeliveryShadowEventCount = 0
+var string currentContextMode = CONTEXT_MODE_INFORMATIONAL_CONTEXT_ONLY
 
 // -----------------------------------------------------------------------------
-// Diagnostics table (M7 skeleton)
+// Types (unchanged from V1)
 // -----------------------------------------------------------------------------
+type FVGZone
+    string dir
+    float top
+    float bot
+    int createdBar
+    bool active
+    bool mitigated
+    bool filled
+    box  vis
 
+type PivotLevel
+    float price
+    int barIndex
+    bool taken
+    float bodyExtreme
+
+// -----------------------------------------------------------------------------
+// State — M1 detection (FVGs, pivots)
+// -----------------------------------------------------------------------------
+var array<FVGZone> bullFvgs = array.new<FVGZone>()
+var array<FVGZone> bearFvgs = array.new<FVGZone>()
+
+var array<PivotLevel> pivotHighs = array.new<PivotLevel>()
+var array<PivotLevel> pivotLows  = array.new<PivotLevel>()
+
+var float lastPivotHigh        = na
+var float lastPivotHighBodyExt = na
+var float lastPivotLow         = na
+var float lastPivotLowBodyExt  = na
+
+// -----------------------------------------------------------------------------
+// State — M1 setup state machines (Path A / SWEEP only in this batch)
+// -----------------------------------------------------------------------------
+var string bullSetupState   = SETUP_STATE_IDLE
+var int    bullStageStart   = na
+var float  bullSweepLevel   = na
+var float  bullSweepBodyExt = na
+var float  bullCandTop      = na
+var float  bullCandBot      = na
+var int    bullInversionBar = na
+
+var string bearSetupState   = SETUP_STATE_IDLE
+var int    bearStageStart   = na
+var float  bearSweepLevel   = na
+var float  bearSweepBodyExt = na
+var float  bearCandTop      = na
+var float  bearCandBot      = na
+var int    bearInversionBar = na
+
+// pending order info (set at signal bar, consumed once the position fills)
+var float pendingStopLong  = na
+var float pendingStopShort = na
+
+// -----------------------------------------------------------------------------
+// State — active trade management (M2/M3/M4)
+// -----------------------------------------------------------------------------
+var float  activeEntryPrice     = na
+var float  activeStop           = na
+var float  activeTarget         = na
+var bool   activeIsLong         = false
+var bool   activeBEActive       = false
+var float  activeIntendedR      = na
+var string activeTargetSrc      = na
+var string activeReactionSource = na
+var string activeStopModel      = na
+
+// debug/last-event snapshot
+var string lastSweepDir = "-"
+var string lastIfvgDir  = "-"
+var line stopLine   = na
+var line targetLine = na
+
+// diagnostic counters (informational only — never affect entries/exits)
+var int beActivationCount         = 0
+var int invalidStopAfterFillCount = 0
+var int sessionEndCloseCount      = 0
+
+var bool wasInSession = false
+
+// -----------------------------------------------------------------------------
+// M5 — Session
+// -----------------------------------------------------------------------------
+inSession = not useSessionFilter or not na(time(timeframe.period, sessionStartInput, sessionTZInput))
+
+// -----------------------------------------------------------------------------
+// M1 — Pivots (non-repainting: ta.pivot* confirms pivotRight bars later)
+// -----------------------------------------------------------------------------
+ph = ta.pivothigh(pivotLeft, pivotRight)
+pl = ta.pivotlow(pivotLeft, pivotRight)
+
+// -----------------------------------------------------------------------------
+// M1 — Raw FVG detection (classical 3-candle definition, unchanged from V1)
+// -----------------------------------------------------------------------------
+bullFvgNow = low > high[2]
+bearFvgNow = high < low[2]
+
+// -----------------------------------------------------------------------------
+// MAIN CONFIRMED-BAR LOGIC (no intrabar / no lookahead)
+// -----------------------------------------------------------------------------
+if barstate.isconfirmed
+    // ---- M5: session-end position handling ----------------------------
+    if useSessionFilter and wasInSession and not inSession and not manageAfterSessionEnd and strategy.position_size != 0
+        strategy.close_all(comment = "session end (manageAfterSessionEnd=false)")
+        sessionEndCloseCount += 1
+    wasInSession := inSession
+
+    // ---- update pivots --------------------------------------------------
+    if not na(ph)
+        lastPivotHigh        := ph
+        lastPivotHighBodyExt := math.max(open[pivotRight], close[pivotRight])
+        array.push(pivotHighs, PivotLevel.new(price = ph, barIndex = bar_index - pivotRight, taken = false, bodyExtreme = lastPivotHighBodyExt))
+        if array.size(pivotHighs) > 100
+            array.shift(pivotHighs)
+    if not na(pl)
+        lastPivotLow          := pl
+        lastPivotLowBodyExt   := math.min(open[pivotRight], close[pivotRight])
+        array.push(pivotLows, PivotLevel.new(price = pl, barIndex = bar_index - pivotRight, taken = false, bodyExtreme = lastPivotLowBodyExt))
+        if array.size(pivotLows) > 100
+            array.shift(pivotLows)
+
+    if array.size(pivotHighs) > 0
+        for i = 0 to array.size(pivotHighs) - 1
+            plvl = array.get(pivotHighs, i)
+            if not plvl.taken and high >= plvl.price
+                plvl.taken := true
+    if array.size(pivotLows) > 0
+        for i = 0 to array.size(pivotLows) - 1
+            plvl = array.get(pivotLows, i)
+            if not plvl.taken and low <= plvl.price
+                plvl.taken := true
+
+    // ---- register new raw FVGs -------------------------------------------
+    if bullFvgNow
+        array.push(bullFvgs, FVGZone.new(dir = "bull", top = low, bot = high[2], createdBar = bar_index, active = true, mitigated = false, filled = false, vis = na))
+    if bearFvgNow
+        array.push(bearFvgs, FVGZone.new(dir = "bear", top = low[2], bot = high, createdBar = bar_index, active = true, mitigated = false, filled = false, vis = na))
+
+    // ---- update mitigation / full-fill state for all tracked FVGs -------
+    if array.size(bullFvgs) > 0
+        for i = 0 to array.size(bullFvgs) - 1
+            z = array.get(bullFvgs, i)
+            if z.active
+                if low <= z.top and low > z.bot
+                    z.mitigated := true
+                if low <= z.bot
+                    z.filled := true
+                    z.active := false
+    if array.size(bearFvgs) > 0
+        for i = 0 to array.size(bearFvgs) - 1
+            z = array.get(bearFvgs, i)
+            if z.active
+                if high >= z.bot and high < z.top
+                    z.mitigated := true
+                if high >= z.top
+                    z.filled := true
+                    z.active := false
+
+    if array.size(bullFvgs) > 60
+        oldestBull = array.get(bullFvgs, 0)
+        if not na(oldestBull.vis)
+            box.delete(oldestBull.vis)
+        array.shift(bullFvgs)
+    if array.size(bearFvgs) > 60
+        oldestBear = array.get(bearFvgs, 0)
+        if not na(oldestBear.vis)
+            box.delete(oldestBear.vis)
+        array.shift(bearFvgs)
+
+    // =====================================================================
+    // M1 — BULLISH (LONG) STATE MACHINE — Reaction Source Path A (SWEEP) only.
+    // IDLE -> REACTION_FOUND (sweep) -> GAP_LOCKED (FVG locked) ->
+    // INVERSION_CONFIRMED -> ENTRY_SIGNALED (strategy.entry) -> IDLE.
+    // =====================================================================
+    if inSession and strategy.position_size == 0
+        bullishSweepNow = not na(lastPivotLow) and low < lastPivotLow
+        if bullSetupState == SETUP_STATE_IDLE and bullishSweepNow
+            bullSetupState   := SETUP_STATE_REACTION_FOUND
+            bullStageStart   := bar_index
+            bullSweepLevel   := lastPivotLow
+            bullSweepBodyExt := lastPivotLowBodyExt
+            lastSweepDir     := "bull (SSL swept)"
+            label.new(bar_index, low, "SSL swept", style = label.style_label_up, color = color.new(color.teal, 20), textcolor = color.white, size = size.tiny)
+
+        if bullSetupState == SETUP_STATE_REACTION_FOUND and (bar_index - bullStageStart) > maxSetupBars
+            bullSetupState := SETUP_STATE_TIMED_OUT
+            bullSetupState := SETUP_STATE_IDLE
+
+        if bullSetupState == SETUP_STATE_REACTION_FOUND and array.size(bearFvgs) > 0
+            for i = 0 to array.size(bearFvgs) - 1
+                z = array.get(bearFvgs, i)
+                if bullSetupState == SETUP_STATE_REACTION_FOUND and z.active and z.createdBar >= bullStageStart
+                    bullCandTop    := z.top
+                    bullCandBot    := z.bot
+                    bullSetupState := SETUP_STATE_GAP_LOCKED
+                    bullStageStart := bar_index
+
+        if bullSetupState == SETUP_STATE_GAP_LOCKED and (bar_index - bullStageStart) > maxSetupBars
+            bullSetupState := SETUP_STATE_TIMED_OUT
+            bullSetupState := SETUP_STATE_IDLE
+
+        // GAP_LOCKED -> INVERSION_CONFIRMED: confirmed close beyond the far
+        // (upper) boundary. A wick alone is explicitly insufficient (CONFIRMED_ADAM_RULE).
+        if bullSetupState == SETUP_STATE_GAP_LOCKED and not na(bullCandTop) and close > bullCandTop and close[1] <= bullCandTop
+            bullSetupState   := SETUP_STATE_INVERSION_CONFIRMED
+            bullInversionBar := bar_index
+            lastIfvgDir      := "bullish iFVG"
+            label.new(bar_index, low, "iFVG UP", style = label.style_label_up, color = color.new(color.green, 10), textcolor = color.white, size = size.small)
+
+            rawStop = switch stopModelInput
+                STOP_MODEL_IFVG_FAR_EDGE         => bullCandBot
+                STOP_MODEL_INVERSION_CANDLE_WICK => low
+                STOP_MODEL_STRUCTURE_BODY        => bullSweepBodyExt
+                => na
+
+            if na(rawStop)
+                label.new(bar_index, low, "INVALID (no structure body)", style = label.style_label_down, color = color.new(color.gray, 20), textcolor = color.white, size = size.tiny)
+                bullSetupState := SETUP_STATE_INVALIDATED
+                bullSetupState := SETUP_STATE_IDLE
+            else
+                finalStop = rawStop - stopBufferTicks * syminfo.mintick
+                if finalStop < close
+                    // INVERSION_CONFIRMED -> ENTRY_SIGNALED: only reactionSource == SWEEP
+                    // reaches this point in this build (hard gate — Path B does not exist yet).
+                    pendingStopLong := finalStop
+                    strategy.entry("Long", strategy.long)
+                bullSetupState := SETUP_STATE_IDLE
+
+    // =====================================================================
+    // M1 — BEARISH (SHORT) STATE MACHINE (mirror of the bullish machine)
+    // =====================================================================
+    if inSession and strategy.position_size == 0
+        bearishSweepNow = not na(lastPivotHigh) and high > lastPivotHigh
+        if bearSetupState == SETUP_STATE_IDLE and bearishSweepNow
+            bearSetupState   := SETUP_STATE_REACTION_FOUND
+            bearStageStart   := bar_index
+            bearSweepLevel   := lastPivotHigh
+            bearSweepBodyExt := lastPivotHighBodyExt
+            lastSweepDir     := "bear (BSL swept)"
+            label.new(bar_index, high, "BSL swept", style = label.style_label_down, color = color.new(color.maroon, 20), textcolor = color.white, size = size.tiny)
+
+        if bearSetupState == SETUP_STATE_REACTION_FOUND and (bar_index - bearStageStart) > maxSetupBars
+            bearSetupState := SETUP_STATE_TIMED_OUT
+            bearSetupState := SETUP_STATE_IDLE
+
+        if bearSetupState == SETUP_STATE_REACTION_FOUND and array.size(bullFvgs) > 0
+            for i = 0 to array.size(bullFvgs) - 1
+                z = array.get(bullFvgs, i)
+                if bearSetupState == SETUP_STATE_REACTION_FOUND and z.active and z.createdBar >= bearStageStart
+                    bearCandTop    := z.top
+                    bearCandBot    := z.bot
+                    bearSetupState := SETUP_STATE_GAP_LOCKED
+                    bearStageStart := bar_index
+
+        if bearSetupState == SETUP_STATE_GAP_LOCKED and (bar_index - bearStageStart) > maxSetupBars
+            bearSetupState := SETUP_STATE_TIMED_OUT
+            bearSetupState := SETUP_STATE_IDLE
+
+        if bearSetupState == SETUP_STATE_GAP_LOCKED and not na(bearCandBot) and close < bearCandBot and close[1] >= bearCandBot
+            bearSetupState   := SETUP_STATE_INVERSION_CONFIRMED
+            bearInversionBar := bar_index
+            lastIfvgDir      := "bearish iFVG"
+            label.new(bar_index, high, "iFVG DOWN", style = label.style_label_down, color = color.new(color.red, 10), textcolor = color.white, size = size.small)
+
+            rawStop = switch stopModelInput
+                STOP_MODEL_IFVG_FAR_EDGE         => bearCandTop
+                STOP_MODEL_INVERSION_CANDLE_WICK => high
+                STOP_MODEL_STRUCTURE_BODY        => bearSweepBodyExt
+                => na
+
+            if na(rawStop)
+                label.new(bar_index, high, "INVALID (no structure body)", style = label.style_label_up, color = color.new(color.gray, 20), textcolor = color.white, size = size.tiny)
+                bearSetupState := SETUP_STATE_INVALIDATED
+                bearSetupState := SETUP_STATE_IDLE
+            else
+                finalStop = rawStop + stopBufferTicks * syminfo.mintick
+                if finalStop > close
+                    pendingStopShort := finalStop
+                    strategy.entry("Short", strategy.short)
+                bearSetupState := SETUP_STATE_IDLE
+
+    // =====================================================================
+    // M2/M3 — POST-FILL FINALIZATION: stop was set at signal time, target
+    // (M3, mechanical DoL proxy) is computed once the position is actually
+    // open (entry price only known after the next-bar-open fill).
+    // =====================================================================
+    if strategy.position_size > 0 and na(activeEntryPrice)
+        activeEntryPrice     := strategy.position_avg_price
+        activeStop           := pendingStopLong
+        activeIsLong         := true
+        activeBEActive       := false
+        activeReactionSource := REACTION_SOURCE_SWEEP
+        activeStopModel      := stopModelInput
+        pendingStopLong      := na
+        bullSetupState       := SETUP_STATE_ENTRY_ACTIVE
+
+        riskDist = activeEntryPrice - activeStop
+        if riskDist <= 0
+            strategy.close("Long", comment = "invalid stop after fill")
+            invalidStopAfterFillCount += 1
+            activeEntryPrice := na
+            bullSetupState   := SETUP_STATE_IDLE
+        else
+            float nearestTarget = na
+            string nearestType  = na
+            if targetModeInput == TARGET_MODE_NEAREST_LIQUIDITY and array.size(pivotHighs) > 0
+                for i = 0 to array.size(pivotHighs) - 1
+                    plvl = array.get(pivotHighs, i)
+                    if not plvl.taken and plvl.price > activeEntryPrice and (na(nearestTarget) or plvl.price < nearestTarget)
+                        nearestTarget := plvl.price
+                        nearestType   := DOL_TYPE_HIGH_LOW
+            if targetModeInput == TARGET_MODE_NEAREST_LIQUIDITY and includeFvgInDolCatalogInput
+                if array.size(bullFvgs) > 0
+                    for i = 0 to array.size(bullFvgs) - 1
+                        z = array.get(bullFvgs, i)
+                        if z.active and z.bot > activeEntryPrice and (na(nearestTarget) or z.bot < nearestTarget)
+                            nearestTarget := z.bot
+                            nearestType   := DOL_TYPE_FVG_ZONE
+                if array.size(bearFvgs) > 0
+                    for i = 0 to array.size(bearFvgs) - 1
+                        z = array.get(bearFvgs, i)
+                        if z.active and z.bot > activeEntryPrice and (na(nearestTarget) or z.bot < nearestTarget)
+                            nearestTarget := z.bot
+                            nearestType   := DOL_TYPE_FVG_ZONE
+            if not na(nearestTarget)
+                activeTarget    := nearestTarget
+                activeTargetSrc := nearestType
+            else
+                activeTarget    := activeEntryPrice + fixedTargetR * riskDist
+                activeTargetSrc := DOL_TYPE_FIXED_R_FALLBACK
+            activeIntendedR := (activeTarget - activeEntryPrice) / riskDist
+
+    if strategy.position_size < 0 and na(activeEntryPrice)
+        activeEntryPrice     := strategy.position_avg_price
+        activeStop           := pendingStopShort
+        activeIsLong         := false
+        activeBEActive       := false
+        activeReactionSource := REACTION_SOURCE_SWEEP
+        activeStopModel      := stopModelInput
+        pendingStopShort     := na
+        bearSetupState       := SETUP_STATE_ENTRY_ACTIVE
+
+        riskDist = activeStop - activeEntryPrice
+        if riskDist <= 0
+            strategy.close("Short", comment = "invalid stop after fill")
+            invalidStopAfterFillCount += 1
+            activeEntryPrice := na
+            bearSetupState   := SETUP_STATE_IDLE
+        else
+            float nearestTarget = na
+            string nearestType  = na
+            if targetModeInput == TARGET_MODE_NEAREST_LIQUIDITY and array.size(pivotLows) > 0
+                for i = 0 to array.size(pivotLows) - 1
+                    plvl = array.get(pivotLows, i)
+                    if not plvl.taken and plvl.price < activeEntryPrice and (na(nearestTarget) or plvl.price > nearestTarget)
+                        nearestTarget := plvl.price
+                        nearestType   := DOL_TYPE_HIGH_LOW
+            if targetModeInput == TARGET_MODE_NEAREST_LIQUIDITY and includeFvgInDolCatalogInput
+                if array.size(bullFvgs) > 0
+                    for i = 0 to array.size(bullFvgs) - 1
+                        z = array.get(bullFvgs, i)
+                        if z.active and z.top < activeEntryPrice and (na(nearestTarget) or z.top > nearestTarget)
+                            nearestTarget := z.top
+                            nearestType   := DOL_TYPE_FVG_ZONE
+                if array.size(bearFvgs) > 0
+                    for i = 0 to array.size(bearFvgs) - 1
+                        z = array.get(bearFvgs, i)
+                        if z.active and z.top < activeEntryPrice and (na(nearestTarget) or z.top > nearestTarget)
+                            nearestTarget := z.top
+                            nearestType   := DOL_TYPE_FVG_ZONE
+            if not na(nearestTarget)
+                activeTarget    := nearestTarget
+                activeTargetSrc := nearestType
+            else
+                activeTarget    := activeEntryPrice - fixedTargetR * riskDist
+                activeTargetSrc := DOL_TYPE_FIXED_R_FALLBACK
+            activeIntendedR := (activeEntryPrice - activeTarget) / riskDist
+
+    // =====================================================================
+    // M4 — BREAK-EVEN (CONFIRMED_ADAM_RULE, deterministic 1R, unchanged from V1):
+    // when the intended target is greater than 1R, move the stop to exact
+    // entry price once price reaches 1R.
+    // =====================================================================
+    if strategy.position_size != 0 and not na(activeEntryPrice) and not activeBEActive and not na(activeIntendedR) and activeIntendedR > 1.0
+        beTriggerLong  = activeEntryPrice + beTriggerR * (activeEntryPrice - activeStop)
+        beTriggerShort = activeEntryPrice - beTriggerR * (activeStop - activeEntryPrice)
+        if activeIsLong and high >= beTriggerLong
+            activeBEActive := true
+            activeStop     := strategy.position_avg_price + beOffsetTicks * syminfo.mintick
+            beActivationCount += 1
+            bullSetupState := SETUP_STATE_BE_ACTIVE
+            label.new(bar_index, low, "BE", style = label.style_label_up, color = color.new(color.blue, 20), textcolor = color.white, size = size.tiny)
+        if not activeIsLong and low <= beTriggerShort
+            activeBEActive := true
+            activeStop     := strategy.position_avg_price - beOffsetTicks * syminfo.mintick
+            beActivationCount += 1
+            bearSetupState := SETUP_STATE_BE_ACTIVE
+            label.new(bar_index, high, "BE", style = label.style_label_down, color = color.new(color.blue, 20), textcolor = color.white, size = size.tiny)
+
+    // reset trade-management state once flat again
+    if strategy.position_size == 0 and not na(activeEntryPrice)
+        activeEntryPrice     := na
+        activeStop           := na
+        activeTarget         := na
+        activeBEActive       := false
+        activeIntendedR      := na
+        activeTargetSrc      := na
+        activeReactionSource := na
+        activeStopModel      := na
+        if bullSetupState == SETUP_STATE_ENTRY_ACTIVE or bullSetupState == SETUP_STATE_BE_ACTIVE
+            bullSetupState := SETUP_STATE_EXITED
+            bullSetupState := SETUP_STATE_IDLE
+        if bearSetupState == SETUP_STATE_ENTRY_ACTIVE or bearSetupState == SETUP_STATE_BE_ACTIVE
+            bearSetupState := SETUP_STATE_EXITED
+            bearSetupState := SETUP_STATE_IDLE
+
+// -----------------------------------------------------------------------------
+// EXIT ORDERS (NO_PARTIALS_BASELINE, unchanged from V1)
+// -----------------------------------------------------------------------------
+if strategy.position_size > 0 and not na(activeStop) and not na(activeTarget)
+    strategy.exit("ExitLong", from_entry = "Long", stop = activeStop, limit = activeTarget, comment_profit = "TARGET", comment_loss = activeBEActive ? "BE_STOP" : "STOP")
+if strategy.position_size < 0 and not na(activeStop) and not na(activeTarget)
+    strategy.exit("ExitShort", from_entry = "Short", stop = activeStop, limit = activeTarget, comment_profit = "TARGET", comment_loss = activeBEActive ? "BE_STOP" : "STOP")
+
+// -----------------------------------------------------------------------------
+// VISUALS
+// -----------------------------------------------------------------------------
+if showFvgZones and barstate.isconfirmed
+    if array.size(bullFvgs) > 0
+        for i = 0 to array.size(bullFvgs) - 1
+            z = array.get(bullFvgs, i)
+            if z.active
+                if na(z.vis)
+                    z.vis := box.new(z.createdBar, z.top, bar_index + 3, z.bot, border_color = color.new(color.aqua, 40), bgcolor = color.new(color.aqua, 88), extend = extend.none)
+                else
+                    box.set_right(z.vis, bar_index + 3)
+            else if not na(z.vis)
+                box.delete(z.vis)
+                z.vis := na
+    if array.size(bearFvgs) > 0
+        for i = 0 to array.size(bearFvgs) - 1
+            z = array.get(bearFvgs, i)
+            if z.active
+                if na(z.vis)
+                    z.vis := box.new(z.createdBar, z.top, bar_index + 3, z.bot, border_color = color.new(color.purple, 40), bgcolor = color.new(color.purple, 88), extend = extend.none)
+                else
+                    box.set_right(z.vis, bar_index + 3)
+            else if not na(z.vis)
+                box.delete(z.vis)
+                z.vis := na
+
+if strategy.position_size != 0 and not na(activeStop)
+    if na(stopLine)
+        stopLine := line.new(bar_index, activeStop, bar_index, activeStop, color = color.red, width = 1, style = line.style_dashed)
+    else
+        line.set_xy1(stopLine, bar_index, activeStop)
+        line.set_xy2(stopLine, bar_index, activeStop)
+else if not na(stopLine)
+    line.delete(stopLine)
+    stopLine := na
+
+if strategy.position_size != 0 and not na(activeTarget)
+    if na(targetLine)
+        targetLine := line.new(bar_index, activeTarget, bar_index, activeTarget, color = color.green, width = 1, style = line.style_dashed)
+    else
+        line.set_xy1(targetLine, bar_index, activeTarget)
+        line.set_xy2(targetLine, bar_index, activeTarget)
+else if not na(targetLine)
+    line.delete(targetLine)
+    targetLine := na
+
+if barstate.islast and not isMNQ
+    label.new(bar_index, high, "WARNING: chart symbol is not MNQ\n(research symbol: CME_MINI:MNQ1!)", style = label.style_label_down, color = color.new(color.orange, 0), textcolor = color.white, size = size.small)
+
+// -----------------------------------------------------------------------------
+// Diagnostics table (runtime verification only — full M7 aggregation is a
+// separate, later batch; this table exists so Adam can visually confirm the
+// state machine is running correctly).
+// -----------------------------------------------------------------------------
 var table diagnosticsTable = na
 
 if showDiagnosticsTableInput and barstate.islast
     if not na(diagnosticsTable)
         table.delete(diagnosticsTable)
-    diagnosticsTable := table.new(position.top_right, 2, 9, border_width = 1)
+    diagnosticsTable := table.new(position.top_right, 2, 16, border_width = 1)
 
-    table.cell(diagnosticsTable, 0, 0, "V2 Version", bgcolor = color.gray)
-    table.cell(diagnosticsTable, 1, 0, "CORE SKELETON v0.1", bgcolor = color.gray)
+    table.cell(diagnosticsTable, 0, 0, "V2 CORE — FAZA 2 BATCH 1", bgcolor = color.gray)
+    table.cell(diagnosticsTable, 1, 0, isMNQ ? "OK" : "WRONG SYMBOL", bgcolor = isMNQ ? color.new(color.green, 30) : color.new(color.red, 20))
 
-    table.cell(diagnosticsTable, 0, 1, "State", bgcolor = color.gray)
-    table.cell(diagnosticsTable, 1, 1, currentSetupState)
+    table.cell(diagnosticsTable, 0, 1, "Bull State", bgcolor = color.gray)
+    table.cell(diagnosticsTable, 1, 1, bullSetupState)
 
-    table.cell(diagnosticsTable, 0, 2, "Reaction Source", bgcolor = color.gray)
-    table.cell(diagnosticsTable, 1, 2, na(currentReactionSource) ? "NONE" : currentReactionSource)
+    table.cell(diagnosticsTable, 0, 2, "Bear State", bgcolor = color.gray)
+    table.cell(diagnosticsTable, 1, 2, bearSetupState)
 
-    table.cell(diagnosticsTable, 0, 3, "Context TF", bgcolor = color.gray)
-    table.cell(diagnosticsTable, 1, 3, contextTimeframeInput)
+    table.cell(diagnosticsTable, 0, 3, "Reaction Source", bgcolor = color.gray)
+    table.cell(diagnosticsTable, 1, 3, na(activeReactionSource) ? "NONE" : activeReactionSource)
 
-    table.cell(diagnosticsTable, 0, 4, "Execution TF", bgcolor = color.gray)
-    table.cell(diagnosticsTable, 1, 4, executionTimeframeLabel)
+    table.cell(diagnosticsTable, 0, 4, "Context TF", bgcolor = color.gray)
+    table.cell(diagnosticsTable, 1, 4, contextTimeframeInput)
 
-    table.cell(diagnosticsTable, 0, 5, "Stop Model", bgcolor = color.gray)
-    table.cell(diagnosticsTable, 1, 5, selectedStopModel)
+    table.cell(diagnosticsTable, 0, 5, "Execution TF", bgcolor = color.gray)
+    table.cell(diagnosticsTable, 1, 5, executionTimeframeLabel)
 
-    table.cell(diagnosticsTable, 0, 6, "DoL Proxy Status", bgcolor = color.orange)
-    table.cell(diagnosticsTable, 1, 6, "MECHANICAL DOL PROXY — NOT ADAM NARRATIVE DOL")
+    table.cell(diagnosticsTable, 0, 6, "Stop / Target Mode", bgcolor = color.gray)
+    table.cell(diagnosticsTable, 1, 6, stopModelInput + " / " + targetModeInput)
 
-    table.cell(diagnosticsTable, 0, 7, "FVG Delivery Status", bgcolor = color.orange)
-    table.cell(diagnosticsTable, 1, 7, "FVG DELIVERY SHADOW — NON-EXECUTING")
+    table.cell(diagnosticsTable, 0, 7, "Position", bgcolor = color.gray)
+    posTxt = strategy.position_size > 0 ? "LONG" : strategy.position_size < 0 ? "SHORT" : "FLAT"
+    table.cell(diagnosticsTable, 1, 7, posTxt)
 
-    table.cell(diagnosticsTable, 0, 8, "Build Status", bgcolor = color.red)
-    table.cell(diagnosticsTable, 1, 8, "EXPERIMENTAL / NOT VALIDATED")
+    table.cell(diagnosticsTable, 0, 8, "Active Target Source", bgcolor = color.gray)
+    table.cell(diagnosticsTable, 1, 8, na(activeTargetSrc) ? "-" : activeTargetSrc)
+
+    table.cell(diagnosticsTable, 0, 9, "BE Activations", bgcolor = color.gray)
+    table.cell(diagnosticsTable, 1, 9, str.tostring(beActivationCount))
+
+    table.cell(diagnosticsTable, 0, 10, "Closed Trades", bgcolor = color.gray)
+    table.cell(diagnosticsTable, 1, 10, str.tostring(strategy.closedtrades))
+
+    table.cell(diagnosticsTable, 0, 11, "Last Exit Comment", bgcolor = color.gray)
+    table.cell(diagnosticsTable, 1, 11, strategy.closedtrades > 0 ? strategy.closedtrades.exit_comment(strategy.closedtrades - 1) : "-")
+
+    table.cell(diagnosticsTable, 0, 12, "DoL Proxy Status", bgcolor = color.orange)
+    table.cell(diagnosticsTable, 1, 12, mechanicalDolProxyEnabled ? "MECHANICAL DOL PROXY — NOT ADAM NARRATIVE DOL" : "-")
+
+    table.cell(diagnosticsTable, 0, 13, "FVG Delivery Status", bgcolor = color.orange)
+    table.cell(diagnosticsTable, 1, 13, "FVG DELIVERY SHADOW — NOT IMPLEMENTED (Path B not built)")
+
+    table.cell(diagnosticsTable, 0, 14, "M6 Context", bgcolor = color.orange)
+    table.cell(diagnosticsTable, 1, 14, "INFORMATIONAL ONLY — never read by decision logic")
+
+    table.cell(diagnosticsTable, 0, 15, "Build Status", bgcolor = color.red)
+    table.cell(diagnosticsTable, 1, 15, "EXPERIMENTAL / NOT VALIDATED")
 
 // -----------------------------------------------------------------------------
 // Debug mode (safe — no trading side effects)
 // -----------------------------------------------------------------------------
-
 if debugModeInput and barstate.islast
-    label.new(bar_index, high, "V2 SKELETON — EXPERIMENTAL — NOT VALIDATED — NOT FOR LIVE TRADING\n" +
-         "reactionSource=" + (na(currentReactionSource) ? "NONE" : currentReactionSource) +
-         " state=" + currentSetupState,
+    label.new(bar_index, high, "V2 CORE FAZA 2 BATCH 1 — EXPERIMENTAL — NOT VALIDATED — NOT FOR LIVE TRADING\n" +
+         "bullState=" + bullSetupState + " bearState=" + bearSetupState +
+         " reactionSource=" + (na(activeReactionSource) ? "NONE" : activeReactionSource),
          style = label.style_label_down, color = color.new(color.orange, 20), textcolor = color.white)
 
-// No strategy.entry(), strategy.exit(), or strategy.close() calls anywhere in this file.
-// Real setup detection, entry, stop, target, exit, and Continuation Model logic are
-// out of scope for FAZA 1 and are not authorized until a separate FAZA 2 stage.
+// No FVG_DELIVERY_SHADOW detection, no wouldHaveEnteredShadow logging, and no
+// use of contextClose/htfContextTag in any decision anywhere in this file.

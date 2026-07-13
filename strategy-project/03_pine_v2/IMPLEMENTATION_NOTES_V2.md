@@ -67,6 +67,54 @@ Claude could not launch/connect to TradingView Desktop in-session (not installed
 
 **Classification:** `PINE COMPILATION VERIFIED FOR PHASE 1 — BY ADAM, MANUAL, NOT RE-EXECUTED BY CLAUDE`. This supersedes the `PINE COMPILATION NOT YET VERIFIED IN TRADINGVIEW` line in §4 for the purposes of closing FAZA 1; §4's underlying fact (TradingView Desktop not installed on Claude's machine, so Claude cannot independently re-run this compilation) remains true and unchanged.
 
+## 6. FAZA 2 BATCH 1 — M1 Path A + M2 + M3 + M4 + M5 (Adam-authorized)
+
+Adam explicitly authorized this batch (post-FAZA-1 approval message) and specified the exact scope: M1 Reaction Source Path A (regression to V1) plus M2/M3/M4/M5 built together as one coherent core; explicitly excluding M1 Path B (`FVG_DELIVERY_SHADOW`), M6 decision use, Continuation Model, partials, extra BE triggers, an automatic stop-model selector, and a news filter.
+
+### 6.1 What this batch implements
+
+- **M1 Reaction Source Path A only.** Direct, faithful port of V1's confirmed-bar state machine (pivot detection via `ta.pivothigh`/`ta.pivotlow`, classical 3-candle FVG detection, wick-only sweep of a confirmed prior pivot, FVG lock, confirmed-body-close inversion — wick alone is explicitly insufficient) into the new `SetupState`/`ReactionSource` enum vocabulary from FAZA 1 (`bullSetupState`/`bearSetupState` now carry `IDLE → REACTION_FOUND → GAP_LOCKED → INVERSION_CONFIRMED → ENTRY_ACTIVE → (BE_ACTIVE) → EXITED → IDLE`, plus `TIMED_OUT`/`INVALIDATED` transients). Every filled trade is tagged `activeReactionSource = REACTION_SOURCE_SWEEP` — this is the only value ever produced in this build, by construction (no code path assigns `REACTION_SOURCE_FVG_DELIVERY_SHADOW` to anything).
+- **M2 — Stop-Loss Selection.** The three mentor models (`STOP_MODEL_IFVG_FAR_EDGE`/`INVERSION_CANDLE_WICK`/`STRUCTURE_BODY`), selected once via `stopModelInput` (configuration-level, per Korekta 3) — identical mechanics to V1, including the `STRUCTURE_BODY` `na(rawStop)` invalidation guard (rejects the signal rather than silently falling back).
+- **M3 — Target / DoL, mechanical proxy.** `targetModeInput` = `NEAREST_LIQUIDITY_INCL_FVG` (default) or `FIXED_R`. Per the already-accepted Doc 43 M3 extension, the nearest-liquidity candidate catalog can include FVG zone *edges* (near boundary) in addition to un-taken pivot highs/lows — gated by a new input `includeFvgInDolCatalogInput` (default `true`). Setting it to `false` restricts the catalog to highs/lows only, for an exact V1 regression test (FAZA 3). Each fill tags `activeTargetSrc` with `HIGH_LOW`, `FVG_ZONE`, or `FIXED_R_FALLBACK` (Korekta 2: `DOL_TYPE_*` constants, never an auto-assumed `TARGET_ROLE_PRIMARY_TARGET` — no `TargetRole` classification is computed at all in this batch, only the `DOL_TYPE_*` factual tag of what the nearest candidate actually was). `mechanicalDolProxyEnabled` gates the disclosure row in the diagnostics table.
+- **M4 — Break-Even.** Deterministic 1R rule, unchanged from V1 (`beTriggerR` default 1.0, `beOffsetTicks` default 0), moves stop to exact entry (+/- offset) once price reaches `beTriggerR * riskDistance`, only when `activeIntendedR > 1.0`.
+- **M5 — Session Filter.** `useSessionFilter`/`sessionStartInput`/`sessionTZInput`/`manageAfterSessionEnd`, identical logic to V1, including the explicit disclosure that `manageAfterSessionEnd=true` (default) is `NOT_PERSONALLY_CONFIRMED_BY_ADAM`.
+
+### 6.2 What was deliberately NOT implemented in this batch
+
+- M1 Reaction Source Path B (`FVG_DELIVERY_SHADOW`) — no detection, no `wouldHaveEnteredShadow` logging, nothing. `REACTION_SOURCE_FVG_DELIVERY_SHADOW` exists only as an unused string constant (grep-confirmed, §6.3).
+- M6 decision use — `contextClose`/`htfContextTag` are still fetched/displayed only (unchanged from FAZA 1); no branch anywhere reads them.
+- M7 full diagnostics aggregation (the complete M1–M6 tag union, CSV-style log) — the diagnostics table was extended with live runtime fields (state, reaction source, position, target source, BE count, last exit comment) purely so Adam can visually verify the state machine on his TradingView chart; this is not the formal M7 build, which is a separate future batch.
+- `enablePremarketCohort` input from Doc 43 M5 pt5 — not added; default behavior (premarket never merged into the primary window) is unaffected by its absence, and adding an always-`false` input would be dead code with no observable effect in this batch. Flagged here as a known, deliberate gap versus the full Doc 43 M5 field list, to be picked up alongside the future M7 batch.
+- Continuation Model, partials, extra BE triggers, automatic stop-model selector, news filter — none exist anywhere in the file (grep-confirmed, §6.3).
+
+### 6.3 Local verification performed (no backtest run — TradingView Desktop still not installed on this machine)
+
+- `git diff --stat -- strategy-project/03_pine_v1/MNQ_iFVG_Reversal_Strategy_V1.pine` — empty (V1 untouched).
+- `lookahead_on` — none found.
+- `request.security` — exactly one call (M6, unchanged from FAZA 1), uses `lookahead = barmerge.lookahead_off`.
+- `strategy.entry` — exactly two call sites (`"Long"`, `"Short"`), both inside the sweep-only (`REACTION_SOURCE_SWEEP`) branch of the state machine — matches V1's count exactly.
+- `FVG_DELIVERY_SHADOW` / `wouldHaveEnteredShadow` — appear only in comments and the one unused constant declaration; never assigned to `activeReactionSource` or any other runtime variable.
+- `contextClose` / `htfContextTag` — appear only in the M6 fetch/tag lines and the diagnostics table display; never read inside any `if`/state-transition condition.
+- "partial" / "Continuation" — appear only in the header's "deliberately not built" list; no code.
+
+### 6.4 Files changed this batch
+
+- `strategy-project/03_pine_v2/MNQ_iFVG_V2_Core.pine` — rewritten from the FAZA 1 skeleton to the FAZA 2 Batch 1 CORE described above.
+- `strategy-project/03_pine_v2/IMPLEMENTATION_NOTES_V2.md` — this section.
+- `strategy-project/03_pine_v1/IMPLEMENTATION_NOTES_V1.md` — one new append-only log entry (V1 `.pine` itself untouched).
+
+### 6.5 Compilation status
+
+`PINE COMPILATION NOT YET VERIFIED IN TRADINGVIEW BY CLAUDE` — same environmental limitation as FAZA 1 (`mcp__tradingview__tv_health_check` fails, TradingView Desktop not installed on this machine). All checks above are static/manual code review; the enum-default and options-array patterns reused here (`input.string(SOME_VAR_STRING_CONSTANT, ...)`) are identical in form to the exact lines Adam already confirmed compile cleanly in the FAZA 1 skeleton (§5), which reduces but does not eliminate risk. **Requires Adam's manual compile/load confirmation before this batch can be called technically verified**, per the same protocol as FAZA 1.
+
+### Manual verification instructions for Adam
+
+1. Open TradingView, Pine Editor, paste the full contents of `strategy-project/03_pine_v2/MNQ_iFVG_V2_Core.pine`, click "Add to Chart."
+2. Expected: clean compile, 0 errors. Chart should show FVG boxes (aqua/purple), sweep/iFVG/BE labels when they occur, and a diagnostics table (top-right) with 16 rows including `Bull State`/`Bear State`/`Reaction Source`/`Position`/`Active Target Source`/`Closed Trades`/`Last Exit Comment` plus the three disclosure rows.
+3. On `MNQ1!` with enough history, open the Strategy Tester — this build **should now generate real trades** (unlike FAZA 1's skeleton). Please report: number of trades, whether `Long`/`Short` both appear, and whether `List of Trades` exit comments are only ever `TARGET`, `STOP`, `BE_STOP`, `invalid stop after fill`, or `session end (...)` (no unexpected values).
+4. Optional but valuable for FAZA 3 (regression testing, next stage, not authorized to start automatically): if convenient, note the exact trade count/direction/entry-stop-target prices on the same symbol/timeframe/date-range V1 was originally baselined on (`strategy-project/04_results/01_FIRST_BASELINE_1M_REPORT.md` — Jun 29–Jul 9 2026, MNQ1!, 1m, 26 trades), with `includeFvgInDolCatalogInput` turned **off** — this is the exact-match regression check FAZA 3 will need.
+5. If any compile error appears, report the exact Pine error text before any further V2 work proceeds — do not patch around it silently.
+
 ## Status
 
-`V2_FAZA1_SKELETON_COMPLETE_NO_TRADING_LOGIC_ALL_LOCAL_CHECKS_PASS_PINE_COMPILATION_VERIFIED_BY_ADAM_MANUALLY_FAZA1_FORMALLY_COMPLETE_FAZA2_NOT_STARTED_NOT_AUTHORIZED`
+`V2_FAZA2_BATCH1_IMPLEMENTED_M1_PATH_A_M2_M3_M4_M5_NO_PATH_B_NO_M6_DECISION_USE_NO_M7_AGGREGATION_ALL_LOCAL_STATIC_CHECKS_PASS_PINE_COMPILATION_NOT_YET_VERIFIED_BY_ADAM_FAZA3_NOT_STARTED_NOT_AUTHORIZED`
