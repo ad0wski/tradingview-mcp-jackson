@@ -200,6 +200,26 @@ Zweryfikowane diffem: **żadna linia dotycząca `strategy.entry`/`strategy.exit`
 
 ---
 
+## 8. TEST 2 re-verification (post-fix) — PASS, FAZA 3 formally CLOSED
+
+Adam reloaded the fixed build and repeated Bar Replay on `MNQ1!`, `1m`, `includeFvgInDolCatalogInput=true`. Result, verbatim:
+
+1. Compiles without errors.
+2. Label-spam bug fixed: one persistent, updating label; no new label per candle; no more chart-covering spam.
+3. `Reaction Source` now shows `SWEEP` already during setup development (`REACTION_FOUND`/`GAP_LOCKED`), not only once a trade is active.
+4. `Bull Last Transition Seen` and `Bear Last Transition Seen` both repeatedly showed `INVERSION_CONFIRMED @ bar ...` — confirms the state genuinely fires, even though the live "Bull/Bear State" cell moves straight on to `ENTRY_ACTIVE` within the same closed bar.
+5. Real entries/exits observed: `Position` returned to `FLAT` after each close; `Last Exit Comment` took valid values (`STOP`, `BE_STOP` observed); no stuck open position, no obvious state-machine reversal.
+6. V1's table remained visible and unchanged.
+
+**Classification: TEST 2 = PASS.** Combined with §4 (TEST 1 = PASS, exact match) and §2-3 (13/13 static audit PASS), **FAZA 3 is formally CLOSED** for the M1 Path A + M2 + M3 + M4 + M5 scope.
+
+**Scope of what this PASS confirms — and what it explicitly does NOT confirm:**
+
+- **Confirmed:** technical correctness of the state machine (all defined transitions occur in the specified order, including the previously-invisible `INVERSION_CONFIRMED`, now independently evidenced); exact numeric regression against V1 (26/26 trades, identical PnL/exit-reason breakdown); no lookahead/repaint in the decision path; no double entries; correct long/short symmetry; V1 fully protected throughout (`.pine` diff empty at every checkpoint); diagnostics now observable without code changes for future audits.
+- **NOT confirmed by this PASS:** any trading edge, profitability, or win-rate claim (no development backtest or forward OOS has run — FAZA 4/5, both still unauthorized); full alignment of every generated entry with Adam's actual discretionary judgment (CORE is a mechanical proxy of a subset of his process, per Doc 42's Minimum Viable Scope decision — `MECHANICAL_PROXY_DOL != ADAM_NARRATIVE_DOL` and equivalent caveats apply throughout, not just to M3). FAZA 3 validates technical soundness and regression fidelity only, never a trading claim.
+
+---
+
 ## Status
 
-`V2_FAZA3_STATIC_AUDIT_13_OF_13_PASS_TEST_1_NUMERIC_REGRESSION_PASS_EXACT_MATCH_TEST_2_BAR_REPLAY_PARTIAL_TRADING_LOGIC_CONFIRMED_CORRECT_INVERSION_CONFIRMED_WAS_OBSERVABILITY_GAP_NOT_LOGIC_BUG_LABEL_SPAM_BUG_FOUND_AND_FIXED_PRESENTATION_LAYER_ONLY_NO_TRADING_LOGIC_CHANGED_SHORT_RECONFIRMATION_PENDING_FAZA3_NEARLY_COMPLETE_NEXT_BATCH_NOT_AUTHORIZED`
+`V2_FAZA3_STATIC_AUDIT_13_OF_13_PASS_TEST_1_NUMERIC_REGRESSION_PASS_EXACT_MATCH_TEST_2_BAR_REPLAY_PASS_ON_REVERIFICATION_FAZA3_FORMALLY_CLOSED_CONFIRMS_TECHNICAL_CORRECTNESS_AND_V1_REGRESSION_ONLY_NOT_PROFITABILITY_NOT_FULL_ADAM_DISCRETION_ALIGNMENT_NEXT_BATCH_NOT_AUTHORIZED_WITHOUT_SEPARATE_APPROVAL`

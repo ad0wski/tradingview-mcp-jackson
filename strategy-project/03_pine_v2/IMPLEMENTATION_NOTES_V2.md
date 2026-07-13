@@ -162,6 +162,64 @@ Diagnostics table grew from 16 to 18 rows. No input, no entry/exit/stop/target/B
 
 Adam should reload the updated script and confirm: (1) the debug label no longer multiplies during Replay, (2) "Bull/Bear Last Transition Seen" shows `INVERSION_CONFIRMED @ bar N` after one signal fires. Trade counts/PnL do not need re-checking — no trading logic changed. Instructions given separately, consolidated, non-technical.
 
+## 11. FAZA 3 CLOSED — TEST 2 re-verification PASS
+
+Adam re-ran Bar Replay on the fixed build and confirmed: no compile errors; label spam fixed (single persistent label); `Reaction Source` shows `SWEEP` from `REACTION_FOUND` onward; `Bull/Bear Last Transition Seen` repeatedly showed `INVERSION_CONFIRMED @ bar ...`, confirming the state genuinely fires even though the live state cell moves straight to `ENTRY_ACTIVE` within the same bar; real entries/exits observed with valid exit comments (`STOP`, `BE_STOP`) and correct return to `FLAT`; V1 unchanged. **TEST 2 = PASS. Combined with TEST 1 (exact 26/26 regression) and the 13/13 static audit, FAZA 3 is formally CLOSED** for the M1 Path A + M2-M5 scope. Full detail: `47_V2_FAZA3_TECHNICAL_TEST_REPORT.md` §8.
+
+**Scope of the FAZA 3 PASS (explicit, per Adam's instruction):** confirms technical correctness of the state machine and exact numeric regression to V1 — does **not** confirm any trading edge, profitability, win rate, or full alignment of every generated entry with Adam's actual discretionary judgment. CORE remains a disclosed mechanical proxy of a subset of his process (Doc 42 Minimum Viable Scope decision); `MECHANICAL_PROXY_DOL != ADAM_NARRATIVE_DOL` and equivalent caveats apply throughout.
+
+## 12. FAZA 2 BATCH 2 — M1 Path B, M6, M7 (Adam-authorized)
+
+With FAZA 3 closed for the Batch 1 scope, Adam authorized one further controlled batch implementing the remaining mandatory CORE modules per Doc 44's dependency order — verified from the documents (not assumed from memory) before coding:
+
+- Doc 44 FAZA 2 lists 7 CORE modules; M1 Path A+M2-M5 were explicitly grouped as buildable together (Batch 1, done). M1 Path B "wymaga osobnej, izolowanej kontroli" — built as diagnostic-only, structurally incapable of calling `strategy.entry()`, and verified isolated by construction (see §12.1). M6 "całkowicie niezależny... integrowany na końcu." M7 "zawsze na końcu — agreguje wszystko powyżej" — eligible now that M1-M6 are complete, and Doc 43 lists all 7 modules as CORE (M7 is not in Doc 42's OPTIONAL/LATER RESEARCH lists), so building it now is consistent with the dependency order rather than jumping ahead of it.
+
+### 12.1 M1 Reaction Source Path B (`FVG_DELIVERY_SHADOW`) — diagnostic only
+
+Implements Doc 43 M1 pt8's Path B gate: a price reaction from an *existing* FVG zone (confirmed close crossing the zone's far boundary — the identical geometric condition Path A already uses for its own `GAP_LOCKED -> INVERSION_CONFIRMED` transition) **without** requiring a prior sweep. No filter on FVG "importance," size, or timeframe (Doc 43 pt28 Non-goals — no codable mentor definition exists, re-confirmed Doc 42 Korekta 1).
+
+**Structural non-execution guarantee:** the Path B scan block contains zero calls to `strategy.entry()`, `strategy.exit()`, or `strategy.close()` — grep-verifiable (§12.4). It only increments `fvgDeliveryShadowEventCount`, records `lastFvgDeliveryShadowEvent`, and draws a distinct "FVG delivery" label (fuchsia, visually different from Path A's teal/green/red labels). Every logged event is, by construction, exactly the moment Path A would have called `strategy.entry()` had this been the sweep path — i.e. `wouldHaveEnteredShadow=true` for every counted event; a separate boolean was judged redundant and not added.
+
+**Precedence rule (Doc 43 pt25):** when the same zone/bar qualifies for both paths, Path A takes precedence and it is not double-logged as Path B. Implemented via two new per-bar flags (`bullPathAFiredThisBar`/`bearPathAFiredThisBar`), reset every confirmed bar and set `true` only at the exact instant Path A's own `INVERSION_CONFIRMED` transition fires — the Path B scan then excludes any zone matching Path A's just-consumed `bullCandTop`/`bullCandBot` (or bear equivalent) for that bar. An earlier draft compared to `bullSetupState == SETUP_STATE_GAP_LOCKED` directly, which was wrong (that state is already overwritten to `IDLE` within the same bar's execution, before the Path B block runs later in the same bar — this would have caused every real Path A entry to also be double-counted as a Path B shadow event); caught and fixed before finalizing this batch by using the dedicated flags instead.
+
+**Deliberately not implemented:** `sweepEnabled` cohort-isolation toggle (Doc 43 pt5) — not needed for CORE completeness, reserved for a future FAZA-4-prep batch; the `alsoQualifiesAsFvgDelivery` flag for the rare case Path A's own zone would separately qualify (documented simplification — it is simply excluded from the Path B counter rather than double-tagged).
+
+### 12.2 M6 — real HTF Context Tag (PRICE_VS_MA proxy)
+
+`htfContextTag` is now actually computed instead of a static `"UNKNOWN"` placeholder, satisfying Korekta 4's explicit requirement that naming a variable "HTF tag" is insufficient without a genuinely wired computation. Method: `ta.sma(contextClose, htfMaLengthInput)` applied to the single already-fetched `contextClose` series (Doc 43 pt27's "exactly one `request.security()` call" is preserved — grep-confirmed, §12.4). This is a disclosed simplification: the SMA is computed over the once-per-execution-bar-sampled confirmed HTF close, not a true N-bar HTF-native average — documented in code comments. Only `PRICE_VS_MA` is implemented (`htfProxyMethodInput` exposed as an input but its options array has only this one value); `SWING_STRUCTURE` remains unimplemented, honestly disclosed rather than silently defaulted.
+
+`activeHtfAligned` (M6 pt22's `htfAlignedWithTradeDirection`) is logged once per filled trade — display/log only, read by zero decision branch anywhere in the file (grep-confirmed, §12.4).
+
+### 12.3 M7 — Diagnostics aggregation
+
+The existing diagnostics table (grown from 18 to 22 rows) now surfaces the M1 Path B counter/last-event tag and the M6 HTF tag/alignment field, satisfying Doc 43 M7 pt22's minimal "counter + last N events" requirement for the shadow log (N=1, disclosed — not a full rolling event history). The stale FAZA-2-Batch-1 disclosure text ("FVG DELIVERY SHADOW — NOT IMPLEMENTED (Path B not built)") was corrected to reflect the new reality ("DIAGNOSTIC ONLY, STRUCTURALLY CANNOT TRADE") — an important catch, since leaving it unchanged would have made the table actively lie about the file's own contents.
+
+### 12.4 Local verification performed
+
+- `git diff --stat -- strategy-project/03_pine_v1/MNQ_iFVG_Reversal_Strategy_V1.pine` — empty (V1 untouched).
+- `strategy.entry(` — exactly 2 real call sites, both inside the unchanged Path A blocks (line numbers shifted only due to added code above them; the calls themselves are byte-identical to Batch 1).
+- `strategy.exit(`/`strategy.close(`/`strategy.close_all(` — unchanged set and count from Batch 1.
+- `request.security(` — exactly one real call, still `lookahead = barmerge.lookahead_off`.
+- `lookahead_on` — none found.
+- `pyramiding` — still `0`.
+- `activeReactionSource :=` — only ever assigned `REACTION_SOURCE_SWEEP` or `na`; `REACTION_SOURCE_FVG_DELIVERY_SHADOW` is never assigned to it or any other trade-tagging variable.
+- `htfContextTag`/`contextClose`/`activeHtfAligned`/`contextMaProxy` — all occurrences are either the M6 computation itself, a table-display read, or the `activeHtfAligned` display-only assignment; none appear inside any `if` condition that gates an entry/exit/stop/target/BE/session decision.
+- "Continuation"/"partial" — appear only in the header's "deliberately not built" list and the unchanged `NO_PARTIALS_BASELINE` comment; no code.
+- Manual diff review of the full file confirms every Path A/M2/M3/M4/M5 line from the FAZA-3-verified Batch 1 build is byte-identical; all Batch 2 additions are new, additive blocks (Path B scan, M6 computation, new table rows) that read existing state but never call an order function and never appear inside an existing entry/exit/stop/target/BE/session condition.
+
+### 12.5 Compilation status
+
+`PINE COMPILATION NOT YET VERIFIED IN TRADINGVIEW BY CLAUDE` — same environmental limitation as every prior batch. Requires Adam's manual compile/run confirmation, instructions below.
+
+### Manual verification instructions for Adam
+
+1. Reload the updated `MNQ_iFVG_V2_Core.pine` in the Pine Editor, click "Add to Chart" / recompile. Expected: 0 errors.
+2. Confirm the diagnostics table now has ~22 rows including "FVG Delivery Shadow Events," "Last Shadow Event," "HTF Context Tag," and "HTF Aligned (info only)."
+3. Run Bar Replay (or just watch live/historical bars) long enough to see at least one fuchsia "FVG delivery" label appear on the chart (a Path B event) — confirm it does **not** coincide with a new trade opening (Strategy Tester's trade count should not increase at that bar unless a *separate*, genuine Path A sweep-entry also happens to fire).
+4. Confirm "HTF Context Tag" shows one of `HTF_BULLISH_PROXY`/`HTF_BEARISH_PROXY`/`HTF_NEUTRAL_PROXY`/`UNKNOWN` (not stuck on a placeholder).
+5. Confirm Strategy Tester's trade count/PnL behavior is unchanged from the already-verified TEST 1/TEST 2 baseline when `includeFvgInDolCatalogInput`/`stopModelInput`/`targetModeInput` are left at their prior settings — this batch added no new entries, so nothing here should differ.
+6. If any compile error appears, report the exact Pine error text before any further work proceeds.
+
 ## Status
 
-`V2_FAZA2_BATCH1_COMPILE_AND_RUNTIME_VERIFIED_FAZA3_STATIC_AUDIT_13_OF_13_PASS_TEST_1_NUMERIC_REGRESSION_PASS_EXACT_MATCH_TEST_2_BAR_REPLAY_PARTIAL_TRADING_LOGIC_CONFIRMED_CORRECT_LABEL_SPAM_BUG_FIXED_OBSERVABILITY_GAPS_FIXED_PRESENTATION_LAYER_ONLY_SHORT_RECONFIRMATION_PENDING_NEXT_BATCH_NOT_AUTHORIZED`
+`V2_FAZA3_CLOSED_CONFIRMS_TECHNICAL_CORRECTNESS_AND_V1_REGRESSION_NOT_PROFITABILITY_FAZA2_BATCH2_IMPLEMENTED_M1_PATH_B_DIAGNOSTIC_ONLY_STRUCTURALLY_CANNOT_TRADE_M6_REAL_HTF_PROXY_TAG_M7_DIAGNOSTICS_AGGREGATION_ALL_LOCAL_STATIC_CHECKS_PASS_PINE_COMPILATION_NOT_YET_VERIFIED_BY_ADAM_NEXT_BATCH_NOT_AUTHORIZED`

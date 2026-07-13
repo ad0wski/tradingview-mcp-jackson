@@ -197,7 +197,8 @@ Techniczny plan budowy CORE V2 (Dokument 43), podzielony na duże, logiczne fazy
 - FAZA 0 (ochrona V1): **complete**, patrz `46_V1_FROZEN_REFERENCE_AND_V2_FAZA0_RECORD.md`.
 - FAZA 1 (szkielet V2): **complete**, kompilacja ręcznie potwierdzona przez Adama, patrz `strategy-project/03_pine_v2/IMPLEMENTATION_NOTES_V2.md` §5.
 - FAZA 2 BATCH 1 (M1 Ścieżka A + M2 + M3 + M4 + M5): **complete**, `COMPILE-VERIFIED` i `RUNTIME-VERIFIED` przez Adama (50 closed trades, 19 BE activations) — patrz `IMPLEMENTATION_NOTES_V2.md` §6-7. M1 Ścieżka B, M6 (logika decyzyjna), M7 pozostają niezbudowane.
-- FAZA 3 (testy techniczne/regresja) dla zakresu Batch 1: **częściowo complete** — 13/13 statycznych kontroli kodu PASS, zero błędów, zero zmian kodu; dokładna regresja liczbowa do V1 i pełny cykl Replay wciąż oczekują jednej skonsolidowanej czynności Adama. Patrz `47_V2_FAZA3_TECHNICAL_TEST_REPORT.md`.
+- FAZA 3 (testy techniczne/regresja) dla zakresu Batch 1: **complete/CLOSED** — 13/13 statycznych kontroli PASS; TEST 1 (dokładna regresja liczbowa do V1, 26/26) PASS; TEST 2 (Bar Replay) PASS po naprawie błędu mnożących się labeli i dwóch luk obserwowalności (bez zmiany logiki tradingowej). Potwierdza wyłącznie poprawność techniczną i regresję do V1 — **nie** potwierdza przewagi/rentowności ani pełnej zgodności z dyskrecją Adama. Patrz `47_V2_FAZA3_TECHNICAL_TEST_REPORT.md`.
+- FAZA 2 BATCH 2 (M1 Ścieżka B + M6 + M7): **zaimplementowane**, kompilacja jeszcze nie zweryfikowana przez Adama. Ścieżka B pozostaje diagnostyczna (nigdy nie wywołuje `strategy.entry()`), M6 realnie liczy tag HTF (PRICE_VS_MA), M7 agreguje diagnostykę. Patrz `strategy-project/03_pine_v2/IMPLEMENTATION_NOTES_V2.md` §12.
 - FAZA 4-6: nierozpoczęte.
 
 ## Status
