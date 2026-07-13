@@ -192,6 +192,14 @@ Techniczny plan budowy CORE V2 (Dokument 43), podzielony na duże, logiczne fazy
 | 5 | Forward OOS | Tak, jeden przebieg |
 | 6 | Paper trading | Nie — z definicji rozciągnięte w czasie |
 
+## Postęp realizacji (log, aktualizowany — nie zmienia planu powyżej)
+
+- FAZA 0 (ochrona V1): **complete**, patrz `46_V1_FROZEN_REFERENCE_AND_V2_FAZA0_RECORD.md`.
+- FAZA 1 (szkielet V2): **complete**, kompilacja ręcznie potwierdzona przez Adama, patrz `strategy-project/03_pine_v2/IMPLEMENTATION_NOTES_V2.md` §5.
+- FAZA 2 BATCH 1 (M1 Ścieżka A + M2 + M3 + M4 + M5): **complete**, `COMPILE-VERIFIED` i `RUNTIME-VERIFIED` przez Adama (50 closed trades, 19 BE activations) — patrz `IMPLEMENTATION_NOTES_V2.md` §6-7. M1 Ścieżka B, M6 (logika decyzyjna), M7 pozostają niezbudowane.
+- FAZA 3 (testy techniczne/regresja) dla zakresu Batch 1: **częściowo complete** — 13/13 statycznych kontroli kodu PASS, zero błędów, zero zmian kodu; dokładna regresja liczbowa do V1 i pełny cykl Replay wciąż oczekują jednej skonsolidowanej czynności Adama. Patrz `47_V2_FAZA3_TECHNICAL_TEST_REPORT.md`.
+- FAZA 4-6: nierozpoczęte.
+
 ## Status
 
 `V2_IMPLEMENTATION_AND_VALIDATION_PLAN_CORRECTED_AFTER_6_ADAM_CORRECTIONS_7_PHASES_0_TO_6_NO_CODE_WRITTEN_ANTI_OVERFITTING_RULES_EXPLICIT_STOP_COHORTS_SEPARATE_FVG_DELIVERY_SHADOW_NEVER_TRADES`

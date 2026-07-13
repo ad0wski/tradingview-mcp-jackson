@@ -115,6 +115,24 @@ Adam explicitly authorized this batch (post-FAZA-1 approval message) and specifi
 4. Optional but valuable for FAZA 3 (regression testing, next stage, not authorized to start automatically): if convenient, note the exact trade count/direction/entry-stop-target prices on the same symbol/timeframe/date-range V1 was originally baselined on (`strategy-project/04_results/01_FIRST_BASELINE_1M_REPORT.md` — Jun 29–Jul 9 2026, MNQ1!, 1m, 26 trades), with `includeFvgInDolCatalogInput` turned **off** — this is the exact-match regression check FAZA 3 will need.
 5. If any compile error appears, report the exact Pine error text before any further V2 work proceeds — do not patch around it silently.
 
+## 7. FAZA 2 Batch 1 — manual runtime verification by Adam (COMPILE-VERIFIED + RUNTIME-VERIFIED)
+
+Adam performed the manual verification requested in §6.5 in his own TradingView session and reported back (recorded verbatim as Adam's report, not independently re-verified by Claude):
+
+- `MNQ_iFVG_V2_Core.pine` compiled with **zero errors**.
+- Diagnostics table shows a green **OK** status.
+- Live state-machine transitions observed, including `GAP_LOCKED` and `REACTION_FOUND` — confirms the state machine actually progresses through its defined stages, not just `IDLE`.
+- Strategy Tester now receives **real trade data** — the earlier "This report requires trade data" message is gone, confirming `strategy.entry()`/`strategy.exit()` are actually firing.
+- **Closed Trades: 50. BE Activations: 19.** Last visible exit comment: **`BE_STOP`** (a member of the allowed exit-comment set — see FAZA 3 §2.8 below).
+- Current position: **FLAT**. List of Trades populated.
+- V1 remains present on the chart for comparison only, unmodified.
+
+**Classification:** `V2_FAZA2_BATCH1_COMPILE_VERIFIED_AND_RUNTIME_VERIFIED_BY_ADAM_MANUAL_NOT_RE_EXECUTED_BY_CLAUDE`. This closes the "Pine compilation not yet verified" gap from §6.5 for the purposes of confirming FAZA 2 Batch 1 compiles and runs correctly. It does **not** by itself constitute the bit-for-bit V1 regression required by FAZA 3 — that is a separate, still-pending test (see `strategy-project/04_results/47_V2_FAZA3_TECHNICAL_TEST_REPORT.md` §4-5).
+
+## 8. FAZA 3 — technical tests & regression audit (static portion)
+
+Full FAZA 3 report: `strategy-project/04_results/47_V2_FAZA3_TECHNICAL_TEST_REPORT.md`. Summary: 13 static code-audit checks run against commit `38239bf` (no lookahead, `request.security` lookahead_off, no decision-relevant repaint, TARGET/STOP/BE_STOP ordering, BE activation correctness, all 3 stop models, session filter, exit-comment correctness, no double entries, no out-of-scope entries, `includeFvgInDolCatalogInput` true/false behavior, long/short symmetry, V1 protection) — **all 13 PASS, zero bugs found, zero code changes made**. Two items remain `NOT YET TESTED` pending one consolidated manual TradingView action from Adam: (1) exact bit-for-bit trade regression against V1's original baseline with `includeFvgInDolCatalogInput=false`, (2) one full bar-by-bar Replay cycle of Path A. FAZA 3 is therefore **partially complete** — static audit done, numeric regression confirmation still pending. Next implementation batch not authorized until FAZA 3 fully closes and Adam separately approves.
+
 ## Status
 
-`V2_FAZA2_BATCH1_IMPLEMENTED_M1_PATH_A_M2_M3_M4_M5_NO_PATH_B_NO_M6_DECISION_USE_NO_M7_AGGREGATION_ALL_LOCAL_STATIC_CHECKS_PASS_PINE_COMPILATION_NOT_YET_VERIFIED_BY_ADAM_FAZA3_NOT_STARTED_NOT_AUTHORIZED`
+`V2_FAZA2_BATCH1_COMPILE_VERIFIED_AND_RUNTIME_VERIFIED_BY_ADAM_FAZA3_STATIC_AUDIT_COMPLETE_13_OF_13_PASS_NO_BUGS_NO_CODE_CHANGES_NUMERIC_REGRESSION_AND_FULL_REPLAY_CYCLE_PENDING_ADAM_NEXT_BATCH_NOT_AUTHORIZED`
