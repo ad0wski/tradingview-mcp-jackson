@@ -139,6 +139,29 @@ Adam manually ran the regression test specified in `47_V2_FAZA3_TECHNICAL_TEST_R
 
 FAZA 3 now has one remaining item: TEST 2 (one full Bar Replay cycle of Path A's state machine), not yet performed.
 
+## 10. FAZA 3 TEST 2 — Bar Replay (PARTIAL) + presentation-layer fixes
+
+Adam ran TEST 2 (`MNQ1!`, `1m`, `includeFvgInDolCatalogInput=true`). Full analysis in `47_V2_FAZA3_TECHNICAL_TEST_REPORT.md` §7. Summary:
+
+- **Trading logic confirmed correct**: state machine progressed correctly, both LONG and SHORT fired, `Closed Trades` incremented monotonically (57→60), exit comments valid, `Active Target Source` showed both `FIXED_R_FALLBACK` and `FVG_ZONE` as expected.
+- **`INVERSION_CONFIRMED` was never visible in the table** — root-caused via code read: it is set correctly (proven by the "iFVG UP"/"iFVG DOWN" chart labels drawn at that exact moment) but always overwritten to `IDLE` later in the *same* confirmed-bar execution, before the once-per-bar diagnostics table ever draws. Classified a **diagnostics/observability gap, not a state-machine ordering bug** — corroborated independently by TEST 1's exact 26/26 regression match.
+- **`Reaction Source` showing `NONE` during `REACTION_FOUND`/`GAP_LOCKED`** — was tagging only the *active trade*, not the in-progress setup; a real (now fixed) diagnostic timing gap, not a trading bug (Path A is the only source in this build, known already at `REACTION_FOUND`).
+- **Confirmed bug: label spam.** The debug label used `label.new()` on every `barstate.islast`, which fires once per Replay step with no cleanup — hundreds of stacked labels. Root cause and fix documented in code comments and §7.4.
+- **Classification: `PARTIAL`** — trading logic PASS, table-observability requirement from Doc 44 FAZA 3 not fully met by the table alone before this fix (met via the independent iFVG-label + TEST-1-regression evidence instead); one confirmed, now-fixed presentation bug.
+
+### Fixes applied (presentation/debug layer only, verified via diff that zero entry/exit/stop/target/BE/session lines changed)
+
+1. Debug label converted from `label.new()`-per-tick to a single persistent `var label`, updated via `label.set_xy()`/`label.set_text()` — matches the existing `stopLine`/`targetLine`/`diagnosticsTable` pattern. Safety disclosure preserved in both the label and permanently in the diagnostics table's "Build Status" row.
+2. Same latent bug fixed in the "WRONG SYMBOL" warning label (didn't fire in Adam's MNQ1! test, same root cause, same fix).
+3. Added `bullLastTransition`/`bearLastTransition` (display-only) — persist the bar on which `INVERSION_CONFIRMED` fired, shown as two new diagnostics table rows, so it can be confirmed without needing to catch a single-bar-wide transient state live.
+4. Added `bullReactionSourceSetup`/`bearReactionSourceSetup` (display-only) — tag `SWEEP` as soon as `REACTION_FOUND` fires instead of only once a trade fills; table's "Reaction Source" row now shows the combined (active-trade-or-in-progress) value.
+
+Diagnostics table grew from 16 to 18 rows. No input, no entry/exit/stop/target/BE condition, no session logic changed.
+
+### Manual re-verification needed (short, not a full re-run)
+
+Adam should reload the updated script and confirm: (1) the debug label no longer multiplies during Replay, (2) "Bull/Bear Last Transition Seen" shows `INVERSION_CONFIRMED @ bar N` after one signal fires. Trade counts/PnL do not need re-checking — no trading logic changed. Instructions given separately, consolidated, non-technical.
+
 ## Status
 
-`V2_FAZA2_BATCH1_COMPILE_AND_RUNTIME_VERIFIED_FAZA3_STATIC_AUDIT_13_OF_13_PASS_TEST_1_NUMERIC_REGRESSION_TO_V1_PASS_EXACT_MATCH_TEST_2_BAR_REPLAY_CYCLE_PENDING_ADAM_NEXT_BATCH_NOT_AUTHORIZED`
+`V2_FAZA2_BATCH1_COMPILE_AND_RUNTIME_VERIFIED_FAZA3_STATIC_AUDIT_13_OF_13_PASS_TEST_1_NUMERIC_REGRESSION_PASS_EXACT_MATCH_TEST_2_BAR_REPLAY_PARTIAL_TRADING_LOGIC_CONFIRMED_CORRECT_LABEL_SPAM_BUG_FIXED_OBSERVABILITY_GAPS_FIXED_PRESENTATION_LAYER_ONLY_SHORT_RECONFIRMATION_PENDING_NEXT_BATCH_NOT_AUTHORIZED`

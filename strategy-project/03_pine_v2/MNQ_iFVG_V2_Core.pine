@@ -230,6 +230,23 @@ var string activeTargetSrc      = na
 var string activeReactionSource = na
 var string activeStopModel      = na
 
+// -----------------------------------------------------------------------------
+// State — diagnostics-only observability aids (display only, never read by
+// any entry/exit/stop/target/BE decision — see FAZA 3 TEST 2 fix, Adam
+// reported the summary table can never show INVERSION_CONFIRMED because it
+// is set and overwritten within the same confirmed-bar execution, before
+// the table (barstate.islast only) ever draws; and reactionSource showed
+// NONE during REACTION_FOUND/GAP_LOCKED because it was only tagged once a
+// trade actually filled. Both are display-only gaps, not trading bugs —
+// fixed here by recording a few extra display-only variables at the exact
+// moment the transition/tag actually happens in the unchanged trading logic
+// below).
+// -----------------------------------------------------------------------------
+var string bullLastTransition        = "-"
+var string bearLastTransition        = "-"
+var string bullReactionSourceSetup   = na
+var string bearReactionSourceSetup   = na
+
 // debug/last-event snapshot
 var string lastSweepDir = "-"
 var string lastIfvgDir  = "-"
@@ -340,16 +357,18 @@ if barstate.isconfirmed
     if inSession and strategy.position_size == 0
         bullishSweepNow = not na(lastPivotLow) and low < lastPivotLow
         if bullSetupState == SETUP_STATE_IDLE and bullishSweepNow
-            bullSetupState   := SETUP_STATE_REACTION_FOUND
-            bullStageStart   := bar_index
-            bullSweepLevel   := lastPivotLow
-            bullSweepBodyExt := lastPivotLowBodyExt
-            lastSweepDir     := "bull (SSL swept)"
+            bullSetupState        := SETUP_STATE_REACTION_FOUND
+            bullStageStart        := bar_index
+            bullSweepLevel        := lastPivotLow
+            bullSweepBodyExt      := lastPivotLowBodyExt
+            lastSweepDir          := "bull (SSL swept)"
+            bullReactionSourceSetup := REACTION_SOURCE_SWEEP  // display-only, Path A is the only source that can reach REACTION_FOUND in this build
             label.new(bar_index, low, "SSL swept", style = label.style_label_up, color = color.new(color.teal, 20), textcolor = color.white, size = size.tiny)
 
         if bullSetupState == SETUP_STATE_REACTION_FOUND and (bar_index - bullStageStart) > maxSetupBars
-            bullSetupState := SETUP_STATE_TIMED_OUT
-            bullSetupState := SETUP_STATE_IDLE
+            bullSetupState          := SETUP_STATE_TIMED_OUT
+            bullSetupState          := SETUP_STATE_IDLE
+            bullReactionSourceSetup := na
 
         if bullSetupState == SETUP_STATE_REACTION_FOUND and array.size(bearFvgs) > 0
             for i = 0 to array.size(bearFvgs) - 1
@@ -361,8 +380,9 @@ if barstate.isconfirmed
                     bullStageStart := bar_index
 
         if bullSetupState == SETUP_STATE_GAP_LOCKED and (bar_index - bullStageStart) > maxSetupBars
-            bullSetupState := SETUP_STATE_TIMED_OUT
-            bullSetupState := SETUP_STATE_IDLE
+            bullSetupState          := SETUP_STATE_TIMED_OUT
+            bullSetupState          := SETUP_STATE_IDLE
+            bullReactionSourceSetup := na
 
         // GAP_LOCKED -> INVERSION_CONFIRMED: confirmed close beyond the far
         // (upper) boundary. A wick alone is explicitly insufficient (CONFIRMED_ADAM_RULE).
@@ -370,6 +390,13 @@ if barstate.isconfirmed
             bullSetupState   := SETUP_STATE_INVERSION_CONFIRMED
             bullInversionBar := bar_index
             lastIfvgDir      := "bullish iFVG"
+            // Display-only record: this state is real (proven by the "iFVG UP"
+            // label below, drawn at this exact bar/transition) but is overwritten
+            // by IDLE/ENTRY_ACTIVE later in this same confirmed-bar execution,
+            // before the diagnostics table (barstate.islast) ever draws — so the
+            // live "Bull State" cell can never show it. This variable persists
+            // across bars purely so Adam can confirm it fired, and on which bar.
+            bullLastTransition := "INVERSION_CONFIRMED @ bar " + str.tostring(bar_index)
             label.new(bar_index, low, "iFVG UP", style = label.style_label_up, color = color.new(color.green, 10), textcolor = color.white, size = size.small)
 
             rawStop = switch stopModelInput
@@ -380,8 +407,9 @@ if barstate.isconfirmed
 
             if na(rawStop)
                 label.new(bar_index, low, "INVALID (no structure body)", style = label.style_label_down, color = color.new(color.gray, 20), textcolor = color.white, size = size.tiny)
-                bullSetupState := SETUP_STATE_INVALIDATED
-                bullSetupState := SETUP_STATE_IDLE
+                bullSetupState          := SETUP_STATE_INVALIDATED
+                bullSetupState          := SETUP_STATE_IDLE
+                bullReactionSourceSetup := na
             else
                 finalStop = rawStop - stopBufferTicks * syminfo.mintick
                 if finalStop < close
@@ -389,7 +417,8 @@ if barstate.isconfirmed
                     // reaches this point in this build (hard gate — Path B does not exist yet).
                     pendingStopLong := finalStop
                     strategy.entry("Long", strategy.long)
-                bullSetupState := SETUP_STATE_IDLE
+                bullSetupState          := SETUP_STATE_IDLE
+                bullReactionSourceSetup := na
 
     // =====================================================================
     // M1 — BEARISH (SHORT) STATE MACHINE (mirror of the bullish machine)
@@ -397,16 +426,18 @@ if barstate.isconfirmed
     if inSession and strategy.position_size == 0
         bearishSweepNow = not na(lastPivotHigh) and high > lastPivotHigh
         if bearSetupState == SETUP_STATE_IDLE and bearishSweepNow
-            bearSetupState   := SETUP_STATE_REACTION_FOUND
-            bearStageStart   := bar_index
-            bearSweepLevel   := lastPivotHigh
-            bearSweepBodyExt := lastPivotHighBodyExt
-            lastSweepDir     := "bear (BSL swept)"
+            bearSetupState          := SETUP_STATE_REACTION_FOUND
+            bearStageStart          := bar_index
+            bearSweepLevel          := lastPivotHigh
+            bearSweepBodyExt        := lastPivotHighBodyExt
+            lastSweepDir            := "bear (BSL swept)"
+            bearReactionSourceSetup := REACTION_SOURCE_SWEEP  // display-only, see bull side note above
             label.new(bar_index, high, "BSL swept", style = label.style_label_down, color = color.new(color.maroon, 20), textcolor = color.white, size = size.tiny)
 
         if bearSetupState == SETUP_STATE_REACTION_FOUND and (bar_index - bearStageStart) > maxSetupBars
-            bearSetupState := SETUP_STATE_TIMED_OUT
-            bearSetupState := SETUP_STATE_IDLE
+            bearSetupState          := SETUP_STATE_TIMED_OUT
+            bearSetupState          := SETUP_STATE_IDLE
+            bearReactionSourceSetup := na
 
         if bearSetupState == SETUP_STATE_REACTION_FOUND and array.size(bullFvgs) > 0
             for i = 0 to array.size(bullFvgs) - 1
@@ -418,13 +449,16 @@ if barstate.isconfirmed
                     bearStageStart := bar_index
 
         if bearSetupState == SETUP_STATE_GAP_LOCKED and (bar_index - bearStageStart) > maxSetupBars
-            bearSetupState := SETUP_STATE_TIMED_OUT
-            bearSetupState := SETUP_STATE_IDLE
+            bearSetupState          := SETUP_STATE_TIMED_OUT
+            bearSetupState          := SETUP_STATE_IDLE
+            bearReactionSourceSetup := na
 
         if bearSetupState == SETUP_STATE_GAP_LOCKED and not na(bearCandBot) and close < bearCandBot and close[1] >= bearCandBot
             bearSetupState   := SETUP_STATE_INVERSION_CONFIRMED
             bearInversionBar := bar_index
             lastIfvgDir      := "bearish iFVG"
+            // Display-only record, mirrors the bull-side note above.
+            bearLastTransition := "INVERSION_CONFIRMED @ bar " + str.tostring(bar_index)
             label.new(bar_index, high, "iFVG DOWN", style = label.style_label_down, color = color.new(color.red, 10), textcolor = color.white, size = size.small)
 
             rawStop = switch stopModelInput
@@ -435,14 +469,16 @@ if barstate.isconfirmed
 
             if na(rawStop)
                 label.new(bar_index, high, "INVALID (no structure body)", style = label.style_label_up, color = color.new(color.gray, 20), textcolor = color.white, size = size.tiny)
-                bearSetupState := SETUP_STATE_INVALIDATED
-                bearSetupState := SETUP_STATE_IDLE
+                bearSetupState          := SETUP_STATE_INVALIDATED
+                bearSetupState          := SETUP_STATE_IDLE
+                bearReactionSourceSetup := na
             else
                 finalStop = rawStop + stopBufferTicks * syminfo.mintick
                 if finalStop > close
                     pendingStopShort := finalStop
                     strategy.entry("Short", strategy.short)
-                bearSetupState := SETUP_STATE_IDLE
+                bearSetupState          := SETUP_STATE_IDLE
+                bearReactionSourceSetup := na
 
     // =====================================================================
     // M2/M3 — POST-FILL FINALIZATION: stop was set at signal time, target
@@ -634,8 +670,20 @@ else if not na(targetLine)
     line.delete(targetLine)
     targetLine := na
 
+// FAZA 3 TEST 2 fix: same latent label-spam pattern as the debug label below
+// (label.new() on every barstate.islast tick, no cleanup) — did not fire in
+// Adam's MNQ1! replay since isMNQ was true throughout, but fixed here too so
+// it cannot reproduce the same problem on a non-MNQ symbol later.
+var label wrongSymbolLabel = na
+
 if barstate.islast and not isMNQ
-    label.new(bar_index, high, "WARNING: chart symbol is not MNQ\n(research symbol: CME_MINI:MNQ1!)", style = label.style_label_down, color = color.new(color.orange, 0), textcolor = color.white, size = size.small)
+    if na(wrongSymbolLabel)
+        wrongSymbolLabel := label.new(bar_index, high, "WARNING: chart symbol is not MNQ\n(research symbol: CME_MINI:MNQ1!)", style = label.style_label_down, color = color.new(color.orange, 0), textcolor = color.white, size = size.small)
+    else
+        label.set_xy(wrongSymbolLabel, bar_index, high)
+else if not na(wrongSymbolLabel)
+    label.delete(wrongSymbolLabel)
+    wrongSymbolLabel := na
 
 // -----------------------------------------------------------------------------
 // Diagnostics table (runtime verification only — full M7 aggregation is a
@@ -644,10 +692,19 @@ if barstate.islast and not isMNQ
 // -----------------------------------------------------------------------------
 var table diagnosticsTable = na
 
+// Display-only combined Reaction Source: prefers the active-trade tag (final,
+// once filled); falls back to the in-progress setup tag (REACTION_FOUND/
+// GAP_LOCKED, Path A only in this build, so always SWEEP) so the table no
+// longer shows NONE while a setup is already known to be sweep-sourced.
+// This changes only what is displayed, never what is traded.
+displayReactionSource = not na(activeReactionSource) ? activeReactionSource :
+     not na(bullReactionSourceSetup) ? bullReactionSourceSetup :
+     not na(bearReactionSourceSetup) ? bearReactionSourceSetup : na
+
 if showDiagnosticsTableInput and barstate.islast
     if not na(diagnosticsTable)
         table.delete(diagnosticsTable)
-    diagnosticsTable := table.new(position.top_right, 2, 16, border_width = 1)
+    diagnosticsTable := table.new(position.top_right, 2, 18, border_width = 1)
 
     table.cell(diagnosticsTable, 0, 0, "V2 CORE — FAZA 2 BATCH 1", bgcolor = color.gray)
     table.cell(diagnosticsTable, 1, 0, isMNQ ? "OK" : "WRONG SYMBOL", bgcolor = isMNQ ? color.new(color.green, 30) : color.new(color.red, 20))
@@ -659,7 +716,7 @@ if showDiagnosticsTableInput and barstate.islast
     table.cell(diagnosticsTable, 1, 2, bearSetupState)
 
     table.cell(diagnosticsTable, 0, 3, "Reaction Source", bgcolor = color.gray)
-    table.cell(diagnosticsTable, 1, 3, na(activeReactionSource) ? "NONE" : activeReactionSource)
+    table.cell(diagnosticsTable, 1, 3, na(displayReactionSource) ? "NONE" : displayReactionSource)
 
     table.cell(diagnosticsTable, 0, 4, "Context TF", bgcolor = color.gray)
     table.cell(diagnosticsTable, 1, 4, contextTimeframeInput)
@@ -698,14 +755,40 @@ if showDiagnosticsTableInput and barstate.islast
     table.cell(diagnosticsTable, 0, 15, "Build Status", bgcolor = color.red)
     table.cell(diagnosticsTable, 1, 15, "EXPERIMENTAL / NOT VALIDATED")
 
+    // Display-only observability aid (FAZA 3 TEST 2 fix): INVERSION_CONFIRMED
+    // is a real, correctly-computed transition (see "iFVG UP"/"iFVG DOWN"
+    // labels drawn at the same moment) but is overwritten by IDLE/ENTRY_ACTIVE
+    // within the same confirmed-bar execution, before this table ever draws —
+    // so "Bull/Bear State" above can never show it. These two rows persist
+    // the last time it fired so it can be confirmed without a code change.
+    table.cell(diagnosticsTable, 0, 16, "Bull Last Transition Seen", bgcolor = color.gray)
+    table.cell(diagnosticsTable, 1, 16, bullLastTransition)
+
+    table.cell(diagnosticsTable, 0, 17, "Bear Last Transition Seen", bgcolor = color.gray)
+    table.cell(diagnosticsTable, 1, 17, bearLastTransition)
+
 // -----------------------------------------------------------------------------
-// Debug mode (safe — no trading side effects)
+// Debug mode (safe — no trading side effects).
+// FAZA 3 TEST 2 fix: this used to call label.new() on every barstate.islast
+// tick, which during Bar Replay fires once per stepped bar with no cleanup —
+// hundreds of stacked orange labels covering the chart (Adam-reported bug).
+// Fixed to a single persistent label that is moved/re-texted in place,
+// exactly like the existing stopLine/targetLine/diagnosticsTable pattern
+// above. No trading logic touched; the required safety disclosure also
+// remains permanently in the diagnostics table's "Build Status" row (15)
+// regardless of this label's state.
 // -----------------------------------------------------------------------------
+var label debugLabel = na
+
 if debugModeInput and barstate.islast
-    label.new(bar_index, high, "V2 CORE FAZA 2 BATCH 1 — EXPERIMENTAL — NOT VALIDATED — NOT FOR LIVE TRADING\n" +
+    debugLabelText = "V2 CORE FAZA 2 BATCH 1 — EXPERIMENTAL — NOT VALIDATED — NOT FOR LIVE TRADING\n" +
          "bullState=" + bullSetupState + " bearState=" + bearSetupState +
-         " reactionSource=" + (na(activeReactionSource) ? "NONE" : activeReactionSource),
-         style = label.style_label_down, color = color.new(color.orange, 20), textcolor = color.white)
+         " reactionSource=" + (na(displayReactionSource) ? "NONE" : displayReactionSource)
+    if na(debugLabel)
+        debugLabel := label.new(bar_index, high, debugLabelText, style = label.style_label_down, color = color.new(color.orange, 20), textcolor = color.white)
+    else
+        label.set_xy(debugLabel, bar_index, high)
+        label.set_text(debugLabel, debugLabelText)
 
 // No FVG_DELIVERY_SHADOW detection, no wouldHaveEnteredShadow logging, and no
 // use of contextClose/htfContextTag in any decision anywhere in this file.

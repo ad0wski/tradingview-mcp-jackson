@@ -136,6 +136,70 @@ Status: **`NOT YET TESTED`** — oczekuje wykonania przez Adama. Instrukcja prze
 
 ---
 
+## 7. TEST 2 — Bar Replay, Ścieżka A (wykonany przez Adama) — analiza i klasyfikacja
+
+Warunki: `MNQ1!`, `1m`, domyślne `includeFvgInDolCatalogInput = true`.
+
+### 7.1 Obserwacje Adama (verbatim)
+
+1. Maszyna działała bar-po-bar, generowała realne transakcje.
+2. Zaobserwowane stany: `IDLE`, `REACTION_FOUND`, `GAP_LOCKED`, `ENTRY_ACTIVE`, powrót do `IDLE`.
+3. Zaobserwowano zarówno LONG, jak i SHORT.
+4. Przy aktywnych wejściach: `Position` = LONG/SHORT, `Reaction Source` = `SWEEP`, `Active Target Source` pokazywało zarówno `FIXED_R_FALLBACK`, jak i `FVG_ZONE`.
+5. Po zamknięciu: `Position` → `FLAT`, `Last Exit Comment` = `STOP`, `Closed Trades` rosło kolejno 57→58→59→60.
+6. **`INVERSION_CONFIRMED` nie został ani razu zaobserwowany** w tabeli — widoczna sekwencja to `IDLE → REACTION_FOUND → GAP_LOCKED → ENTRY_ACTIVE → IDLE/FLAT/STOP`, bez wizyty w `INVERSION_CONFIRMED`.
+7. Dodatkowo zgłoszono: podczas Replay na niemal każdej świecy powstawał nowy, duży pomarańczowy label z tekstem "V2 CORE FAZA 2 BATCH 1 — EXPERIMENTAL...", po kilkudziesięciu świecach dziesiątki nakładających się labeli zasłaniały wykres.
+
+### 7.2 Audyt kodu — odpowiedzi na pytania A-E
+
+**A. Czy stan `INVERSION_CONFIRMED` rzeczywiście występuje wewnętrznie?**
+**TAK.** Kod (linia 389-390 przed poprawką, zachowana logika): `bullSetupState := SETUP_STATE_INVERSION_CONFIRMED` jest wykonywane wprost, w tym samym momencie co rysowanie etykiety **"iFVG UP"** (dla long) / **"iFVG DOWN"** (dla short) na wykresie — te etykiety są niezależnym, bezpośrednim dowodem wizualnym, że transition faktycznie nastąpił, nawet bez tabeli.
+
+**B. Czy jest ustawiany, ale na tej samej potwierdzonej świecy natychmiast nadpisywany?**
+**TAK, potwierdzone czytaniem kodu.** Bezpośrednio po ustawieniu `INVERSION_CONFIRMED`, w tym samym bloku `if barstate.isconfirmed` (ta sama świeca, to samo wykonanie skryptu), kod oblicza `rawStop`, a następnie **zawsze** kończy przypisaniem `bullSetupState := SETUP_STATE_IDLE` (dwie gałęzie: nieprawidłowy stop → `INVALIDATED` → `IDLE`, prawidłowy stop → `strategy.entry()` → `IDLE`). Tabela diagnostyczna rysuje się wyłącznie raz na potwierdzoną świecę, na końcu jej wykonania (`barstate.islast`) — widzi więc tylko **końcową** wartość `bullSetupState` z tej świecy, czyli `IDLE`, nigdy `INVERSION_CONFIRMED`. Na kolejnej świecy (fill), `bullSetupState` przeskakuje z `IDLE` na `ENTRY_ACTIVE`. Adam obserwował krok-po-kroku i nie zarejestrował tego jednoklatkowego `IDLE` między `GAP_LOCKED` a `ENTRY_ACTIVE` — co jest zrozumiałe, bo `IDLE` wygląda identycznie jak zwykły stan oczekiwania i łatwo go przeoczyć w ciągu wielu "nudnych" `IDLE`-barów.
+
+**C. Czy to tylko problem obserwowalności tabeli, czy realny błąd kolejności maszyny stanów?**
+**To wyłącznie problem obserwowalności tabeli, nie błąd logiki.** Sama maszyna stanów wykonuje przejścia we właściwej kolejności i we właściwym momencie (`GAP_LOCKED` → warunek potwierdzonego close → `INVERSION_CONFIRMED` → obliczenie stopa → `ENTRY_SIGNALED`/`strategy.entry()` → `IDLE`) — to jest dokładnie zgodne z Dokumentem 43 §8. Dowodem niezależnym od tabeli jest: (i) etykiety "iFVG UP"/"iFVG DOWN" na wykresie, (ii) **TEST 1** — dokładna, bit-for-bit zgodność 26/26 transakcji z V1 (§4 powyżej), co byłoby niemożliwe, gdyby kolejność/logika przejść była błędna. Ograniczeniem jest wyłącznie architektura tabeli: rysuje się raz na świecę i pokazuje tylko stan *na koniec* wykonania tej świecy, więc każdy stan nadpisany w tej samej świecy jest z definicji niewidoczny w tabeli, niezależnie od tego, ile świec Adam by przewinął.
+
+**D. Czy obecna implementacja spełnia założenia Dokumentów 43-47 dot. kolejności stanów?**
+**TAK.** Dokument 43 §7-8 definiuje kolejność stanów jako model logiczny/algorytmiczny (`IDLE → GAP_CANDIDATE → GAP_LOCKED → INVERSION_CONFIRMED → ENTRY_SIGNALED → POSITION_OPEN → IDLE`), nie jako wymóg, że każdy stan musi być osobno widoczny w konkretnym UI. Kod realizuje tę kolejność poprawnie (potwierdzone w B/C powyżej). Wymóg widoczności bar-po-bar z Dokumentu 44 FAZA 3 był spełniony częściowo — Adam faktycznie zaobserwował **4 z 5** stanów cyklu (`IDLE`, `REACTION_FOUND`, `GAP_LOCKED`, `ENTRY_ACTIVE`) plus poprawny powrót do `IDLE`/`FLAT` z właściwym `Last Exit Comment` — tylko jeden stan (`INVERSION_CONFIRMED`) był strukturalnie niemożliwy do zobaczenia w tabeli przed tą poprawką.
+
+**E. `Reaction Source` = `NONE` podczas `REACTION_FOUND`/`GAP_LOCKED`, `SWEEP` dopiero przy `ENTRY_ACTIVE` — oczekiwane czy błąd diagnostyki?**
+**To był błąd/luka diagnostyki (teraz naprawiona), nie błąd tradingowy.** Zmienna `activeReactionSource` była z definicji tagiem **aktywnej transakcji** — ustawianym dopiero po faktycznym wypełnieniu zlecenia, więc `NONE` podczas samego wykrywania setupu (`REACTION_FOUND`/`GAP_LOCKED`, gdy `strategy.position_size == 0`) było technicznie poprawne dla tej zmiennej, ale mylące, ponieważ w tym batchu istnieje wyłącznie Ścieżka A — więc źródło reakcji jest **znane od razu w momencie wykrycia sweepu** (`REACTION_FOUND`), zanim jeszcze powstanie transakcja. Naprawiono przez dodanie osobnej, wyłącznie wyświetlanej zmiennej `bullReactionSourceSetup`/`bearReactionSourceSetup`, ustawianej na `SWEEP` już w momencie `REACTION_FOUND` i czyszczonej przy powrocie do `IDLE` — tabela teraz łączy oba źródła (`activeReactionSource`, jeśli transakcja jest otwarta, w przeciwnym razie tag setupu w toku).
+
+### 7.3 Klasyfikacja TESTU 2
+
+**Wynik: `PARTIAL`.**
+
+Uzasadnienie:
+- **Logika tradingowa: potwierdzona poprawna.** Maszyna stanów działa we właściwej kolejności (dowód: kod + etykiety iFVG UP/DOWN + zgodność z TEST 1 26/26 trade'ów), LONG i SHORT oba aktywne, `Closed Trades` rośnie monotonicznie, `Last Exit Comment` należy do dozwolonego zbioru, `Active Target Source` poprawnie pokazuje oba oczekiwane typy (`FIXED_R_FALLBACK`, `FVG_ZONE`) przy `includeFvgInDolCatalogInput=true`. Żaden z tych elementów nie wskazuje na błąd handlowy.
+- **Nie jest to pełny `PASS`**, ponieważ: (a) jeden z pięciu wymaganych do zaobserwowania stanów (`INVERSION_CONFIRMED`) nie był i strukturalnie nie mógł być zaobserwowany w tabeli przed tą poprawką — wymóg Dokumentu 44 FAZA 3 "potwierdzić w tabeli diagnostycznej, że stany zmieniają się we właściwej kolejności" nie został w 100% spełniony przez samą tabelę (choć spełniony przez alternatywny dowód: etykiety + TEST 1); (b) potwierdzony, realny błąd w warstwie prezentacji (mnożące się labele) — nie handlowy, ale utrudniający dalszą ręczną weryfikację (zasłonięty wykres).
+- **Nie jest to `FAIL`**, ponieważ żaden z odnalezionych problemów dotyczy logiki wejść/wyjść/stopów/targetów/BE — oba potwierdzone problemy są w warstwie obserwowalności/UI, nie w silniku transakcyjnym.
+
+### 7.4 Naprawione w tej sesji (wyłącznie warstwa prezentacji/debug, kod źródłowy)
+
+Zweryfikowane diffem: **żadna linia dotycząca `strategy.entry`/`strategy.exit`/`strategy.close`, obliczenia stopa/targetu/BE, filtra sesji ani warunków przejścia stanów nie została zmieniona.** Wszystkie zmiany są dodatkowe (nowe zmienne wyświetlane) lub kosmetyczne (sposób rysowania etykiet/tabeli).
+
+1. **Naprawiono mnożenie się dużego pomarańczowego debug-labela.** Przyczyna: `label.new()` był wywoływany przy każdym `barstate.islast`, co w trybie Replay odpala się raz na każdy krok "Step Forward" bez żadnego sprzątania starej etykiety — setki nakładających się labeli. Naprawa: jedna trwała etykieta (`var label debugLabel`), aktualizowana przez `label.set_xy()`/`label.set_text()` zamiast tworzenia nowej za każdym razem — dokładnie ten sam wzorzec, jaki był już użyty dla `stopLine`/`targetLine`/`diagnosticsTable`. Wymagane ostrzeżenie bezpieczeństwa pozostaje: (a) w tej samej, teraz pojedynczej etykiecie, (b) trwale w wierszu "Build Status" tabeli diagnostycznej — nie zostało usunięte, tylko przestało się multiplikować.
+2. **Naprawiono ten sam, utajony błąd w etykiecie "WRONG SYMBOL"** — identyczny wzorzec (`label.new()` na każdym `barstate.islast`, bez sprzątania). Nie ujawnił się w teście Adama (symbol to `MNQ1!`, `isMNQ=true`, więc etykieta nigdy się nie rysowała), ale to ten sam błąd klasy — naprawiony tym samym wzorcem (trwała etykieta, usuwana gdy warunek przestaje być spełniony).
+3. **Dodano obserwowalność `INVERSION_CONFIRMED`** — nowe, wyłącznie wyświetlane zmienne `bullLastTransition`/`bearLastTransition`, zapisywane dokładnie w momencie, w którym trading-logika (niezmieniona) ustawia ten stan; wyświetlane jako dwa nowe wiersze tabeli ("Bull/Bear Last Transition Seen"), persystentne między świecami, więc Adam może potwierdzić, że i na którym barze `INVERSION_CONFIRMED` faktycznie wystąpił, nawet mimo że "Bull/Bear State" nigdy go nie pokaże.
+4. **Naprawiono zbyt późne pokazywanie `Reaction Source`** — nowe, wyłącznie wyświetlane zmienne `bullReactionSourceSetup`/`bearReactionSourceSetup`, ustawiane na `SWEEP` w momencie `REACTION_FOUND` (jedyne możliwe źródło w tym batchu), czyszczone przy powrocie do `IDLE`. Tabela teraz pokazuje `SWEEP` już od `REACTION_FOUND`, nie dopiero od `ENTRY_ACTIVE`.
+
+### 7.5 Lokalne kontrole po poprawce
+
+- `git diff` na `MNQ_iFVG_V2_Core.pine` przejrzany linia po linii: potwierdzone, że jedyne zmiany to (i) nowe zmienne wyświetlane i ich przypisania w miejscach, gdzie logika transition już istniała, (ii) przebudowa dwóch bloków `label.new()`/tabeli na wzorzec "jedna trwała etykieta" — zero zmian w warunkach `if`, zero zmian w `strategy.entry/exit/close`, zero zmian w obliczeniach `rawStop`/`finalStop`/`activeTarget`/`activeIntendedR`/BE.
+- `grep -c "strategy.entry("` → nadal dokładnie 2 (Long, Short). **PASS.**
+- `grep -n "lookahead_on"` → 0 wyników. **PASS.**
+- `grep -n "request.security"` → nadal dokładnie 1, `lookahead_off`. **PASS.**
+- `grep -n "pyramiding"` → nadal `pyramiding = 0`. **PASS.**
+- `git diff --stat -- strategy-project/03_pine_v1/MNQ_iFVG_Reversal_Strategy_V1.pine` → **pusty**. **V1 chronione, potwierdzone.**
+
+### 7.6 Czy potrzebny jest ponowny test w TradingView?
+
+**Tak, ale krótki** — wyłącznie po to, żeby wizualnie potwierdzić dwie rzeczy: (1) labele już się nie multiplikują, (2) nowe wiersze "Bull/Bear Last Transition Seen" faktycznie pokazują `INVERSION_CONFIRMED` po przejściu przez pełny cykl. To **nie jest** powtórka całego TESTU 2 od zera — logika tradingowa nie została zmieniona, więc nie ma potrzeby ponownie liczyć transakcji/PnL. Instrukcja poniżej.
+
+---
+
 ## Status
 
-`V2_FAZA3_STATIC_AUDIT_COMPLETE_13_OF_13_PASS_TEST_1_NUMERIC_REGRESSION_TO_V1_PASS_EXACT_MATCH_26_TRADES_TARGET5_STOP13_BESTOP8_NET_MINUS23990_ADAM_MANUAL_CSV_CONFIRMED_TEST_2_BAR_REPLAY_CYCLE_STILL_PENDING_FAZA3_PARTIALLY_COMPLETE_NEXT_BATCH_NOT_AUTHORIZED`
+`V2_FAZA3_STATIC_AUDIT_13_OF_13_PASS_TEST_1_NUMERIC_REGRESSION_PASS_EXACT_MATCH_TEST_2_BAR_REPLAY_PARTIAL_TRADING_LOGIC_CONFIRMED_CORRECT_INVERSION_CONFIRMED_WAS_OBSERVABILITY_GAP_NOT_LOGIC_BUG_LABEL_SPAM_BUG_FOUND_AND_FIXED_PRESENTATION_LAYER_ONLY_NO_TRADING_LOGIC_CHANGED_SHORT_RECONFIRMATION_PENDING_FAZA3_NEARLY_COMPLETE_NEXT_BATCH_NOT_AUTHORIZED`
