@@ -256,6 +256,10 @@ Full pre-registration and (to be completed after Adam runs it) report: `strategy
 
 See `48_V2_FAZA4_DEVELOPMENT_BACKTEST.md` §"Instrukcja krok po kroku" for the full non-technical walkthrough (symbol, interval, date range, exact input values per cohort, what to record, what to screenshot).
 
+### FAZA 4 — CLOSED (all three cohorts run, reported, PASS on process integrity)
+
+Adam ran all three prerejestrowane kohorty (`IFVG_FAR_EDGE`, `INVERSION_CANDLE_WICK`, `STRUCTURE_BODY`) in the fixed order, no parameter changed after seeing any result. Full numeric results, the mechanism analysis, the neutral development-window interpretation (what may/may not be concluded), and the disclosed native-diagnostics-table reporting limitation are all recorded in `48_V2_FAZA4_DEVELOPMENT_BACKTEST.md` §6. Same limitation already flagged above for `Active Target Source` distribution (this section) also applies to the native chart table's `BE Activations`, `Closed Trades`, and `FVG Delivery Shadow Events` counters and to `HTF Context Tag`: these are `var int`/live-snapshot values computed over the full loaded chart history and rendered on `barstate.islast`, not scoped to the Deep Backtesting Testing Period — confirmed by read-only code audit, not fixed in this batch (code remains frozen). Official FAZA 4 quantitative metrics come from Strategy Tester Key Stats / Trades Analysis / List of Trades only. **No stop model was promoted as a new default.** Next stage: FAZA 5 (Forward OOS), requiring its own separate pre-registration before any code touch or OOS data read.
+
 ## Status
 
-`V2_FAZA2_BATCH2_COMPILE_GATE_CLOSED_ADAM_MANUAL_RECOMPILE_SUCCESS_0_ERRORS_FAZA4_DEVELOPMENT_BACKTEST_PREREGISTERED_FROZEN_CODE_60701C4_FROZEN_WINDOW_3M_JUN8_JUL10_2026_THREE_STOP_MODEL_COHORTS_METRICS_AND_PASS_FAIL_DEFINED_BEFORE_ANY_RESULT_READ_AWAITING_ADAM_MANUAL_RUN_V1_UNTOUCHED`
+`V2_FAZA2_BATCH2_COMPILE_GATE_CLOSED_ADAM_MANUAL_RECOMPILE_SUCCESS_0_ERRORS_FAZA4_DEVELOPMENT_BACKTEST_CLOSED_ALL_THREE_STOP_MODEL_COHORTS_RUN_AND_REPORTED_PASS_PROCESS_INTEGRITY_ONLY_NOT_A_PROFITABILITY_OR_MODEL_SELECTION_GATE_NATIVE_DIAGNOSTIC_TABLE_COUNTERS_DISCLOSED_AS_NOT_TESTING_PERIOD_SCOPED_V1_UNTOUCHED_NEXT_STAGE_FAZA5_FORWARD_OOS_REQUIRES_SEPARATE_PREREGISTRATION_NOT_YET_STARTED`
