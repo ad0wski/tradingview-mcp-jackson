@@ -2,7 +2,8 @@
 
 Status: ACTIVE RESEARCH PLAN — not a profitability claim.
 Sprint 0: closed manually by Adam in TradingView.
-Sprint 1 F1 (Momentum / Displacement filter): CLOSED — full historical window results and formal verdict recorded in strategy-project/04_results/51_V3_SPRINT1_MOMENTUM_RESULTS.md. Verdict summary: M0/M50/M100 REJECT, M75 PASS TO COMBINATION RESEARCH ONLY (not validated, not ready for paper/live, result is thin and unstable — see Doc 51 SS4 for the full caveat). Next independent experiment: HTF Bias Gate ON with Momentum OFF and Session Limit OFF (Doc 51 SS5).
+Sprint 1 F1 (Momentum / Displacement filter): CLOSED — full historical window results and formal verdict recorded in strategy-project/04_results/51_V3_SPRINT1_MOMENTUM_RESULTS.md. Verdict summary: M0/M50/M100 REJECT, M75 PASS TO COMBINATION RESEARCH ONLY (not validated, not ready for paper/live, result is thin and unstable — see Doc 51 SS4 for the full caveat).
+Sprint 1 F2 (HTF Bias soft gate): CLOSED — independent experiment results and formal verdict recorded in strategy-project/04_results/52_V3_SPRINT1_HTF_BIAS_RESULTS.md. Verdict summary: HTF Bias Gate ON REJECT AS STANDALONE FILTER, NOT ELIGIBLE FOR COMBINATION RESEARCH in its current PRICE_VS_MA proxy formula (2025 window failure dominates the aggregate — see Doc 52 SS5). Do not combine with Momentum M75 at this stage. Next independent experiment: Maximum One Trade Per Session ON with Momentum OFF and HTF Bias Gate OFF (Doc 52 SS6).
 This document formally opens V3 as a research track. It defines scope, frozen settings, baseline evidence, intrabar detail sensitivity, architecture, Sprint 1 filters, deferred items, historical split, metrics, and decision criteria.
 
 ---
