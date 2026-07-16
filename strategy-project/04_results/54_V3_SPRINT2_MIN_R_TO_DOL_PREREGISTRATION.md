@@ -1,6 +1,6 @@
 # V3 Sprint 2 — Minimum R to Active DoL Before Entry: Preregistration
 
-**Status: PREREGISTERED — NOT IMPLEMENTED — NOT VALIDATED.**
+**Status: PREREGISTERED — IMPLEMENTED — COMPILATION PASS — OFF REGRESSION PASS — THRESHOLD TESTING NOT YET RUN.** See strategy-project/04_results/55_V3_SPRINT2_MIN_R_TO_DOL_IMPLEMENTATION_AND_OFF_REGRESSION.md for the implementation record and OFF-regression result. This original preregistration document below remains the frozen research design and is otherwise unchanged.
 
 This is a documentation-and-analysis deliverable only. No Pine file was created or edited to produce this document. No threshold is implemented, no feature flag exists yet, and V3 has not been copied or forked.
 
