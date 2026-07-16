@@ -1,0 +1,272 @@
+# V3 A+ Setup — Research Plan
+
+Status: ACTIVE RESEARCH PLAN — not a profitability claim.
+Sprint 0: closed manually by Adam in TradingView.
+This document formally opens V3 as a research track. It defines scope, frozen settings, baseline evidence, intrabar detail sensitivity, architecture, Sprint 1 filters, deferred items, historical split, metrics, and decision criteria.
+
+---
+
+## 1. Design Decision
+
+- V1 remains frozen.
+- V2 remains a frozen technical baseline.
+- V2's preregistered FAZA 5 (forward OOS) remains untouched and is not affected by V3 work; it does not block active V3 development.
+- V3 is a separate research track, not a continuation or replacement of V2's evaluation.
+- V3 does not attempt to automate Adam's full manual discretion.
+- V3's goal is to convert the qualitative features of an "A+" discretionary setup into rigid, mechanical, testable rules.
+- Objective: fewer, higher-quality trades — not maximum trade count.
+- Selection must never optimize solely for largest Net Profit.
+- No indicators or features may be added that are unrelated to the core A+ setup logic (no random indicator stacking).
+
+---
+
+## 2. Confirmed Research Settings (frozen for V3 comparability)
+
+| Parameter | Value |
+|---|---|
+| Symbol | MNQ1! |
+| Execution timeframe | 3m |
+| Testing Period (query bound) | Jan 1, 1800 → Jul 15, 2026 |
+| Actual available history | begins ~mid-2019 in Deep Backtesting |
+| Chart data modification | Adjust for contract changes = ON |
+| Chart session | Electronic Trading Hours |
+| Timezone | New York |
+| Bar detalization | High (~24 ticks per bar) |
+| Script execution | On bar close |
+| Initial capital | 1,000,000 USD |
+| Default order size | 1 Quantity |
+| Pyramiding | 0 |
+| Commission | 1.2 per contract |
+| Slippage | 1 tick |
+| Limit order execution | Requested price |
+| Order execution delay | One tick |
+
+Note: "Jan 1, 1800" is only TradingView's query lower bound, not the actual start of real data. These settings are frozen across all comparable V3 tests unless a separate, preregistered audit changes one of them explicitly.
+
+---
+
+## 3. Intrabar Detalization Sensitivity Test
+
+Identical range: Jan 1, 1800 → Jul 15, 2026
+Stop Model: STRUCTURE_BODY
+Target Mode: NEAREST_LIQUIDITY_INCL_FVG
+
+| Metric | DEFAULT (4 ticks/bar) | HIGH (~24 ticks/bar) |
+|---|---|---|
+| Total Closed Trades | 1287 | 1287 |
+| Net PnL | -1,688.80 USD | -1,561.30 USD |
+| Profit Factor | 0.953 | 0.956 |
+| Win Rate | 46.00% | 46.08% |
+| Winners | 592 | 593 |
+| Max Drawdown | 3,393.20 USD | 3,393.20 USD |
+
+**Conclusion:**
+- Trade count is identical between detail levels.
+- Max drawdown is identical.
+- PF difference is only 0.003.
+- Win rate difference is only 0.08 percentage points.
+- One additional trade was classified as a winner under High.
+- The baseline shows no material sensitivity going from Default to High detail.
+- High detail becomes the V3 research standard as the more accurate intrabar simulation, not because it changes the conclusion.
+
+This test does **not** confirm an edge. It confirms only low sensitivity of the baseline to detalization level.
+
+---
+
+## 4. V2 Baseline (reference point for V3, not a V3 result)
+
+Full available history, High detalization, Stop Model STRUCTURE_BODY:
+
+| Metric | Value |
+|---|---|
+| Total Closed Trades | 1287 |
+| Net PnL | -1,561.30 USD |
+| Profit Factor | 0.956 |
+| Win Rate | 46.08% |
+| Winners | 593 |
+| Losers | 694 |
+| Max Drawdown | 3,393.20 USD |
+
+**Interpretation:**
+- Baseline is not profitable.
+- The geometric core (sweep + iFVG reversal) sits near breakeven but still loses after realistic costs.
+- V3 investigates whether mechanical A+ selection can remove the weaker subset of signals.
+- It must not be assumed in advance that filters will create an edge.
+
+---
+
+## 5. V3 Architecture — Model A+
+
+**Model A+: SWEEP + iFVG REVERSAL QUALITY FILTER**
+
+Retained unchanged from V2:
+- FVG detection
+- Sweep of last confirmed pivot
+- GAP_LOCKED state
+- Inversion confirmation by body close
+- Entry on next candle open
+- Session 09:30–11:00 America/New_York
+- Stop, target, and Break Even mechanics
+- Diagnostics
+
+Explicitly NOT added in this phase:
+- FVG Reaction without sweep
+- Continuation Model
+- Partial exits
+- News API
+- Automated live order execution
+- Full discretionary replication of Adam's judgment
+
+These are separate, future research tracks.
+
+---
+
+## 6. Sprint 1 — First Filters (max 3 items)
+
+### 6.1 Momentum / Displacement Feature
+Measured on the confirming inversion candle.
+Base measurement: `absolute body size / ATR(14)`
+
+No single "best" threshold will be chosen by Net Profit.
+
+Preregistered small grid: **0.50 / 0.75 / 1.00** — each threshold is a separate cohort.
+Evaluation targets stability across periods, not the single highest score.
+
+### 6.2 HTF Bias — Soft Research Toggle
+Not a hard gate on first pass. Exists as **OFF / ON**.
+
+The ON variant must use only confirmed higher-timeframe data — no lookahead, no repainting.
+
+Before implementation, the exact HTF bias formula must be written out and reviewed by Claude in detail. No complex, invented hierarchy without a stated source — this is a separate implementation-prompt task, not part of this document.
+
+### 6.3 Maximum One Trade Per Session
+Simple, deterministic rule: after the first real entry in a session, subsequent setups in that session are logged diagnostically only — no new entries.
+
+This rule is not selected based on Net Profit. It is treated as a frequency control / signal-run limiter in choppy conditions.
+
+---
+
+## 7. Deferred Items (explicitly out of scope for now)
+
+- Minimum sweep size in ticks
+- Minimum iFVG size
+- Retest entry
+- Separate anti-chop logic
+- Splitting the session into progressively smaller sub-windows
+- Minimum R to Draw on Liquidity
+- Auto-selector for stop model
+- Multi-iFVG composite
+- Partial exits
+- Second trade after a loss or BE
+
+Reasons:
+- Some lack a confirmed definition from Adam/mentor.
+- Some carry high data-snooping risk.
+- Some would increase parameter count before the value of the first filters is known.
+
+---
+
+## 8. Stop Model Used During Filter Research
+
+For the first filter research phase: **STRUCTURE_BODY** only, as a fixed engineering baseline, to avoid multiplying combinations.
+
+This is not to be described as a confirmed best model.
+
+Once the filter ruleset is frozen, a separate sensitivity test must be run across all three stop models:
+- IFVG_FAR_EDGE
+- INVERSION_CANDLE_WICK
+- STRUCTURE_BODY
+
+No automatic model selection based on a single best PnL.
+
+---
+
+## 9. Historical Split
+
+Full available history, used chronologically:
+
+| Window | Range |
+|---|---|
+| DEVELOPMENT | 2019-06-01 → 2022-12-31 |
+| WALK-FORWARD VALIDATION 1 | 2023-01-01 → 2023-12-31 |
+| WALK-FORWARD VALIDATION 2 | 2024-01-01 → 2024-12-31 |
+| WALK-FORWARD VALIDATION 3 | 2025-01-01 → 2025-12-31 |
+| FINAL HISTORICAL CHECK | 2026-01-01 → 2026-07-15 |
+
+Explicit caveats:
+- Because of prior V1/V2 work, this is not a fully untouched true out-of-sample test.
+- This is a chronological historical robustness program.
+- No going back to tune an earlier version against a later window.
+- Each validation segment is to be read only after the evaluated version is frozen.
+- The final all-history report may only be produced after window-by-window decisions are complete.
+- The all-history report is not, by itself, proof of edge.
+
+---
+
+## 10. Metrics (per window, per cohort)
+
+- Total Closed Trades
+- Net Profit
+- Profit Factor
+- Win Rate
+- Winners
+- Losers
+- Average Trade
+- Max Drawdown USD
+- Max Drawdown %
+- TARGET
+- STOP
+- BE_STOP
+- Long/Short split
+- Long/Short net result
+- Largest profit
+- Largest loss
+- Share of total profit from the single best trade
+- Stability of trade count
+- Result after costs
+
+Minimum sample: at least 25 closed trades per window.
+Below 25 trades: mark as **INCONCLUSIVE — INSUFFICIENT SAMPLE**.
+
+---
+
+## 11. Selection Criteria
+
+Never select a version solely on largest Net Profit.
+
+**Positive signals:**
+- PF stably above 1 across multiple consecutive windows
+- Positive Average Trade after costs
+- Reasonable drawdown relative to result
+- Result not driven by 1–2 trades
+- Long/Short behavior is explainable
+- Neighboring momentum thresholds behave similarly
+- Trade count remains sufficient
+
+**Rejection criteria:**
+- PF below 1 in most windows
+- Positive result in only one year
+- Entire profit from 1–2 trades
+- A minimal threshold change completely reverses the result
+- Average Trade too small relative to commission and slippage
+- Unexplainable failure of Long or Short side
+- Fewer than 25 trades in most windows
+- Filter removes nearly all trades
+
+---
+
+## 12. Order of Further Work
+
+1. V3 Research Plan (this document).
+2. Local documentation commit.
+3. Separate implementation prompt.
+4. Creation of new V3 Pine file.
+5. V1 and V2 remain untouched.
+6. Feature flags default OFF.
+7. With all filters OFF, V3 must be regressively identical to the V2 baseline.
+8. Technical tests.
+9. First development window.
+10. Subsequent windows, chronologically.
+11. Final historical check.
+12. All-history summary.
+13. Only then, paper pipeline.
