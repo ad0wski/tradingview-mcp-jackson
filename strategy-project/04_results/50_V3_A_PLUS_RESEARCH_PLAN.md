@@ -8,6 +8,7 @@ Sprint 1 F3 (Maximum One Trade Per Session): CLOSED — independent experiment r
 **SPRINT 1 FILTER RESEARCH FORMALLY CLOSED** (Doc 53 SS6): only Momentum M75 is retained as a not-validated, not-paper/live-ready candidate; M50/M100/HTF Gate ON/Session Limit ON are all REJECT. No combination research begins (only one candidate exists). Next stage: Sprint 2 — a separate preregistration of the next mechanical quality filter, preferred first candidate "Minimum R to active DoL before entry." Sprint 2 is not implemented by this document.
 Sprint 2 preregistration created — see Doc 54. Implementation not started.
 Sprint 2 (Minimum R to Active DoL) CLOSED — R100/R125/R150 threshold testing complete, formal verdicts recorded in strategy-project/04_results/56_V3_SPRINT2_MIN_R_TO_DOL_RESULTS.md. Verdict summary: R100 REJECT AS STANDALONE FILTER, R125 REJECT AS STANDALONE FILTER, R150 NOT VALIDATED AS STANDALONE FILTER — ELIGIBLE FOR COMBINATION RESEARCH ONLY. No threshold is paper/live-ready.
+Combination research preregistered — see strategy-project/04_results/57_V3_COMBINATION_M75_R150_PREREGISTRATION.md (Momentum M75 + Minimum R To Active DoL R150). PREREGISTERED — NOT IMPLEMENTED — NOT TESTED.
 This document formally opens V3 as a research track. It defines scope, frozen settings, baseline evidence, intrabar detail sensitivity, architecture, Sprint 1 filters, deferred items, historical split, metrics, and decision criteria.
 
 ---
