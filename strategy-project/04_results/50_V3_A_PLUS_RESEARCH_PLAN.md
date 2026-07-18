@@ -10,6 +10,7 @@ Sprint 2 preregistration created — see Doc 54. Implementation not started.
 Sprint 2 (Minimum R to Active DoL) CLOSED — R100/R125/R150 threshold testing complete, formal verdicts recorded in strategy-project/04_results/56_V3_SPRINT2_MIN_R_TO_DOL_RESULTS.md. Verdict summary: R100 REJECT AS STANDALONE FILTER, R125 REJECT AS STANDALONE FILTER, R150 NOT VALIDATED AS STANDALONE FILTER — ELIGIBLE FOR COMBINATION RESEARCH ONLY. No threshold is paper/live-ready.
 Combination research preregistered — see strategy-project/04_results/57_V3_COMBINATION_M75_R150_PREREGISTRATION.md (Momentum M75 + Minimum R To Active DoL R150). PREREGISTERED — NOT IMPLEMENTED — NOT TESTED.
 Combination research (M75 + R150) CLOSED — six-window testing complete, formal verdict recorded in strategy-project/04_results/58_V3_COMBINATION_M75_R150_RESULTS.md. Verdict summary: REJECT (combined full-history Net PnL/PF do not exceed both standalone comparators; 2026 window separately INCONCLUSIVE — INSUFFICIENT SAMPLE). Not validated, not paper/live-ready, no combination researched to date has passed.
+Sprint 3 (Minimum iFVG Size) threshold design stage preregistered — see strategy-project/04_results/59_V3_SPRINT3_IFVG_SIZE_THRESHOLD_DESIGN_PREREGISTRATION.md. Measurement-only predictor-distribution collection, no filter test yet, no threshold chosen yet.
 This document formally opens V3 as a research track. It defines scope, frozen settings, baseline evidence, intrabar detail sensitivity, architecture, Sprint 1 filters, deferred items, historical split, metrics, and decision criteria.
 
 ---
