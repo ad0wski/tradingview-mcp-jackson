@@ -125,3 +125,121 @@ This rule is frozen **now**, before the distribution is observed. It may not be 
 ## 12. Status
 
 **PREREGISTERED — NOT IMPLEMENTED — NOT TESTED.** This document defines the frozen measurement method and threshold-derivation rule only. The diagnostics-only Pine instrumentation, its static audit, and Adam's manual regression check in TradingView are separate, subsequent steps — out of scope for this document.
+
+---
+
+## 13. A/B/A Regression Investigation — OFF-Baseline Drift Resolved
+
+After the diagnostics-only Pine instrumentation (Sprint 3 Stage 2) was implemented and pasted into TradingView, Adam's regression test showed a **1-trade, small-PnL discrepancy** against the previously-recorded OFF baseline (1287 trades / −1,561.30 USD / PF 0.956 / WR 46.08% / DD 3,393.20 USD): the new run reported 1288 trades / −1,564.20 USD / PF 0.956 / WR 46.04% / DD 3,393.20 USD.
+
+Per instruction, this was **not** assumed to be a TradingView/data artifact before first exhausting the Pine-diff hypothesis. A full static audit (execution order, block scoping, indentation, `var`/array initialization, `table.new` sizing, `array.push`, diagnostic counters, extra computation under OFF, `bullEntryAllowed`/`bearEntryAllowed`, `strategy.entry()` placement, entry-bar state changes) found **no code-level mechanism** by which the diagnostics-only addition — gated entirely behind `ifvgSizeDiagInput` (default `false`) — could alter trade count, PnL, or any other metric when OFF. `git diff f2e059d HEAD -- ...pine` also confirmed the Pine file at HEAD was byte-identical to the last confirmed-good commit (f2e059d) before the Sprint 3 diagnostic patch was applied — i.e., no other undocumented drift existed between the two.
+
+To settle the question empirically, a controlled **A/B/A test** was run directly in TradingView (all other settings frozen identically: MNQ1!, 3m, Deep Backtesting, High detalization, On bar close, Jan 1 1800 → Jul 16 2026, Stop Model STRUCTURE_BODY, Target Mode NEAREST_LIQUIDITY_INCL_FVG, all four V3 filters OFF, diagnostics OFF):
+
+| Test | Version | Closed Trades | Winners | Losers | Net PnL | PF | Win Rate | Max DD |
+|---|---|---|---|---|---|---|---|---|
+| **A1** | Current working tree (Sprint 3 diagnostic patch present, OFF) | 1288 | 593 | 695 | −1,564.20 USD | 0.956 | 46.04% | 3,393.20 USD |
+| **B** | `git show f2e059d:...pine` (no Sprint 3 patch at all) | 1288 | 593 | 695 | −1,564.20 USD | 0.956 | 46.04% | 3,393.20 USD |
+| **A2** | Current working tree, repeated | 1288 | 593 | 695 | −1,564.20 USD | 0.956 | 46.04% | 3,393.20 USD |
+
+**A1 = B = A2, bit-for-bit identical.** Since the diagnostics-free f2e059d version (B) reproduces the exact same 1288/−1564.20 result as both working-tree runs (A1/A2), **the Sprint 3 diagnostics-only patch is conclusively ruled out as the cause of the drift.** The 1-trade/small-PnL difference from the originally-recorded 1287/−1561.30 baseline is attributable to TradingView, the underlying data feed, or a recalculation artifact between the original baseline capture and today's re-run — not to any code change made in this project.
+
+**Operational finding, disclosed for future reference:** during this investigation, pasting a fresh copy of the script into the Pine Editor **sometimes (not always, non-deterministically)** caused the **Stop Model** input to silently reset to its coded default (`IFVG_FAR_EDGE`) instead of retaining the previously-configured `STRUCTURE_BODY` — producing a much larger, obviously-wrong deviation (observed once: 1739 trades / −4,299.10 USD) when not caught. This is **not** a Pine logic bug — it is a TradingView Pine Editor/Inputs-persistence behavior. **Mandatory operational rule going forward:** after every paste and/or compile, before reading any result, the full strategy Settings dialog must be reopened and **Stop Model = STRUCTURE_BODY** (and Target Mode = NEAREST_LIQUIDITY_INCL_FVG) explicitly re-confirmed — never assumed retained from a prior session.
+
+### 13.1 New Current Baseline
+
+The following is now the **current, reproducible OFF baseline** for all subsequent Sprint 3 work (full history, Jan 1 1800 → Jul 16 2026, all V3 filters OFF, diagnostics OFF):
+
+| Metric | Value |
+|---|---|
+| Total Closed Trades | 1288 |
+| Winners | 593 |
+| Losers | 695 |
+| Net PnL | −1,564.20 USD |
+| Profit Factor | 0.956 |
+| Win Rate | 46.04% |
+| Max Drawdown | 3,393.20 USD |
+
+The previously-recorded baseline (1287 trades / −1,561.30 USD / PF 0.956 / WR 46.08% / DD 3,393.20 USD, per 50_V3_A_PLUS_RESEARCH_PLAN.md §2/§4 and 55_V3_SPRINT2_MIN_R_TO_DOL_IMPLEMENTATION_AND_OFF_REGRESSION.md §3) **remains a valid historical record of that earlier recalculation** — it is not erased or declared wrong — but it is **no longer the expected result** of a fresh OFF regression run today. Any future OFF-regression check in this project should compare against the 1288/−1564.20 figures above, not the older 1287/−1561.30 figures, unless a further investigation specifically re-derives which is correct.
+
+---
+
+## 14. Chart-Table Method — Rejected as Technically Unable to Collect the 2019–2022 Distribution
+
+Following Section 13, two Pine-side chart tables were built to surface `iFVGSizeRatio` percentiles directly on the TradingView chart: the original 56-row full diagnostics table (rows 44–55) and, after that table proved unreadable (clipped by pane height, overlapped by the debug label), a dedicated compact 12-row (1 header + 11 data rows) `position.bottom_left` table showing only Obs/Long/Short Count and the Min/P10/P25/P50/P75/P90/Max/Mean statistics.
+
+**Result of the experiment:**
+- The compact table compiled cleanly and rendered correctly once a chart-canvas rendering stall in the browser session resolved itself.
+- Key Stats for the frozen 2019-01-01 → 2022-12-31 window under Deep Backtesting correctly reported 658 closed trades (291 winners / 367 losers), confirming the strategy itself traded normally in that window.
+- The compact table nonetheless reported **Obs Count effectively 0** (Long Count = 0, Short Count = 0) and **all percentiles as "-"** (empty/no-data placeholder) for that same window.
+
+**Root cause identified:** TradingView's Deep Backtesting mode computes the Strategy Tester's trade statistics (Key Stats, List of Trades) using a **separate historical dataset/execution path** from the "regular" bar-by-bar Pine script execution that drives on-chart visual objects (`table.new`/`table.cell`, `label.new`, plots). The `ifvgSizeRatioObservations` array — and therefore the chart table reading it — is populated only by the regular execution path, which only processes bars that have actually been loaded into the chart's own visible/scrollable buffer. Since the chart view was never scrolled/panned to load 2019–2022 history at 3m resolution in the regular execution context, the diagnostic array never received those bars' observations, independent of the Deep Backtesting date-range setting used for the Key Stats report.
+
+**Attempts to force-load 2019–2022 history into the regular execution buffer** (chart panning/dragging, timeframe-zoom-preset buttons, "Idź do..." go-to-date, keyboard Page Up) either had no effect or produced unwanted side effects (one attempt changed the active chart symbol away from MNQ1!, requiring manual correction) — these are treated as a separate, unresolved TradingView UI/browser-automation limitation, not as evidence for or against the root-cause diagnosis above.
+
+**Disposition:** the chart-table method (both the full 56-row table's rows 44–55 and the dedicated compact table) is **rejected as technically unable to collect the frozen-window iFVG Size distribution under Deep Backtesting**. No value read from either table (all zeros / all "-") was used for any threshold decision, baseline, or downstream analysis. Both table code paths have been removed/deactivated from the Pine file (see the corresponding diff) in favor of the next approach.
+
+**Next step:** a preregistered **CSV Export Pilot** (Sprint 3, Deep Backtest CSV Export Pilot) — tagging each real qualifying `strategy.entry()` with an `IFVG_R=<value>` / `SIDE=<LONG|SHORT>` fragment appended to its existing order comment, then exporting TradingView's own List of Trades CSV (which is generated from the same Deep Backtesting dataset used for Key Stats, not the regular execution path) — to determine empirically whether the per-trade iFVG Size Ratio can be recovered from that CSV without relying on chart-side visual objects.
+
+---
+
+## 15. CSV Export Pilot — Result: PASS
+
+### 15.1 Why the chart-table method was rejected (recap)
+
+- TradingView's Deep Backtesting mode computes Key Stats and List of Trades from a historical dataset/execution path that is **separate** from the regular bar-by-bar Pine execution that drives on-chart visual objects (`table.new`, `label.new`).
+- The chart-side `iFVGSizeRatioObservations` array and its percentile table never saw the frozen 2019-01-01 → 2022-12-31 window's bars under Deep Backtesting, because that array is populated only during regular execution over whatever range happens to be loaded into the chart's own visible/scrollable buffer.
+- This produced **Obs Count = 0** and **all percentiles = "-"** for the frozen window even though Key Stats correctly showed 658 closed trades in that same window — a direct, reproducible demonstration of the dataset split.
+- **No value read from the zero/empty chart table was used** for any threshold decision, baseline, or downstream analysis (§14).
+
+### 15.2 The CSV method — what it changes and what it doesn't
+
+`ifvgSizeCsvExportInput` ("V3 iFVG Size CSV Export Tags", default **OFF**) is a MEASUREMENT-ONLY input. When ON, it appends a diagnostic fragment (`IFVG_R=<5-decimal value>|SIDE=LONG` or `|SIDE=SHORT`) to the `comment` argument of the same two, unmodified `strategy.entry()` calls — nothing else changes:
+
+- Entry IDs (`"Long"`, `"Short"`), quantity, direction, and execution order are unchanged.
+- Stop, target, break-even, session, DoL, and every other V3 filter are unchanged.
+- No `request.security()` was added; no lookahead was introduced.
+- When OFF (default), the comment argument evaluates to `""`, which is behaviorally identical to omitting the argument entirely — so OFF must reproduce the exact pre-existing baseline.
+
+This was verified empirically, not assumed:
+
+| Metric | Tags OFF | Tags ON |
+|---|---|---|
+| Closed Trades | 658 | 658 |
+| Winners | 291 | 291 |
+| Losers | 367 | 367 |
+| Net PnL | −1,905.20 USD | −1,905.20 USD |
+| Profit Factor | 0.879 | 0.879 |
+| Win Rate | 44.22% | 44.22% |
+| Max Drawdown | 2,467.90 USD | 2,467.90 USD |
+
+**OFF = ON, bit-for-bit identical across every metric.** The CSV Export Tags input has zero effect on trading behavior, confirming the comment-only design is safe.
+
+### 15.3 Export coverage
+
+- 658 of 658 real qualifying LONG/SHORT entries carry an `IFVG_R=` tag in the exported List of Trades CSV (100% coverage).
+- 0 missing tags, 0 unparseable values.
+- Both directions represented in the tagged rows (LONG and SHORT both present — see §15.4 split).
+
+### 15.4 Frozen-window distribution (2019-01-01 → 2022-12-31, n = 658)
+
+| Metric | Value |
+|---|---|
+| Obs Count | 658 |
+| Long Count | 344 |
+| Short Count | 314 |
+| Minimum | 0.00534 |
+| P10 | 0.07251 |
+| P25 | 0.17057 |
+| P50 (Median) | 0.39846 |
+| P75 | 0.69939 |
+| P90 | 1.06917 |
+| Maximum | 2.60781 |
+| Mean | 0.50247 |
+
+### 15.5 Conclusion
+
+- **CSV Export Pilot = PASS.** The comment-tag + List-of-Trades-CSV method is the **approved** way to pull per-trade Deep Backtesting diagnostics out of TradingView for this project — the chart-table method (§14) remains rejected.
+- Three threshold cohorts are **frozen for independent testing**: **P25 = 0.17057**, **P50 = 0.39846**, **P75 = 0.69939**. No threshold has been selected as "best"; each will be evaluated standalone per its own preregistration (see Doc 60).
+- No PnL, win rate, or any outcome metric was used to choose a threshold — the three values are exact percentiles of the frozen development-window distribution, nothing more.
+- **No variant of this filter is approved for paper or live trading.** This pilot only validates the measurement pipeline; the filter itself does not yet exist in code.
