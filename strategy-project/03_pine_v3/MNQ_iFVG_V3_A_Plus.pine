@@ -63,6 +63,24 @@
 // condition; a disabled filter always contributes pass = true. No score, no
 // ensemble, no auto-selector. See 50_V3_A_PLUS_RESEARCH_PLAN.md SS6-7 and
 // 54_V3_SPRINT2_MIN_R_TO_DOL_PREREGISTRATION.md.
+//
+// V3 SPRINT 3 (STAGE 1 — THRESHOLD DESIGN) adds a MEASUREMENT-ONLY diagnostic,
+// per 59_V3_SPRINT3_IFVG_SIZE_THRESHOLD_DESIGN_PREREGISTRATION.md. An earlier
+// on-chart table approach (Doc 59 §13-14) was rejected: TradingView's Deep
+// Backtesting mode computes Key Stats/List of Trades from a dataset separate
+// from the regular bar-by-bar execution that draws chart tables, so any
+// chart-side percentile table read back empty for the frozen window. The
+// current approach (Doc 59 §14, CSV Export Pilot) is a MEASUREMENT-ONLY,
+// OFF-by-default input (V3 iFVG Size CSV Export Tags) that, when ON, appends
+// an IFVG_R=<value>|SIDE=<LONG|SHORT> fragment to the existing order comment
+// of the same two, unchanged strategy.entry() calls — iFVGSizeRatio =
+// |CandTop - CandBot| / atr14, computed exactly once per real qualifying
+// setup. This is NOT a filter — it never gates, delays, or alters
+// strategy.entry()/exit()/close(), stop, target, BE, session, or any other
+// V3 filter; the comment text is the only element depending on this input.
+// No threshold exists yet; no PnL/outcome is read or analyzed. See Doc 59 for
+// the frozen measurement method and the (not-yet-applied) p10/p25/p50
+// threshold-derivation rule.
 // =============================================================================
 
 // -----------------------------------------------------------------------------
@@ -300,6 +318,9 @@ gV3MinR = "V3 F4 — Minimum R To Active DoL Before Entry (EXPERIMENTAL, default
 minRToDoLFilterInput = input.string(V3_MIN_R_OFF, "V3 Minimum R To Active DoL",
      options = [V3_MIN_R_OFF, V3_MIN_R_100, V3_MIN_R_125, V3_MIN_R_150], group = gV3MinR)
 
+gV3IfvgSizeDiag = "V3 Sprint 3 — iFVG Size CSV Export Pilot (MEASUREMENT ONLY, no filter, no gating — see Doc 59 §14)"
+ifvgSizeCsvExportInput = input.bool(false, "V3 iFVG Size CSV Export Tags", group = gV3IfvgSizeDiag)
+
 gDbg = "Diagnostics"
 debugModeInput = input.bool(true, "Debug Mode (safe — read-only diagnostics)", group = gDbg)
 showDiagnosticsTableInput = input.bool(true, "Show Diagnostics Table", group = gDbg)
@@ -382,6 +403,17 @@ var float lastPivotHigh        = na
 var float lastPivotHighBodyExt = na
 var float lastPivotLow         = na
 var float lastPivotLowBodyExt  = na
+
+// -----------------------------------------------------------------------------
+// V3 Sprint 3 — iFVG Size chart-table diagnostics (array + counters used only
+// to feed on-chart percentile tables) were removed per Doc 59 §14: Deep
+// Backtesting computes Key Stats/List of Trades from a dataset separate from
+// the regular bar-by-bar execution that drives chart-side table objects, so
+// the array never saw the frozen 2019-2022 window's bars and always read
+// back empty. The per-setup iFVGSizeRatio value itself is still computed at
+// the entry sites below (for the CSV Export Pilot, Doc 59 §14) — only the
+// array/counters/table plumbing was deleted.
+// -----------------------------------------------------------------------------
 
 // -----------------------------------------------------------------------------
 // State — M1 setup state machines (Path A / SWEEP only in this batch)
@@ -762,7 +794,19 @@ if barstate.isconfirmed
                     lastRBlockReasonDisplay := bullRBlockReason
                     if bullEntryAllowed
                         pendingStopLong := finalStop
-                        strategy.entry("Long", strategy.long)
+                        // ---- V3 Sprint 3 — iFVG Size CSV Export Pilot (Doc 59 §14).
+                        // Read-only side computation, does not gate, delay, or alter
+                        // the strategy.entry() call immediately below, its id,
+                        // direction, quantity, or execution order — the ratio is
+                        // computed unconditionally (cheap) and only ever changes the
+                        // comment text passed to this same, otherwise-unmodified
+                        // strategy.entry() call. When ifvgSizeCsvExportInput is OFF
+                        // (default), bullEntryComment is always "" — identical to
+                        // omitting the comment argument entirely — so OFF behavior
+                        // is byte-for-byte unchanged from baseline.
+                        bullIfvgSizeRatio = na(atr14) or atr14 <= 0 or na(bullCandTop) or na(bullCandBot) ? na : math.abs(bullCandTop - bullCandBot) / atr14
+                        bullEntryComment = ifvgSizeCsvExportInput and not na(bullIfvgSizeRatio) ? "IFVG_R=" + str.tostring(bullIfvgSizeRatio, "0.00000") + "|SIDE=LONG" : ""
+                        strategy.entry("Long", strategy.long, comment = bullEntryComment)
                         tradedThisSession := true
                         lastBlockReason := V3_BLOCK_NONE
                     else
@@ -911,7 +955,15 @@ if barstate.isconfirmed
                     lastRBlockReasonDisplay := bearRBlockReason
                     if bearEntryAllowed
                         pendingStopShort := finalStop
-                        strategy.entry("Short", strategy.short)
+                        // ---- V3 Sprint 3 — iFVG Size CSV Export Pilot (Doc 59 §14).
+                        // Read-only side computation, mirrors the bull-side logic
+                        // above — same guarantees: no gating/delay/alteration of
+                        // this strategy.entry() call's id, direction, quantity, or
+                        // execution order; OFF (default) always produces comment =
+                        // "", identical to omitting the argument.
+                        bearIfvgSizeRatio = na(atr14) or atr14 <= 0 or na(bearCandTop) or na(bearCandBot) ? na : math.abs(bearCandTop - bearCandBot) / atr14
+                        bearEntryComment = ifvgSizeCsvExportInput and not na(bearIfvgSizeRatio) ? "IFVG_R=" + str.tostring(bearIfvgSizeRatio, "0.00000") + "|SIDE=SHORT" : ""
+                        strategy.entry("Short", strategy.short, comment = bearEntryComment)
                         tradedThisSession := true
                         lastBlockReason := V3_BLOCK_NONE
                     else
@@ -1370,6 +1422,9 @@ if showDiagnosticsTableInput and barstate.islast
 
     table.cell(diagnosticsTable, 0, 43, "R Below Threshold Blocks", bgcolor = color.purple)
     table.cell(diagnosticsTable, 1, 43, str.tostring(rBelowThresholdBlockCount))
+else if not na(diagnosticsTable)
+    table.delete(diagnosticsTable)
+    diagnosticsTable := na
 
 // -----------------------------------------------------------------------------
 // Debug mode (safe — no trading side effects).
