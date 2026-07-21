@@ -235,6 +235,16 @@ var string V3_MIN_R_100 = "1.00"
 var string V3_MIN_R_125 = "1.25"
 var string V3_MIN_R_150 = "1.50"
 
+// V3 Sprint 3 — Minimum iFVG Size / ATR filter modes. OFF always passes.
+// Exactly three thresholds are frozen per
+// 60_V3_SPRINT3_IFVG_SIZE_THRESHOLD_TEST_PREREGISTRATION.md SS C — no other
+// value is to be added. The literal threshold values live in
+// ifvgSizeThresholdInput below, not here (these are mode-selector tags only).
+var string V3_IFVG_SIZE_OFF = "OFF"
+var string V3_IFVG_SIZE_P25 = "P25"
+var string V3_IFVG_SIZE_P50 = "P50"
+var string V3_IFVG_SIZE_P75 = "P75"
+
 // V3 — last-block-reason tags (diagnostic only, never fed back into logic).
 var string V3_BLOCK_NONE               = "NONE"
 var string V3_BLOCK_MOMENTUM           = "MOMENTUM"
@@ -243,6 +253,7 @@ var string V3_BLOCK_SESSION_LIMIT      = "SESSION_LIMIT"
 var string V3_BLOCK_NO_ACTIVE_DOL      = "NO_ACTIVE_DOL"
 var string V3_BLOCK_INVALID_R_GEOMETRY = "INVALID_R_GEOMETRY"
 var string V3_BLOCK_R_BELOW_THRESHOLD  = "R_BELOW_THRESHOLD"
+var string V3_BLOCK_IFVG_SIZE_BELOW_THRESHOLD = "IFVG_SIZE_BELOW_THRESHOLD"
 var string V3_BLOCK_MULTIPLE           = "MULTIPLE"
 
 // V3 — tri-state PASS/BLOCK/not-yet-evaluated display tags (diagnostic only).
@@ -317,6 +328,17 @@ oneTradePerSessionInput = input.bool(false, "V3 Maximum One Trade Per Session", 
 gV3MinR = "V3 F4 — Minimum R To Active DoL Before Entry (EXPERIMENTAL, default OFF, decision-time estimate only — see Doc 54)"
 minRToDoLFilterInput = input.string(V3_MIN_R_OFF, "V3 Minimum R To Active DoL",
      options = [V3_MIN_R_OFF, V3_MIN_R_100, V3_MIN_R_125, V3_MIN_R_150], group = gV3MinR)
+
+gV3IfvgSize = "V3 F5 — Minimum iFVG Size / ATR (EXPERIMENTAL, default OFF, thresholds frozen per Doc 60)"
+ifvgSizeFilterInput = input.string(V3_IFVG_SIZE_OFF, "V3 Minimum iFVG Size / ATR",
+     options = [V3_IFVG_SIZE_OFF, V3_IFVG_SIZE_P25, V3_IFVG_SIZE_P50, V3_IFVG_SIZE_P75], group = gV3IfvgSize)
+// Exact, unrounded percentiles of the n=658 2019-2022 development-window
+// iFVG Size Ratio distribution (60_V3_SPRINT3_IFVG_SIZE_THRESHOLD_TEST_
+// PREREGISTRATION.md SS C). These literals — not any rounded display value —
+// are what bullIfvgSizeRatio/bearIfvgSizeRatio are compared against below.
+ifvgSizeThresholdInput = ifvgSizeFilterInput == V3_IFVG_SIZE_P25 ? 0.17057 :
+     ifvgSizeFilterInput == V3_IFVG_SIZE_P50 ? 0.39846 :
+     ifvgSizeFilterInput == V3_IFVG_SIZE_P75 ? 0.69939 : na
 
 gV3IfvgSizeDiag = "V3 Sprint 3 — iFVG Size CSV Export Pilot (MEASUREMENT ONLY, no filter, no gating — see Doc 59 §14)"
 ifvgSizeCsvExportInput = input.bool(false, "V3 iFVG Size CSV Export Tags", group = gV3IfvgSizeDiag)
@@ -531,6 +553,18 @@ var string lastRBlockReasonDisplay  = V3_BLOCK_NONE
 var int    noActiveDolBlockCount      = 0
 var int    invalidRGeometryBlockCount = 0
 var int    rBelowThresholdBlockCount  = 0
+
+// -----------------------------------------------------------------------------
+// State — V3 Sprint 3 F5 (Minimum iFVG Size / ATR). Diagnostics-only snapshot
+// vars and block counter, same pattern as F1-F4 above — never read by
+// stop/target/BE/open-position management, only by this filter's own
+// pass/block decision (gating bullEntryAllowed/bearEntryAllowed below) and
+// the diagnostics table/debug label.
+// -----------------------------------------------------------------------------
+var float  bullLastIfvgSizeRatio    = na
+var float  bearLastIfvgSizeRatio    = na
+var string lastIfvgSizePassDisplay  = V3_EVAL_UNKNOWN
+var int    ifvgSizeBlockCount       = 0
 
 // -----------------------------------------------------------------------------
 // M5 — Session
@@ -781,36 +815,46 @@ if barstate.isconfirmed
                         bullRToDoLPass   := false
                         bullRBlockReason := V3_BLOCK_R_BELOW_THRESHOLD
 
+                // ---- V3 Sprint 3 F5 — Minimum iFVG Size / ATR (Doc 60). Computed
+                // unconditionally at this exact confirmed bar (same formula/bar as
+                // the audited CSV Export Pilot, Doc 59 §14) so it is available both
+                // for gating bullEntryAllowed below and for the CSV comment reused
+                // further down — no duplicate computation, no new request.security,
+                // no lookahead. OFF always passes without gating.
+                bullIfvgSizeRatio = na(atr14) or atr14 <= 0 or na(bullCandTop) or na(bullCandBot) ? na : math.abs(bullCandTop - bullCandBot) / atr14
+                bullLastIfvgSizeRatio := bullIfvgSizeRatio
+                bullIfvgSizePass = ifvgSizeFilterInput == V3_IFVG_SIZE_OFF ? true : (not na(bullIfvgSizeRatio) and bullIfvgSizeRatio >= ifvgSizeThresholdInput)
+
                 if finalStop < close
                     // INVERSION_CONFIRMED -> ENTRY_SIGNALED: only Path A (SWEEP) code
                     // reaches this strategy.entry() call — Path B's scan block below is
                     // entirely separate code with no call to strategy.entry() anywhere in it.
                     // ---- V3 filter combination: strict AND, disabled filter = pass. ----
                     bullSessionPass = not oneTradePerSessionInput or not tradedThisSession
-                    bullEntryAllowed = bullMomentumPass and bullHtfPass and bullSessionPass and bullRToDoLPass
+                    bullEntryAllowed = bullMomentumPass and bullHtfPass and bullSessionPass and bullRToDoLPass and bullIfvgSizePass
                     lastMomentumPassDisplay := bullMomentumPass ? V3_EVAL_PASS : V3_EVAL_BLOCK
                     lastHtfPassDisplay      := bullHtfPass ? V3_EVAL_PASS : V3_EVAL_BLOCK
                     lastMinRPassDisplay     := bullRToDoLPass ? V3_EVAL_PASS : V3_EVAL_BLOCK
                     lastRBlockReasonDisplay := bullRBlockReason
+                    lastIfvgSizePassDisplay := bullIfvgSizePass ? V3_EVAL_PASS : V3_EVAL_BLOCK
                     if bullEntryAllowed
                         pendingStopLong := finalStop
                         // ---- V3 Sprint 3 — iFVG Size CSV Export Pilot (Doc 59 §14).
                         // Read-only side computation, does not gate, delay, or alter
                         // the strategy.entry() call immediately below, its id,
-                        // direction, quantity, or execution order — the ratio is
-                        // computed unconditionally (cheap) and only ever changes the
-                        // comment text passed to this same, otherwise-unmodified
-                        // strategy.entry() call. When ifvgSizeCsvExportInput is OFF
-                        // (default), bullEntryComment is always "" — identical to
-                        // omitting the comment argument entirely — so OFF behavior
-                        // is byte-for-byte unchanged from baseline.
-                        bullIfvgSizeRatio = na(atr14) or atr14 <= 0 or na(bullCandTop) or na(bullCandBot) ? na : math.abs(bullCandTop - bullCandBot) / atr14
+                        // direction, quantity, or execution order — bullIfvgSizeRatio
+                        // was already computed above (reused here, not recomputed) and
+                        // only ever changes the comment text passed to this same,
+                        // otherwise-unmodified strategy.entry() call. When
+                        // ifvgSizeCsvExportInput is OFF (default), bullEntryComment is
+                        // always "" — identical to omitting the comment argument
+                        // entirely — so OFF behavior is byte-for-byte unchanged.
                         bullEntryComment = ifvgSizeCsvExportInput and not na(bullIfvgSizeRatio) ? "IFVG_R=" + str.tostring(bullIfvgSizeRatio, "0.00000") + "|SIDE=LONG" : ""
                         strategy.entry("Long", strategy.long, comment = bullEntryComment)
                         tradedThisSession := true
                         lastBlockReason := V3_BLOCK_NONE
                     else
-                        blockedCount = (bullMomentumPass ? 0 : 1) + (bullHtfPass ? 0 : 1) + (bullSessionPass ? 0 : 1) + (bullRToDoLPass ? 0 : 1)
+                        blockedCount = (bullMomentumPass ? 0 : 1) + (bullHtfPass ? 0 : 1) + (bullSessionPass ? 0 : 1) + (bullRToDoLPass ? 0 : 1) + (bullIfvgSizePass ? 0 : 1)
                         if not bullMomentumPass
                             momentumBlockCount += 1
                         if not bullHtfPass
@@ -824,10 +868,13 @@ if barstate.isconfirmed
                                 invalidRGeometryBlockCount += 1
                             else if bullRBlockReason == V3_BLOCK_R_BELOW_THRESHOLD
                                 rBelowThresholdBlockCount += 1
+                        if not bullIfvgSizePass
+                            ifvgSizeBlockCount += 1
                         lastBlockReason := blockedCount > 1 ? V3_BLOCK_MULTIPLE :
                              not bullMomentumPass ? V3_BLOCK_MOMENTUM :
                              not bullHtfPass ? V3_BLOCK_HTF_BIAS :
-                             not bullSessionPass ? V3_BLOCK_SESSION_LIMIT : bullRBlockReason
+                             not bullSessionPass ? V3_BLOCK_SESSION_LIMIT :
+                             not bullIfvgSizePass ? V3_BLOCK_IFVG_SIZE_BELOW_THRESHOLD : bullRBlockReason
                 bullSetupState          := SETUP_STATE_IDLE
                 bullReactionSourceSetup := na
 
@@ -946,28 +993,37 @@ if barstate.isconfirmed
                         bearRToDoLPass   := false
                         bearRBlockReason := V3_BLOCK_R_BELOW_THRESHOLD
 
+                // ---- V3 Sprint 3 F5 — Minimum iFVG Size / ATR (Doc 60). Mirrors
+                // the bull-side computation above — same confirmed bar, same
+                // formula, unconditional, reused (not recomputed) for the CSV
+                // comment below. OFF always passes without gating.
+                bearIfvgSizeRatio = na(atr14) or atr14 <= 0 or na(bearCandTop) or na(bearCandBot) ? na : math.abs(bearCandTop - bearCandBot) / atr14
+                bearLastIfvgSizeRatio := bearIfvgSizeRatio
+                bearIfvgSizePass = ifvgSizeFilterInput == V3_IFVG_SIZE_OFF ? true : (not na(bearIfvgSizeRatio) and bearIfvgSizeRatio >= ifvgSizeThresholdInput)
+
                 if finalStop > close
                     bearSessionPass = not oneTradePerSessionInput or not tradedThisSession
-                    bearEntryAllowed = bearMomentumPass and bearHtfPass and bearSessionPass and bearRToDoLPass
+                    bearEntryAllowed = bearMomentumPass and bearHtfPass and bearSessionPass and bearRToDoLPass and bearIfvgSizePass
                     lastMomentumPassDisplay := bearMomentumPass ? V3_EVAL_PASS : V3_EVAL_BLOCK
                     lastHtfPassDisplay      := bearHtfPass ? V3_EVAL_PASS : V3_EVAL_BLOCK
                     lastMinRPassDisplay     := bearRToDoLPass ? V3_EVAL_PASS : V3_EVAL_BLOCK
                     lastRBlockReasonDisplay := bearRBlockReason
+                    lastIfvgSizePassDisplay := bearIfvgSizePass ? V3_EVAL_PASS : V3_EVAL_BLOCK
                     if bearEntryAllowed
                         pendingStopShort := finalStop
                         // ---- V3 Sprint 3 — iFVG Size CSV Export Pilot (Doc 59 §14).
                         // Read-only side computation, mirrors the bull-side logic
                         // above — same guarantees: no gating/delay/alteration of
                         // this strategy.entry() call's id, direction, quantity, or
-                        // execution order; OFF (default) always produces comment =
-                        // "", identical to omitting the argument.
-                        bearIfvgSizeRatio = na(atr14) or atr14 <= 0 or na(bearCandTop) or na(bearCandBot) ? na : math.abs(bearCandTop - bearCandBot) / atr14
+                        // execution order; bearIfvgSizeRatio was already computed
+                        // above (reused here, not recomputed). OFF (default) always
+                        // produces comment = "", identical to omitting the argument.
                         bearEntryComment = ifvgSizeCsvExportInput and not na(bearIfvgSizeRatio) ? "IFVG_R=" + str.tostring(bearIfvgSizeRatio, "0.00000") + "|SIDE=SHORT" : ""
                         strategy.entry("Short", strategy.short, comment = bearEntryComment)
                         tradedThisSession := true
                         lastBlockReason := V3_BLOCK_NONE
                     else
-                        blockedCount = (bearMomentumPass ? 0 : 1) + (bearHtfPass ? 0 : 1) + (bearSessionPass ? 0 : 1) + (bearRToDoLPass ? 0 : 1)
+                        blockedCount = (bearMomentumPass ? 0 : 1) + (bearHtfPass ? 0 : 1) + (bearSessionPass ? 0 : 1) + (bearRToDoLPass ? 0 : 1) + (bearIfvgSizePass ? 0 : 1)
                         if not bearMomentumPass
                             momentumBlockCount += 1
                         if not bearHtfPass
@@ -981,10 +1037,13 @@ if barstate.isconfirmed
                                 invalidRGeometryBlockCount += 1
                             else if bearRBlockReason == V3_BLOCK_R_BELOW_THRESHOLD
                                 rBelowThresholdBlockCount += 1
+                        if not bearIfvgSizePass
+                            ifvgSizeBlockCount += 1
                         lastBlockReason := blockedCount > 1 ? V3_BLOCK_MULTIPLE :
                              not bearMomentumPass ? V3_BLOCK_MOMENTUM :
                              not bearHtfPass ? V3_BLOCK_HTF_BIAS :
-                             not bearSessionPass ? V3_BLOCK_SESSION_LIMIT : bearRBlockReason
+                             not bearSessionPass ? V3_BLOCK_SESSION_LIMIT :
+                             not bearIfvgSizePass ? V3_BLOCK_IFVG_SIZE_BELOW_THRESHOLD : bearRBlockReason
                 bearSetupState          := SETUP_STATE_IDLE
                 bearReactionSourceSetup := na
 
@@ -1257,7 +1316,7 @@ displayReactionSource = not na(activeReactionSource) ? activeReactionSource :
 if showDiagnosticsTableInput and barstate.islast
     if not na(diagnosticsTable)
         table.delete(diagnosticsTable)
-    diagnosticsTable := table.new(position.top_right, 2, 44, border_width = 1)
+    diagnosticsTable := table.new(position.top_right, 2, 48, border_width = 1)
 
     table.cell(diagnosticsTable, 0, 0, "V3 A+ SPRINT 1 — EXPERIMENTAL", bgcolor = color.gray)
     table.cell(diagnosticsTable, 1, 0, isMNQ ? "OK" : "WRONG SYMBOL", bgcolor = isMNQ ? color.new(color.green, 30) : color.new(color.red, 20))
@@ -1422,6 +1481,27 @@ if showDiagnosticsTableInput and barstate.islast
 
     table.cell(diagnosticsTable, 0, 43, "R Below Threshold Blocks", bgcolor = color.purple)
     table.cell(diagnosticsTable, 1, 43, str.tostring(rBelowThresholdBlockCount))
+
+    // -------------------------------------------------------------------
+    // V3 Sprint 3 F5 — Minimum iFVG Size / ATR diagnostics (Doc 60). All
+    // read-only, none feed back into any entry/exit/stop/target/BE decision
+    // except via the already-audited bullIfvgSizePass/bearIfvgSizePass gate
+    // checks inside the two strategy.entry() blocks above, which resolve to
+    // pass=true whenever ifvgSizeFilterInput is OFF (default).
+    // -------------------------------------------------------------------
+    table.cell(diagnosticsTable, 0, 44, "V3 iFVG Size Filter Mode", bgcolor = color.maroon)
+    table.cell(diagnosticsTable, 1, 44, ifvgSizeFilterInput)
+
+    lastIfvgSizeRatioDisplay = not na(bullLastIfvgSizeRatio) and (na(bearLastIfvgSizeRatio) or bullInversionBar >= bearInversionBar) ? bullLastIfvgSizeRatio :
+         not na(bearLastIfvgSizeRatio) ? bearLastIfvgSizeRatio : na
+    table.cell(diagnosticsTable, 0, 45, "Last iFVG Size Ratio", bgcolor = color.maroon)
+    table.cell(diagnosticsTable, 1, 45, na(lastIfvgSizeRatioDisplay) ? "-" : str.tostring(lastIfvgSizeRatioDisplay, "#.#####"))
+
+    table.cell(diagnosticsTable, 0, 46, "iFVG Size Pass", bgcolor = color.maroon)
+    table.cell(diagnosticsTable, 1, 46, lastIfvgSizePassDisplay)
+
+    table.cell(diagnosticsTable, 0, 47, "iFVG Size Blocks", bgcolor = color.maroon)
+    table.cell(diagnosticsTable, 1, 47, str.tostring(ifvgSizeBlockCount))
 else if not na(diagnosticsTable)
     table.delete(diagnosticsTable)
     diagnosticsTable := na
@@ -1446,6 +1526,7 @@ if debugModeInput and barstate.islast
          "\nV3: momentum=" + momentumFilterInput + " htfGate=" + (htfBiasGateInput ? "ON" : "OFF") +
          " oneTradeLimit=" + (oneTradePerSessionInput ? "ON" : "OFF") +
          " minRToDoL=" + minRToDoLFilterInput + " (decision-time estimate, not real fill)" +
+         " ifvgSize=" + ifvgSizeFilterInput +
          " lastBlock=" + lastBlockReason
     if na(debugLabel)
         debugLabel := label.new(bar_index, high, debugLabelText, style = label.style_label_down, color = color.new(color.orange, 20), textcolor = color.white)
