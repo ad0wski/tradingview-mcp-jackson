@@ -107,6 +107,23 @@
 // notification primitives with zero effect on strategy.entry/exit/close,
 // fills, or Key Stats. No new strategy.entry/exit/close, no broker API, no
 // trading webhook, no change to Stop Model/Target Mode/session/any filter.
+//
+// V3 SPRINT 6 (PAPER SIM VISUAL DEMO) adds a fully isolated, visual-only
+// on-demand demo layer, per 66_V3_SPRINT6_PAPER_SIM_PREREGISTRATION.md: "V3
+// Paper Sim Demo Mode" (default OFF) plus Force Demo Long/Short, Close Demo
+// Position, and Reset Demo (all default OFF). Triggered on barstate.islast
+// (not barstate.isrealtime), so it fires instantly without waiting for a live
+// bar close — unlike the Sprint 5 Alert Demo, which requires a realtime
+// confirmed bar. Uses only pre-existing, unconditional variables
+// (close/atr14/fixedTargetR/time_close) for its demonstration Entry/Stop/
+// Target/R:R — never the real strategy's setup-specific geometry, and never
+// fabricated. Reads and writes only its own sim*/PAPER_SIM_* state; never
+// calls strategy.entry/exit/close, never calls alert()/alertcondition(), and
+// is completely unread by the real strategy, the Sprint 4 WOW Demo panel, and
+// the Sprint 5 alerts. When OFF (default), draws nothing — behavior is
+// byte-for-byte identical to the Sprint 5 baseline. Must never be described
+// as, or connected to, a real TradingView Paper Trading account or any
+// broker/order path.
 // =============================================================================
 
 // -----------------------------------------------------------------------------
@@ -387,6 +404,18 @@ realSignalAlertsInput = input.bool(false, "V3 Real Signal Alerts", group = gV3Al
 gV3AlertDemo = "V3 Alert Demo — safe, one-shot connectivity test (NOTIFICATION ONLY, default OFF, see Doc 64)"
 sendDemoAlertInput = input.bool(false, "V3 Send Demo Alert", group = gV3AlertDemo)
 
+// V3 Sprint 6 — Paper Sim (VISUAL-ONLY DEMO LAYER, see Doc 66). Isolated from
+// the real strategy and from the Sprint 5 alerts — reads only pre-existing
+// unconditional variables (close/atr14/fixedTargetR/time_close), writes only
+// to its own sim*/paperSim* variables, never calls strategy.*/alert(). All
+// inputs default OFF.
+gPaperSim = "V3 Paper Sim Demo — visual-only, isolated from real strategy/alerts, NOT A REAL PAPER ACCOUNT, see Doc 66"
+paperSimModeInput = input.bool(false, "V3 Paper Sim Demo Mode", group = gPaperSim)
+forceDemoLongInput = input.bool(false, "Force Demo Long", group = gPaperSim)
+forceDemoShortInput = input.bool(false, "Force Demo Short", group = gPaperSim)
+closeDemoPositionInput = input.bool(false, "Close Demo Position", group = gPaperSim)
+resetDemoInput = input.bool(false, "Reset Demo", group = gPaperSim)
+
 gDbg = "Diagnostics"
 debugModeInput = input.bool(true, "Debug Mode (safe — read-only diagnostics)", group = gDbg)
 showDiagnosticsTableInput = input.bool(true, "Show Diagnostics Table", group = gDbg)
@@ -562,6 +591,32 @@ var bool wasInSession = false
 // V3 Sprint 5 — Alert Demo one-shot guard (display/control only, never read
 // by any entry/exit/stop/target/BE/session/filter decision — see Doc 64 SS3).
 var bool demoAlertFired = false
+
+// V3 Sprint 6 — Paper Sim state (visual-only, isolated from real strategy —
+// see Doc 66). Never read by any entry/exit/stop/target/BE/session/filter
+// decision, and never reads the real strategy's active*/pending*/
+// bullSetupState/bearSetupState variables.
+var string PAPER_SIM_IDLE         = "IDLE"
+var string PAPER_SIM_OPEN_LONG    = "OPEN_LONG"
+var string PAPER_SIM_OPEN_SHORT   = "OPEN_SHORT"
+var string PAPER_SIM_CLOSED_LONG  = "CLOSED_LONG"
+var string PAPER_SIM_CLOSED_SHORT = "CLOSED_SHORT"
+
+var string simState      = PAPER_SIM_IDLE
+var float  simEntry      = na
+var float  simStop       = na
+var float  simTarget     = na
+var float  simRR         = na
+var float  simStopDist   = na
+var int    simOpenTime   = na
+var int    simCloseTime  = na
+var float  simResultPts  = na
+var float  simResultR    = na
+var bool   forceLongConsumed  = false
+var bool   forceShortConsumed = false
+var bool   closeDemoConsumed  = false
+var bool   resetDemoConsumed  = false
+var array<string> simHistory = array.new<string>()
 
 // -----------------------------------------------------------------------------
 // State — V3 Sprint 1 filters (F1/F2/F3). Diagnostics-only snapshots/counters
@@ -1363,6 +1418,76 @@ if sendDemoAlertInput and not demoAlertFired and barstate.isconfirmed and barsta
     demoAlertFired := true
 
 // -----------------------------------------------------------------------------
+// V3 Sprint 6 — Paper Sim (VISUAL-ONLY DEMO LAYER, see Doc 66). Completely
+// isolated from the real strategy: reads only close/atr14/fixedTargetR/
+// time_close (already-existing, unconditional variables) and writes only to
+// the sim*/PAPER_SIM_* variables above — never to any strategy.*/active*/
+// pending*/bullSetupState/bearSetupState variable, never calls
+// strategy.entry/exit/close, never calls alert()/alertcondition(). Triggered
+// on barstate.islast (not barstate.isrealtime) by design, so Adam can force a
+// demo instantly without waiting for a live confirmed bar (Doc 66 SS3).
+// Disclosed operational rule (Doc 66 SS3): uncheck each Force/Close/Reset box
+// back to OFF immediately after its effect is confirmed, before touching any
+// other Paper Sim control — toggling any input triggers a full script
+// recalculation, which could re-trigger a still-checked control.
+// -----------------------------------------------------------------------------
+if paperSimModeInput and barstate.islast
+    if forceDemoLongInput and not forceLongConsumed and simState == PAPER_SIM_IDLE
+        simEntry     := close
+        simStopDist  := atr14
+        simStop      := close - atr14
+        simTarget    := close + atr14 * fixedTargetR
+        simRR        := fixedTargetR
+        simOpenTime  := time_close
+        simCloseTime := na
+        simResultPts := na
+        simResultR   := na
+        simState     := PAPER_SIM_OPEN_LONG
+        forceLongConsumed := true
+
+    if forceDemoShortInput and not forceShortConsumed and simState == PAPER_SIM_IDLE
+        simEntry     := close
+        simStopDist  := atr14
+        simStop      := close + atr14
+        simTarget    := close - atr14 * fixedTargetR
+        simRR        := fixedTargetR
+        simOpenTime  := time_close
+        simCloseTime := na
+        simResultPts := na
+        simResultR   := na
+        simState     := PAPER_SIM_OPEN_SHORT
+        forceShortConsumed := true
+
+    if closeDemoPositionInput and not closeDemoConsumed and (simState == PAPER_SIM_OPEN_LONG or simState == PAPER_SIM_OPEN_SHORT)
+        simCloseTime := time_close
+        isLongSim = simState == PAPER_SIM_OPEN_LONG
+        simResultPts := isLongSim ? close - simEntry : simEntry - close
+        simResultR   := na(simStopDist) or simStopDist <= 0 ? na : simResultPts / simStopDist
+        historyLine = (isLongSim ? "LONG" : "SHORT") + " entry=" + str.tostring(simEntry) + " close=" + str.tostring(close) +
+             " result=" + str.tostring(simResultPts, "#.##") + "pts (" + str.tostring(simResultR, "#.##") + "R)"
+        array.push(simHistory, historyLine)
+        if array.size(simHistory) > 5
+            array.shift(simHistory)
+        simState := isLongSim ? PAPER_SIM_CLOSED_LONG : PAPER_SIM_CLOSED_SHORT
+        closeDemoConsumed := true
+
+    if resetDemoInput and not resetDemoConsumed
+        simState     := PAPER_SIM_IDLE
+        simEntry     := na
+        simStop      := na
+        simTarget    := na
+        simRR        := na
+        simStopDist  := na
+        simOpenTime  := na
+        simCloseTime := na
+        simResultPts := na
+        simResultR   := na
+        forceLongConsumed  := false
+        forceShortConsumed := false
+        closeDemoConsumed  := false
+        resetDemoConsumed  := true
+
+// -----------------------------------------------------------------------------
 // EXIT ORDERS (NO_PARTIALS_BASELINE, unchanged from V1)
 // -----------------------------------------------------------------------------
 if strategy.position_size > 0 and not na(activeStop) and not na(activeTarget)
@@ -1757,6 +1882,86 @@ if demoModeInput and barstate.islast
 else if not na(demoPanel)
     table.delete(demoPanel)
     demoPanel := na
+
+// -----------------------------------------------------------------------------
+// V3 Sprint 6 — Paper Sim panel (VISUAL-ONLY, see Doc 66). Drawn only when
+// paperSimModeInput is ON; fully absent when OFF, so OFF behavior is
+// identical to Sprint 5. Every field is either a real, already-computed Paper
+// Sim value or "—" when not yet available — never a fabricated number.
+// Completely separate table object from the Sprint 3 diagnostics table and
+// the Sprint 4 WOW Demo panel (demoPanel above).
+// -----------------------------------------------------------------------------
+var table paperSimPanel = na
+
+paperSimDirectionDisplay = simState == PAPER_SIM_OPEN_LONG or simState == PAPER_SIM_CLOSED_LONG ? "LONG" :
+     simState == PAPER_SIM_OPEN_SHORT or simState == PAPER_SIM_CLOSED_SHORT ? "SHORT" : "NONE"
+paperSimStateDisplay = simState == PAPER_SIM_IDLE ? "IDLE" :
+     simState == PAPER_SIM_OPEN_LONG or simState == PAPER_SIM_OPEN_SHORT ? "OPEN" : "CLOSED"
+paperSimPositionDisplay = simState == PAPER_SIM_OPEN_LONG ? "LONG" : simState == PAPER_SIM_OPEN_SHORT ? "SHORT" : "FLAT"
+paperSimEntryDisplay = na(simEntry) ? "—" : str.tostring(simEntry)
+paperSimStopDisplay = na(simStop) ? "—" : str.tostring(simStop)
+paperSimTargetDisplay = na(simTarget) ? "—" : str.tostring(simTarget)
+paperSimRRDisplay = na(simRR) ? "—" : str.tostring(simRR, "#.##")
+paperSimOpenTimeDisplay = na(simOpenTime) ? "—" : str.format_time(simOpenTime, "yyyy-MM-dd HH:mm", syminfo.timezone)
+paperSimCloseTimeDisplay = na(simCloseTime) ? "—" : str.format_time(simCloseTime, "yyyy-MM-dd HH:mm", syminfo.timezone)
+paperSimResultDisplay = na(simResultPts) ? "—" : str.tostring(simResultPts, "#.##") + " pts (" + str.tostring(simResultR, "#.##") + "R)"
+paperSimHistoryDisplay = array.size(simHistory) == 0 ? "—" : array.join(simHistory, "\n")
+
+if paperSimModeInput and barstate.islast
+    if not na(paperSimPanel)
+        table.delete(paperSimPanel)
+    paperSimPanel := table.new(position.bottom_left, 2, 16, border_width = 1)
+
+    table.cell(paperSimPanel, 0, 0, "MNQ iFVGV3 A+ — PAPER SIM", bgcolor = color.gray)
+    table.cell(paperSimPanel, 1, 0, "", bgcolor = color.gray)
+
+    table.cell(paperSimPanel, 0, 1, "Symbol / TF", bgcolor = color.new(color.gray, 60))
+    table.cell(paperSimPanel, 1, 1, syminfo.ticker + " / " + executionTimeframeLabel)
+
+    table.cell(paperSimPanel, 0, 2, "Status", bgcolor = color.new(color.purple, 40))
+    table.cell(paperSimPanel, 1, 2, "PAPER SIM — NOT A REAL PAPER ACCOUNT")
+
+    table.cell(paperSimPanel, 0, 3, "Direction", bgcolor = color.new(color.gray, 60))
+    table.cell(paperSimPanel, 1, 3, paperSimDirectionDisplay)
+
+    table.cell(paperSimPanel, 0, 4, "State", bgcolor = color.new(color.gray, 60))
+    table.cell(paperSimPanel, 1, 4, paperSimStateDisplay)
+
+    table.cell(paperSimPanel, 0, 5, "Entry", bgcolor = color.new(color.gray, 60))
+    table.cell(paperSimPanel, 1, 5, paperSimEntryDisplay)
+
+    table.cell(paperSimPanel, 0, 6, "Stop Loss", bgcolor = color.new(color.gray, 60))
+    table.cell(paperSimPanel, 1, 6, paperSimStopDisplay)
+
+    table.cell(paperSimPanel, 0, 7, "Target", bgcolor = color.new(color.gray, 60))
+    table.cell(paperSimPanel, 1, 7, paperSimTargetDisplay)
+
+    table.cell(paperSimPanel, 0, 8, "Est. R:R", bgcolor = color.new(color.gray, 60))
+    table.cell(paperSimPanel, 1, 8, paperSimRRDisplay)
+
+    table.cell(paperSimPanel, 0, 9, "Position", bgcolor = color.new(color.gray, 60))
+    table.cell(paperSimPanel, 1, 9, paperSimPositionDisplay)
+
+    table.cell(paperSimPanel, 0, 10, "Open Time", bgcolor = color.new(color.gray, 60))
+    table.cell(paperSimPanel, 1, 10, paperSimOpenTimeDisplay)
+
+    table.cell(paperSimPanel, 0, 11, "Close Time", bgcolor = color.new(color.gray, 60))
+    table.cell(paperSimPanel, 1, 11, paperSimCloseTimeDisplay)
+
+    table.cell(paperSimPanel, 0, 12, "Result", bgcolor = color.new(color.gray, 60))
+    table.cell(paperSimPanel, 1, 12, paperSimResultDisplay)
+
+    table.cell(paperSimPanel, 0, 13, "History (last 5)", bgcolor = color.new(color.gray, 60))
+    table.cell(paperSimPanel, 1, 13, paperSimHistoryDisplay)
+
+    table.cell(paperSimPanel, 0, 14, "Status", bgcolor = color.red)
+    table.cell(paperSimPanel, 1, 14, "DEMO / NOT LIVE")
+
+    table.cell(paperSimPanel, 0, 15, "", bgcolor = color.red)
+    table.cell(paperSimPanel, 1, 15, "NOT AN ORDER")
+else if not na(paperSimPanel)
+    table.delete(paperSimPanel)
+    paperSimPanel := na
 
 // -----------------------------------------------------------------------------
 // Debug mode (safe — no trading side effects).
