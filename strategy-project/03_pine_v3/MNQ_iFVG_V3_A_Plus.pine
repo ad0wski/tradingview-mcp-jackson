@@ -94,6 +94,19 @@
 // When OFF (default), this Sprint's addition draws nothing and behavior is
 // byte-for-byte identical to the Sprint 3 baseline. No alertcondition(), no
 // paper trading, no live orders are added in this Sprint.
+//
+// V3 SPRINT 5 (SAFE ALERTS + ALERT DEMO) adds two VISUAL/NOTIFICATION-LAYER-
+// ONLY inputs, per 64_V3_SPRINT5_ALERTS_PREREGISTRATION.md, both default OFF:
+// "V3 Real Signal Alerts" fires an alert() with real Entry/Stop/Target/R:R at
+// the exact post-fill bar where those values become real and final, at most
+// once per confirmed entry (reuses the existing na(activeEntryPrice)
+// FLAT->FILLED guard — no new dedup state). "V3 Send Demo Alert" fires exactly
+// one connectivity-test alert() on the next confirmed realtime bar, guarded
+// by a one-shot var flag, message always prefixed "TEST / DEMO ALERT — NOT A
+// LIVE TRADE", never fabricating trade levels. alert() calls are Pine
+// notification primitives with zero effect on strategy.entry/exit/close,
+// fills, or Key Stats. No new strategy.entry/exit/close, no broker API, no
+// trading webhook, no change to Stop Model/Target Mode/session/any filter.
 // =============================================================================
 
 // -----------------------------------------------------------------------------
@@ -364,6 +377,16 @@ ifvgSizeCsvExportInput = input.bool(false, "V3 iFVG Size CSV Export Tags", group
 gV3Demo = "V3 WOW Demo — visual-only, RESEARCH/DEMO, no effect on trading logic"
 demoModeInput = input.bool(false, "V3 WOW Demo Mode", group = gV3Demo)
 
+// V3 Sprint 5 — Alerts (NOTIFICATION LAYER ONLY, see Doc 64). alert() calls
+// have zero effect on strategy.entry/exit/close, fills, stops, targets, or
+// Key Stats — Pine notification primitives cannot alter trading logic. Both
+// inputs default OFF.
+gV3Alerts = "V3 Sprint 5 — Real Signal Alerts (NOTIFICATION ONLY, default OFF, see Doc 64)"
+realSignalAlertsInput = input.bool(false, "V3 Real Signal Alerts", group = gV3Alerts)
+
+gV3AlertDemo = "V3 Alert Demo — safe, one-shot connectivity test (NOTIFICATION ONLY, default OFF, see Doc 64)"
+sendDemoAlertInput = input.bool(false, "V3 Send Demo Alert", group = gV3AlertDemo)
+
 gDbg = "Diagnostics"
 debugModeInput = input.bool(true, "Debug Mode (safe — read-only diagnostics)", group = gDbg)
 showDiagnosticsTableInput = input.bool(true, "Show Diagnostics Table", group = gDbg)
@@ -535,6 +558,10 @@ var int    fvgDeliveryShadowEventCount = 0
 var string lastFvgDeliveryShadowEvent  = "-"
 
 var bool wasInSession = false
+
+// V3 Sprint 5 — Alert Demo one-shot guard (display/control only, never read
+// by any entry/exit/stop/target/BE/session/filter decision — see Doc 64 SS3).
+var bool demoAlertFired = false
 
 // -----------------------------------------------------------------------------
 // State — V3 Sprint 1 filters (F1/F2/F3). Diagnostics-only snapshots/counters
@@ -1186,6 +1213,25 @@ if barstate.isconfirmed
                 activeTargetSrc := DOL_TYPE_FIXED_R_FALLBACK
             activeIntendedR := (activeTarget - activeEntryPrice) / riskDist
 
+            // ---- V3 Sprint 5 — Real Signal Alert (LONG). NOTIFICATION ONLY;
+            // fires at most once per confirmed entry via the same
+            // na(activeEntryPrice) FLAT->FILLED guard enclosing this whole
+            // block (Doc 64 SS0/SS4) — no new dedup state needed. Reads only
+            // real, already-computed values; never gates, delays, or alters
+            // any strategy.*/stop/target/BE decision. -------------------------
+            if realSignalAlertsInput
+                longActiveFiltersMsg = "Momentum=" + momentumFilterInput + " HTF=" + (htfBiasGateInput ? "ON" : "OFF") + " OneTrade=" + (oneTradePerSessionInput ? "ON" : "OFF") + " MinR=" + minRToDoLFilterInput + " iFVGSize=" + ifvgSizeFilterInput
+                longAlertMsg = "REAL SIGNAL | " + syminfo.ticker + " | " + timeframe.period + "\n" +
+                     "LONG | State: " + bullSetupState + "\n" +
+                     "Entry: " + str.tostring(activeEntryPrice) + "\n" +
+                     "Stop Loss: " + str.tostring(activeStop) + "\n" +
+                     "Target: " + str.tostring(activeTarget) + "\n" +
+                     "Est. R:R: " + str.tostring(activeIntendedR, "#.##") + "\n" +
+                     "Active Filters: " + longActiveFiltersMsg + "\n" +
+                     "Time: " + str.format_time(time_close, "yyyy-MM-dd HH:mm", syminfo.timezone) + "\n" +
+                     "THIS IS NOT AN ORDER — NOT LIVE TRADING"
+                alert(longAlertMsg, alert.freq_once_per_bar_close)
+
     if strategy.position_size < 0 and na(activeEntryPrice)
         activeEntryPrice     := strategy.position_avg_price
         activeStop           := pendingStopShort
@@ -1241,6 +1287,21 @@ if barstate.isconfirmed
                 activeTargetSrc := DOL_TYPE_FIXED_R_FALLBACK
             activeIntendedR := (activeEntryPrice - activeTarget) / riskDist
 
+            // ---- V3 Sprint 5 — Real Signal Alert (SHORT). Mirrors the
+            // long-side block above — same NOTIFICATION ONLY guarantees. ----
+            if realSignalAlertsInput
+                shortActiveFiltersMsg = "Momentum=" + momentumFilterInput + " HTF=" + (htfBiasGateInput ? "ON" : "OFF") + " OneTrade=" + (oneTradePerSessionInput ? "ON" : "OFF") + " MinR=" + minRToDoLFilterInput + " iFVGSize=" + ifvgSizeFilterInput
+                shortAlertMsg = "REAL SIGNAL | " + syminfo.ticker + " | " + timeframe.period + "\n" +
+                     "SHORT | State: " + bearSetupState + "\n" +
+                     "Entry: " + str.tostring(activeEntryPrice) + "\n" +
+                     "Stop Loss: " + str.tostring(activeStop) + "\n" +
+                     "Target: " + str.tostring(activeTarget) + "\n" +
+                     "Est. R:R: " + str.tostring(activeIntendedR, "#.##") + "\n" +
+                     "Active Filters: " + shortActiveFiltersMsg + "\n" +
+                     "Time: " + str.format_time(time_close, "yyyy-MM-dd HH:mm", syminfo.timezone) + "\n" +
+                     "THIS IS NOT AN ORDER — NOT LIVE TRADING"
+                alert(shortAlertMsg, alert.freq_once_per_bar_close)
+
     // =====================================================================
     // M4 — BREAK-EVEN (CONFIRMED_ADAM_RULE, deterministic 1R, unchanged from V1):
     // when the intended target is greater than 1R, move the stop to exact
@@ -1279,6 +1340,27 @@ if barstate.isconfirmed
         if bearSetupState == SETUP_STATE_ENTRY_ACTIVE or bearSetupState == SETUP_STATE_BE_ACTIVE
             bearSetupState := SETUP_STATE_EXITED
             bearSetupState := SETUP_STATE_IDLE
+
+// -----------------------------------------------------------------------------
+// V3 Sprint 5 — Alert Demo (NOTIFICATION ONLY, see Doc 64 SS3). Fires exactly
+// one alert() call, on the next safe confirmed realtime bar after
+// sendDemoAlertInput is turned on, then permanently blocks itself via
+// demoAlertFired. No fabricated Entry/Stop/Target/R:R — reports only real,
+// already-computed strategy state. Never gates or alters any
+// strategy.*/stop/target/BE/session/filter decision. Disclosed limitation
+// (Doc 64 SS3.1): demoAlertFired resets to false on recompile/re-add-to-chart,
+// which is an inherent property of Pine's execution model, not a defect.
+// -----------------------------------------------------------------------------
+if sendDemoAlertInput and not demoAlertFired and barstate.isconfirmed and barstate.isrealtime
+    demoAlertMsg = "TEST / DEMO ALERT — NOT A LIVE TRADE\n" +
+         syminfo.ticker + " | " + timeframe.period + "\n" +
+         "This is a connectivity/notification test only.\n" +
+         "No trade signal, no Entry/Stop/Target implied.\n" +
+         "Current strategy state: Bull=" + bullSetupState + " Bear=" + bearSetupState +
+         " Position=" + (strategy.position_size > 0 ? "LONG" : strategy.position_size < 0 ? "SHORT" : "FLAT") + "\n" +
+         "Time: " + str.format_time(time_close, "yyyy-MM-dd HH:mm", syminfo.timezone)
+    alert(demoAlertMsg, alert.freq_once_per_bar)
+    demoAlertFired := true
 
 // -----------------------------------------------------------------------------
 // EXIT ORDERS (NO_PARTIALS_BASELINE, unchanged from V1)
