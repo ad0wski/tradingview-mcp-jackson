@@ -81,6 +81,19 @@
 // No threshold exists yet; no PnL/outcome is read or analyzed. See Doc 59 for
 // the frozen measurement method and the (not-yet-applied) p10/p25/p50
 // threshold-derivation rule.
+//
+// V3 SPRINT 4 (WOW DEMO) adds a single VISUAL-LAYER-ONLY input, "V3 WOW Demo
+// Mode" (demoModeInput, default OFF), per 62_V3_SPRINT4_WOW_DEMO_PLAN.md. When
+// ON, it draws a compact status panel (table) and a handful of extra chart
+// labels (accepted-signal, blocked-signal, entry/stop/target markers), all
+// sourced exclusively from variables that already exist elsewhere in this
+// file. It reads and displays existing state — it does not compute anything
+// new that feeds back into a trading decision, and it never touches
+// strategy.entry()/exit()/close()/close_all(), the stop model, target mode,
+// BE logic, session filter, or any existing V3 filter's pass/fail result.
+// When OFF (default), this Sprint's addition draws nothing and behavior is
+// byte-for-byte identical to the Sprint 3 baseline. No alertcondition(), no
+// paper trading, no live orders are added in this Sprint.
 // =============================================================================
 
 // -----------------------------------------------------------------------------
@@ -342,6 +355,14 @@ ifvgSizeThresholdInput = ifvgSizeFilterInput == V3_IFVG_SIZE_P25 ? 0.17057 :
 
 gV3IfvgSizeDiag = "V3 Sprint 3 — iFVG Size CSV Export Pilot (MEASUREMENT ONLY, no filter, no gating — see Doc 59 §14)"
 ifvgSizeCsvExportInput = input.bool(false, "V3 iFVG Size CSV Export Tags", group = gV3IfvgSizeDiag)
+
+// V3 Sprint 4 — WOW Demo (VISUAL LAYER ONLY, see Doc 62/63). Default OFF; when
+// OFF, behavior is byte-for-byte identical to the Sprint 3 baseline. This
+// input gates only new display objects (a compact status panel and a handful
+// of extra chart labels) added below — it is never read by any
+// entry/exit/stop/target/BE/filter decision anywhere in this file.
+gV3Demo = "V3 WOW Demo — visual-only, RESEARCH/DEMO, no effect on trading logic"
+demoModeInput = input.bool(false, "V3 WOW Demo Mode", group = gV3Demo)
 
 gDbg = "Diagnostics"
 debugModeInput = input.bool(true, "Debug Mode (safe — read-only diagnostics)", group = gDbg)
@@ -853,6 +874,13 @@ if barstate.isconfirmed
                         strategy.entry("Long", strategy.long, comment = bullEntryComment)
                         tradedThisSession := true
                         lastBlockReason := V3_BLOCK_NONE
+                        // ---- V3 Sprint 4 WOW Demo — visual-only accepted-signal
+                        // marker. Drawn only when demoModeInput is ON, reads only
+                        // the already-decided bullEntryAllowed branch (true here by
+                        // construction) — does not gate, delay, or alter the
+                        // strategy.entry() call above in any way. ------------------
+                        if demoModeInput
+                            label.new(bar_index, low, "DEMO ✓ LONG", style = label.style_label_up, color = color.new(color.lime, 0), textcolor = color.black, size = size.small)
                     else
                         blockedCount = (bullMomentumPass ? 0 : 1) + (bullHtfPass ? 0 : 1) + (bullSessionPass ? 0 : 1) + (bullRToDoLPass ? 0 : 1) + (bullIfvgSizePass ? 0 : 1)
                         if not bullMomentumPass
@@ -875,6 +903,12 @@ if barstate.isconfirmed
                              not bullHtfPass ? V3_BLOCK_HTF_BIAS :
                              not bullSessionPass ? V3_BLOCK_SESSION_LIMIT :
                              not bullIfvgSizePass ? V3_BLOCK_IFVG_SIZE_BELOW_THRESHOLD : bullRBlockReason
+                        // ---- V3 Sprint 4 WOW Demo — visual-only blocked-signal
+                        // marker, limited/tiny form to avoid chart clutter. Reads
+                        // only the already-decided lastBlockReason; never gates or
+                        // alters the (already-taken) decision not to enter. --------
+                        if demoModeInput
+                            label.new(bar_index, low, "X " + lastBlockReason, style = label.style_label_up, color = color.new(color.red, 70), textcolor = color.white, size = size.tiny)
                 bullSetupState          := SETUP_STATE_IDLE
                 bullReactionSourceSetup := na
 
@@ -1022,6 +1056,10 @@ if barstate.isconfirmed
                         strategy.entry("Short", strategy.short, comment = bearEntryComment)
                         tradedThisSession := true
                         lastBlockReason := V3_BLOCK_NONE
+                        // ---- V3 Sprint 4 WOW Demo — visual-only accepted-signal
+                        // marker, mirrors the bull-side block above. -----------
+                        if demoModeInput
+                            label.new(bar_index, high, "DEMO ✓ SHORT", style = label.style_label_down, color = color.new(color.lime, 0), textcolor = color.black, size = size.small)
                     else
                         blockedCount = (bearMomentumPass ? 0 : 1) + (bearHtfPass ? 0 : 1) + (bearSessionPass ? 0 : 1) + (bearRToDoLPass ? 0 : 1) + (bearIfvgSizePass ? 0 : 1)
                         if not bearMomentumPass
@@ -1044,6 +1082,10 @@ if barstate.isconfirmed
                              not bearHtfPass ? V3_BLOCK_HTF_BIAS :
                              not bearSessionPass ? V3_BLOCK_SESSION_LIMIT :
                              not bearIfvgSizePass ? V3_BLOCK_IFVG_SIZE_BELOW_THRESHOLD : bearRBlockReason
+                        // ---- V3 Sprint 4 WOW Demo — visual-only blocked-signal
+                        // marker, mirrors the bull-side block above. -----------
+                        if demoModeInput
+                            label.new(bar_index, high, "X " + lastBlockReason, style = label.style_label_down, color = color.new(color.red, 70), textcolor = color.white, size = size.tiny)
                 bearSetupState          := SETUP_STATE_IDLE
                 bearReactionSourceSetup := na
 
@@ -1102,6 +1144,11 @@ if barstate.isconfirmed
              htfContextTag == "HTF_BULLISH_PROXY" ? HTF_ALIGNMENT_ALIGNED : HTF_ALIGNMENT_NOT_ALIGNED
         pendingStopLong      := na
         bullSetupState       := SETUP_STATE_ENTRY_ACTIVE
+        // ---- V3 Sprint 4 WOW Demo — visual-only fill marker, reads the same
+        // activeEntryPrice just set above; does not affect any subsequent
+        // stop/target/BE computation in this block. ------------------------
+        if demoModeInput
+            label.new(bar_index, activeEntryPrice, "DEMO ENTRY " + str.tostring(activeEntryPrice), style = label.style_label_right, color = color.new(color.aqua, 0), textcolor = color.black, size = size.tiny)
 
         riskDist = activeEntryPrice - activeStop
         if riskDist <= 0
@@ -1153,6 +1200,10 @@ if barstate.isconfirmed
              htfContextTag == "HTF_BEARISH_PROXY" ? HTF_ALIGNMENT_ALIGNED : HTF_ALIGNMENT_NOT_ALIGNED
         pendingStopShort     := na
         bearSetupState       := SETUP_STATE_ENTRY_ACTIVE
+        // ---- V3 Sprint 4 WOW Demo — visual-only fill marker, mirrors the
+        // long-side block above. ----------------------------------------
+        if demoModeInput
+            label.new(bar_index, activeEntryPrice, "DEMO ENTRY " + str.tostring(activeEntryPrice), style = label.style_label_right, color = color.new(color.aqua, 0), textcolor = color.black, size = size.tiny)
 
         riskDist = activeStop - activeEntryPrice
         if riskDist <= 0
@@ -1283,6 +1334,35 @@ if strategy.position_size != 0 and not na(activeTarget)
 else if not na(targetLine)
     line.delete(targetLine)
     targetLine := na
+
+// -----------------------------------------------------------------------------
+// V3 Sprint 4 WOW Demo — visual-only Stop/Target text labels, additive to the
+// existing stopLine/targetLine above (which remain unconditional, unchanged).
+// Reads only activeStop/activeTarget, already computed by the unmodified
+// trading logic; draws nothing when Demo Mode is OFF (default).
+// -----------------------------------------------------------------------------
+var label demoStopLabel   = na
+var label demoTargetLabel = na
+
+if demoModeInput and strategy.position_size != 0 and not na(activeStop)
+    if na(demoStopLabel)
+        demoStopLabel := label.new(bar_index, activeStop, "STOP " + str.tostring(activeStop), style = label.style_label_left, color = color.new(color.red, 20), textcolor = color.white, size = size.tiny)
+    else
+        label.set_xy(demoStopLabel, bar_index, activeStop)
+        label.set_text(demoStopLabel, "STOP " + str.tostring(activeStop))
+else if not na(demoStopLabel)
+    label.delete(demoStopLabel)
+    demoStopLabel := na
+
+if demoModeInput and strategy.position_size != 0 and not na(activeTarget)
+    if na(demoTargetLabel)
+        demoTargetLabel := label.new(bar_index, activeTarget, "TARGET " + str.tostring(activeTarget), style = label.style_label_left, color = color.new(color.green, 20), textcolor = color.white, size = size.tiny)
+    else
+        label.set_xy(demoTargetLabel, bar_index, activeTarget)
+        label.set_text(demoTargetLabel, "TARGET " + str.tostring(activeTarget))
+else if not na(demoTargetLabel)
+    label.delete(demoTargetLabel)
+    demoTargetLabel := na
 
 // FAZA 3 TEST 2 fix: same latent label-spam pattern as the debug label below
 // (label.new() on every barstate.islast tick, no cleanup) — did not fire in
@@ -1505,6 +1585,96 @@ if showDiagnosticsTableInput and barstate.islast
 else if not na(diagnosticsTable)
     table.delete(diagnosticsTable)
     diagnosticsTable := na
+
+// -----------------------------------------------------------------------------
+// V3 Sprint 4 WOW Demo — compact demo panel (Doc 62/63). VISUAL LAYER ONLY:
+// every value below is read from a variable that already exists elsewhere in
+// this file (state machine, filter inputs/pass displays, active-trade
+// variables). Nothing here writes to, gates, or otherwise influences any
+// entry/exit/stop/target/BE/session/filter decision. Drawn only when
+// demoModeInput is ON; fully absent (table deleted) when OFF, so OFF behavior
+// is identical to the Sprint 3 baseline.
+// -----------------------------------------------------------------------------
+var table demoPanel = na
+
+// Setup direction / state-machine display: prefers whichever side currently
+// has a setup in progress (non-IDLE), else falls back to the open position's
+// side, else NONE/IDLE. Same read-only ternary-picker pattern already used
+// for lastMomentumRatioDisplay/lastRSideIsBull above — no new state.
+demoSetupDirection = bullSetupState != SETUP_STATE_IDLE ? "LONG" :
+     bearSetupState != SETUP_STATE_IDLE ? "SHORT" :
+     strategy.position_size > 0 ? "LONG" :
+     strategy.position_size < 0 ? "SHORT" : "NONE"
+demoSetupStateMachine = bullSetupState != SETUP_STATE_IDLE ? bullSetupState :
+     bearSetupState != SETUP_STATE_IDLE ? bearSetupState : SETUP_STATE_IDLE
+
+demoEntryDisplay = na(activeEntryPrice) ? "—" : str.tostring(activeEntryPrice)
+demoStopDisplay  = na(activeStop) ? "—" : str.tostring(activeStop)
+demoTargetDisplay = na(activeTarget) ? "—" : str.tostring(activeTarget)
+demoRRDisplay = na(activeIntendedR) ? "—" : str.tostring(activeIntendedR, "#.##")
+demoPositionDisplay = strategy.position_size > 0 ? "LONG" : strategy.position_size < 0 ? "SHORT" : "FLAT"
+
+if demoModeInput and barstate.islast
+    if not na(demoPanel)
+        table.delete(demoPanel)
+    demoPanel := table.new(position.bottom_right, 2, 18, border_width = 1)
+
+    table.cell(demoPanel, 0, 0, "MNQ iFVGV3 A+ — WOW DEMO", bgcolor = color.gray)
+    table.cell(demoPanel, 1, 0, "", bgcolor = color.gray)
+
+    table.cell(demoPanel, 0, 1, "Symbol / TF", bgcolor = color.new(color.gray, 60))
+    table.cell(demoPanel, 1, 1, syminfo.ticker + " / " + executionTimeframeLabel)
+
+    table.cell(demoPanel, 0, 2, "Setup Direction", bgcolor = color.new(color.gray, 60))
+    table.cell(demoPanel, 1, 2, demoSetupDirection)
+
+    table.cell(demoPanel, 0, 3, "Setup State", bgcolor = color.new(color.gray, 60))
+    table.cell(demoPanel, 1, 3, demoSetupStateMachine)
+
+    table.cell(demoPanel, 0, 4, "Session", bgcolor = color.new(color.gray, 60))
+    table.cell(demoPanel, 1, 4, inSession ? "IN SESSION" : "OUT OF SESSION")
+
+    table.cell(demoPanel, 0, 5, "F1 Momentum", bgcolor = color.new(color.blue, 60))
+    table.cell(demoPanel, 1, 5, momentumFilterInput + " / " + lastMomentumPassDisplay)
+
+    table.cell(demoPanel, 0, 6, "F2 HTF Bias", bgcolor = color.new(color.blue, 60))
+    table.cell(demoPanel, 1, 6, (htfBiasGateInput ? "ON" : "OFF") + " / " + lastHtfPassDisplay)
+
+    table.cell(demoPanel, 0, 7, "F3 One Trade/Session", bgcolor = color.new(color.blue, 60))
+    table.cell(demoPanel, 1, 7, (oneTradePerSessionInput ? "ON" : "OFF") + " / " + (tradedThisSession ? "TRADED" : "OPEN"))
+
+    table.cell(demoPanel, 0, 8, "F4 Min R To DoL", bgcolor = color.new(color.blue, 60))
+    table.cell(demoPanel, 1, 8, minRToDoLFilterInput + " / " + lastMinRPassDisplay)
+
+    table.cell(demoPanel, 0, 9, "F5 Min iFVG Size/ATR", bgcolor = color.new(color.maroon, 60))
+    table.cell(demoPanel, 1, 9, ifvgSizeFilterInput + " / " + lastIfvgSizePassDisplay)
+
+    table.cell(demoPanel, 0, 10, "Last Block Reason", bgcolor = color.new(color.gray, 60))
+    table.cell(demoPanel, 1, 10, lastBlockReason)
+
+    table.cell(demoPanel, 0, 11, "Planned Entry", bgcolor = color.new(color.gray, 60))
+    table.cell(demoPanel, 1, 11, demoEntryDisplay)
+
+    table.cell(demoPanel, 0, 12, "Stop Loss", bgcolor = color.new(color.gray, 60))
+    table.cell(demoPanel, 1, 12, demoStopDisplay)
+
+    table.cell(demoPanel, 0, 13, "Target", bgcolor = color.new(color.gray, 60))
+    table.cell(demoPanel, 1, 13, demoTargetDisplay)
+
+    table.cell(demoPanel, 0, 14, "Est. R:R", bgcolor = color.new(color.gray, 60))
+    table.cell(demoPanel, 1, 14, demoRRDisplay)
+
+    table.cell(demoPanel, 0, 15, "Position", bgcolor = color.new(color.gray, 60))
+    table.cell(demoPanel, 1, 15, demoPositionDisplay)
+
+    table.cell(demoPanel, 0, 16, "Status", bgcolor = color.red)
+    table.cell(demoPanel, 1, 16, "RESEARCH / DEMO — NOT LIVE")
+
+    table.cell(demoPanel, 0, 17, "", bgcolor = color.new(color.gray, 60))
+    table.cell(demoPanel, 1, 17, "not a profitability confirmation")
+else if not na(demoPanel)
+    table.delete(demoPanel)
+    demoPanel := na
 
 // -----------------------------------------------------------------------------
 // Debug mode (safe — no trading side effects).
